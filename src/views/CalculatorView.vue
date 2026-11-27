@@ -1546,7 +1546,7 @@ const { addTeamfightAction, removeTeamfightAction, clearComboSequence, setPreset
 
 // Presets
 const presetOptions = [
-  { id: '1v1', label: '⚔️ 1v1 Dual' },
+  { id: '1v1', label: '⚔️ 1v1 Duel' },
   { id: '1v2', label: '⚔️ 1v2 Gank' },
   { id: '2v2', label: '⚔️ 2v2 Skirmish' },
   { id: '3v3', label: '⚔️ 3v3 Dragon' },

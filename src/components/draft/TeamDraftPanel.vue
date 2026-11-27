@@ -31,7 +31,12 @@
       <div
         v-for="slot in slots"
         :key="slot.id"
+        role="button"
+        tabindex="0"
+        :aria-label="`${side === 'blue' ? 'Blue' : 'Red'} ${slot.role}: ${slot.champion ? slot.champion.name : 'Select champion'}`"
         @click="onSlotClick(slot)"
+        @keydown.enter.prevent="onSlotClick(slot)"
+        @keydown.space.prevent="onSlotClick(slot)"
         :class="getSlotClass(slot)"
       >
         <!-- Background Image if champion is selected -->

@@ -612,8 +612,8 @@
             {{ analysis.overcapWasteCharges.toFixed(1) }}
           </span>
           <span class="text-[11px] font-mono text-slate-400 tabular-nums truncate">
-            {{ Math.round(analysis.capUtilizationPct) }}% full ·
-            {{ analysis.storedSoulCharges.toFixed(0) }}/{{ analysis.maxSoulCharges }} stored
+            {{ Math.round(analysis.capUtilizationPct) }}% ·
+            {{ analysis.storedSoulCharges.toFixed(0) }}/{{ analysis.maxSoulCharges }}
           </span>
         </div>
 

@@ -718,12 +718,14 @@
           v-else
           class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 xl:grid-cols-8 gap-2 auto-rows-max max-h-184 overflow-y-auto p-3 custom-scrollbar rounded-xl bg-slate-950/20"
         >
-          <div
+          <button
             v-for="champ in filteredChampions"
             :key="champ.id"
+            type="button"
+            :aria-label="champ.name"
             @click="onSelectChampion(champ)"
             :class="[
-              'group relative z-0 hover:z-10 w-full aspect-square bg-slate-900 border-2 rounded-xl overflow-hidden transition-all duration-200 cursor-pointer',
+              'group relative z-0 hover:z-10 w-full aspect-square p-0 text-left bg-slate-900 border-2 rounded-xl overflow-hidden transition-all duration-200 cursor-pointer',
               isChampionImplemented(champ.id)
                 ? 'border-slate-800 hover:scale-105 hover:border-cyan-400 hover:ring-2 hover:ring-cyan-400/40 hover:shadow-xl hover:shadow-cyan-500/25'
                 : 'border-slate-800/50 opacity-60 hover:opacity-100 hover:scale-105 hover:border-slate-600 hover:shadow-lg',
@@ -737,7 +739,7 @@
             <!-- Image -->
             <img
               :src="getChampionIconUrl(champ)"
-              :alt="champ.name"
+              alt=""
               :class="[
                 'w-full h-full object-cover select-none transition-all duration-500 group-hover:scale-110',
                 isChampionImplemented(champ.id) ? '' : 'grayscale contrast-125 brightness-90',
@@ -746,6 +748,7 @@
             />
             <!-- Name overlay on hover with marquee animation for long names -->
             <div
+              aria-hidden="true"
               class="absolute inset-0 bg-linear-to-t from-black/95 via-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end p-1.5 overflow-hidden pointer-events-none"
             >
               <!-- Short names: centered -->
@@ -768,7 +771,7 @@
                 </div>
               </div>
             </div>
-          </div>
+          </button>
         </div>
 
         <!-- Empty state -->

@@ -19,6 +19,7 @@
         <!-- Brand -->
         <router-link
           to="/"
+          aria-label="LoL Simulator — Home"
           class="site-brand flex items-center gap-2 sm:gap-2.5 rounded-lg focus-visible:outline-2 text-left no-underline min-w-0"
         >
           <span
@@ -27,11 +28,11 @@
           >
             LoL
           </span>
-          <span class="flex flex-col leading-tight min-w-0">
-            <span class="text-xs sm:text-sm font-semibold tracking-wide text-white truncate">
+          <span class="hidden sm:flex flex-col leading-tight min-w-0">
+            <span class="text-sm font-semibold tracking-wide text-white truncate">
               LoL Simulator
             </span>
-            <span class="hidden sm:block text-[11px] text-cyan-400/90 font-mono truncate">
+            <span class="text-[11px] text-cyan-400/90 font-mono truncate">
               Patch {{ ddragonStore.latestPatchVersion || '16.23.1' }} · Real Data
             </span>
           </span>
