@@ -14,8 +14,8 @@
         class="bg-[#131926] border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4"
       >
         <div>
-          <h1 class="text-base font-semibold text-white">Champion Selection</h1>
-          <p class="text-base text-slate-400">
+          <h1 class="type-heading font-semibold text-white">Champion Selection</h1>
+          <p class="text-sm text-slate-400">
             Click a portrait to draft. Already picked champions are hidden.
           </p>
         </div>
@@ -25,7 +25,7 @@
             type="search"
             aria-label="Search champion"
             placeholder="Search champion..."
-            class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-base text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
+            class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-sm text-slate-200 placeholder-slate-400 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
           />
           <button
             v-if="searchQuery"

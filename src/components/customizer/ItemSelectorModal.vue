@@ -9,12 +9,12 @@
     class="m-auto p-0 bg-[#0f1422] border border-slate-800 rounded-2xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[85dvh] overflow-hidden open:flex flex-col shadow-2xl text-slate-200"
   >
     <!-- Header -->
-    <div class="p-4 border-b border-slate-900 flex items-center justify-between">
-      <div>
-        <h1 id="item-selector-title" class="text-base font-bold text-white">
+    <div class="p-4 border-b border-slate-900 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h1 id="item-selector-title" class="type-heading font-bold text-white">
           Select Item for Slot {{ slotIdx + 1 }}
         </h1>
-        <p class="text-base text-slate-400 font-mono">
+        <p class="text-sm text-slate-400">
           Customizing: {{ activeCustomizerSlot?.champion?.name }}
         </p>
       </div>
@@ -22,7 +22,7 @@
         type="button"
         aria-label="Close item selector"
         @click="requestClose"
-        class="h-10 w-10 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 text-2xl leading-none cursor-pointer transition-colors"
+        class="min-h-10 min-w-10 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 text-2xl leading-none cursor-pointer transition-colors shrink-0"
       >
         <span aria-hidden="true">×</span>
       </button>
@@ -38,7 +38,7 @@
         aria-label="Search items by name"
         v-model="itemSearchQuery"
         placeholder="Search items by name..."
-        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-sm sm:text-base text-slate-200 placeholder-slate-400 focus:border-cyan-500"
+        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-sm text-slate-200 placeholder-slate-400 focus:border-cyan-500"
       />
     </div>
 
@@ -53,7 +53,7 @@
         :aria-pressed="selectedClassFilter === filter.value"
         @click="selectedClassFilter = filter.value"
         :class="[
-          'px-3 py-1.5 text-sm sm:text-base rounded-lg border font-semibold shrink-0 cursor-pointer transition-all duration-200',
+          'px-3 py-1.5 text-sm rounded-lg border font-semibold shrink-0 cursor-pointer transition-all duration-200',
           selectedClassFilter === filter.value
             ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300'
             : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700',
@@ -70,7 +70,7 @@
         class="w-full md:w-48 border-b md:border-b-0 md:border-r border-slate-900 bg-slate-950/45 flex flex-row md:flex-col items-center md:items-stretch overflow-x-auto md:overflow-x-hidden md:overflow-y-auto p-2.5 md:p-3 gap-1.5 custom-scrollbar shrink-0 select-none"
       >
         <span
-          class="text-xs text-slate-400 uppercase tracking-widest font-mono font-bold md:mb-1.5 px-1.5 shrink-0"
+          class="text-xs text-slate-400 uppercase tracking-wider font-bold md:mb-1.5 px-1.5 shrink-0"
           >Stats</span
         >
         <button
@@ -80,7 +80,7 @@
           :aria-pressed="selectedStatFilter === stat.value"
           @click="selectedStatFilter = stat.value"
           :class="[
-            'shrink-0 whitespace-nowrap md:whitespace-normal md:w-full text-left px-2.5 md:px-3 py-1.5 md:py-2 text-xs sm:text-sm md:text-base rounded-xl border transition-all duration-200 cursor-pointer font-semibold leading-tight',
+            'shrink-0 whitespace-nowrap md:whitespace-normal md:w-full text-left px-2.5 md:px-3 py-1.5 md:py-2 text-xs sm:text-sm rounded-xl border transition-all duration-200 cursor-pointer font-semibold leading-tight',
             selectedStatFilter === stat.value
               ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 shadow shadow-cyan-500/10'
               : 'bg-slate-900/40 border-slate-900/60 text-slate-300 hover:text-white hover:border-slate-800',
@@ -102,7 +102,7 @@
         >
           <!-- Tier Title -->
           <h2
-            class="text-sm sm:text-base font-bold text-slate-300 capitalize tracking-wider border-b border-slate-800 pb-1.5 font-mono"
+            class="text-sm font-bold text-slate-200 capitalize tracking-wide border-b border-slate-800 pb-1.5"
           >
             {{ tierName }} Items ({{ filteredPickerItemsGrouped[tierName].length }})
           </h2>

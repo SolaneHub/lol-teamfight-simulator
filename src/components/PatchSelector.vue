@@ -14,7 +14,7 @@
           ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
           : 'text-slate-300 hover:text-white'
       "
-      class="px-2.5 sm:px-4 py-1.5 rounded-md text-sm sm:text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+      class="px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
     >
       <span aria-hidden="true">🟢</span> Live
     </button>
@@ -28,10 +28,10 @@
           ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
           : 'text-slate-300 hover:text-white'
       "
-      class="px-2.5 sm:px-4 py-1.5 rounded-md text-sm sm:text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+      class="px-2.5 sm:px-3.5 py-1.5 rounded-md text-xs sm:text-sm font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
     >
       <span aria-hidden="true">🌐</span> Proplay
-      <span v-if="precedingPatch" class="hidden sm:inline text-xs sm:text-sm font-mono opacity-85">
+      <span v-if="precedingPatch" class="hidden sm:inline text-xs font-mono opacity-85">
         ({{ precedingPatch }})
       </span>
     </button>

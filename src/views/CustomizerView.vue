@@ -47,15 +47,13 @@
               class="h-14 w-14 sm:h-16 sm:w-16 rounded-lg border border-slate-700 shadow-md object-cover select-none shrink-0"
             />
             <div class="min-w-0">
-              <h1
-                class="text-xl sm:text-2xl font-bold text-white tracking-wide leading-none mb-1.5"
-              >
+              <h1 class="type-display font-bold text-white tracking-wide mb-1.5">
                 {{ activeCustomizerSlot.champion?.name }}
               </h1>
-              <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+              <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
                 <span
                   :class="[
-                    'text-sm sm:text-base px-2 py-0.5 rounded font-mono border uppercase tracking-wider font-semibold',
+                    'text-xs sm:text-sm px-2.5 py-0.5 rounded border uppercase tracking-wider font-semibold',
                     activeCustomizerSlot.side === 'blue'
                       ? 'bg-sky-950 text-sky-400 border-sky-900/30'
                       : 'bg-rose-950 text-rose-400 border-rose-900/30',
@@ -72,7 +70,7 @@
                   :aria-pressed="activeCustomizerSlot.questCompleted"
                   @click="toggleQuestCompleted"
                   :class="[
-                    'text-sm sm:text-base px-2.5 py-1 rounded-md font-mono font-semibold border flex items-center gap-1.5 transition-all cursor-pointer',
+                    'text-xs sm:text-sm px-2.5 py-1 rounded-md font-semibold border flex items-center gap-1.5 transition-all cursor-pointer',
                     activeCustomizerSlot.questCompleted
                       ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 shadow-[0_0_10px_rgba(245,158,11,0.25)]'
                       : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-slate-100 hover:border-slate-500',
@@ -102,7 +100,7 @@
                 <button
                   type="button"
                   @click="unassignSlot(activeCustomizerSlot)"
-                  class="text-sm sm:text-base px-2.5 py-1 rounded-md font-mono font-bold border border-rose-800/80 bg-rose-950/60 text-rose-300 hover:bg-rose-900 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  class="text-xs sm:text-sm px-2.5 py-1 rounded-md font-bold border border-rose-800/80 bg-rose-950/60 text-rose-300 hover:bg-rose-900 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
                   title="Remove champion to pick a new one"
                 >
                   <span aria-hidden="true" class="font-black">✕</span>
@@ -122,11 +120,11 @@
               <div class="flex items-center justify-between">
                 <label
                   for="champion-level-slider"
-                  class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold"
+                  class="type-subheading text-slate-200 uppercase tracking-wider font-bold"
                   >Champion Level</label
                 >
                 <span
-                  class="text-base text-cyan-400 font-mono font-bold bg-cyan-950/40 px-2.5 py-0.5 rounded border border-cyan-900/30"
+                  class="text-sm text-cyan-400 font-mono font-bold bg-cyan-950/40 px-2.5 py-0.5 rounded border border-cyan-900/30"
                 >
                   Lvl {{ activeCustomizerSlot.level }}
                 </span>
@@ -140,7 +138,7 @@
                 v-model.number="activeCustomizerSlot.level"
                 class="w-full h-1.5 bg-slate-950 rounded-lg appearance-none cursor-pointer accent-cyan-500"
               />
-              <div class="relative w-full h-5 text-base text-slate-400 font-mono mt-1">
+              <div class="relative w-full h-5 text-xs text-slate-400 font-mono mt-1">
                 <span
                   v-for="val in [1, 6, 11, 16, activeCustomizerSlot.role === 'Top' ? 20 : 18]"
                   :key="val"
@@ -163,7 +161,7 @@
 
             <!-- Rune Configuration Panel -->
             <div class="flex flex-col gap-2">
-              <h2 class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold">
+              <h2 class="type-subheading text-slate-200 uppercase tracking-wider font-bold">
                 Rune Page Setup
               </h2>
               <div
@@ -183,11 +181,11 @@
                     +
                   </div>
                   <div class="grow">
-                    <span class="text-base font-semibold text-slate-200 block leading-tight"
+                    <span class="text-sm font-semibold text-slate-200 block leading-tight"
                       >Configure Rune Page</span
                     >
-                    <span class="text-base text-slate-400 block mt-0.5"
-                      >Select Primary and Secondary paths & runes</span
+                    <span class="text-xs text-slate-400 block mt-0.5"
+                      >Select Primary and Secondary paths &amp; runes</span
                     >
                   </div>
                 </button>
@@ -226,10 +224,10 @@
                       />
                     </div>
                     <div class="min-w-0 flex flex-col justify-center">
-                      <span class="text-base font-semibold text-white block truncate">
+                      <span class="text-sm font-semibold text-white block truncate">
                         {{ activeCustomizerSlot.primaryKeystone?.name || 'Keystone Not Selected' }}
                       </span>
-                      <span class="text-base text-slate-400 block truncate leading-none mt-1">
+                      <span class="text-xs text-slate-400 block truncate leading-snug mt-0.5">
                         {{ activeCustomizerSlot.primaryPath.name }} +
                         {{ activeCustomizerSlot.secondaryPath?.name || '?' }}
                       </span>
@@ -239,7 +237,7 @@
                   <button
                     type="button"
                     @click="removeRunePage()"
-                    class="text-base text-rose-400 hover:text-rose-300 px-2 py-1 font-mono font-semibold cursor-pointer shrink-0"
+                    class="text-xs sm:text-sm text-rose-400 hover:text-rose-300 px-2 py-1 font-semibold cursor-pointer shrink-0"
                   >
                     Reset
                   </button>
@@ -251,11 +249,11 @@
                 v-if="equippedStackableRunes.length > 0"
                 class="flex flex-col gap-2 p-3 bg-slate-950/80 border border-amber-500/30 rounded-xl mt-2"
               >
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span
-                    class="text-xs uppercase font-mono font-bold text-amber-400 tracking-wider flex items-center gap-1.5"
+                    class="text-xs uppercase font-bold text-amber-400 tracking-wider flex items-center gap-1.5"
                   >
-                    <span aria-hidden="true">🔮</span> RUNE STACKS CONFIGURATION
+                    <span aria-hidden="true">🔮</span> Rune Stacks Configuration
                   </span>
                   <span class="text-xs text-slate-400 font-mono">
                     {{ equippedStackableRunes.length }} Active Stackable
@@ -281,7 +279,7 @@
                         <span class="text-xs font-bold text-white truncate">{{
                           runeInfo.name
                         }}</span>
-                        <span class="text-[11px] font-mono text-emerald-400 truncate">
+                        <span class="text-xs font-mono text-emerald-400 truncate">
                           {{
                             runeInfo.description(
                               getCurrentRuneStacks(runeInfo.key),
@@ -302,7 +300,7 @@
                         :max="runeInfo.max"
                         :value="getCurrentRuneStacks(runeInfo.key)"
                         @input="onRuneStackInput(runeInfo.key, $event)"
-                        class="w-14 h-7 text-center font-mono font-bold text-sm bg-slate-950 text-amber-300 border border-amber-500/40 rounded px-1 focus:border-amber-400"
+                        class="w-14 min-h-7 text-center font-mono font-bold text-sm bg-slate-950 text-amber-300 border border-amber-500/40 rounded px-1 focus:border-amber-400"
                       />
                       <span v-if="runeInfo.unit" class="text-xs font-mono text-slate-400">{{
                         runeInfo.unit
@@ -316,8 +314,8 @@
 
           <!-- Items Workbench Grid -->
           <div class="flex flex-col gap-2">
-            <h2 class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold">
-              ITEM INVENTORY ({{ activeCustomizerSlot.items.length }} SLOTS)
+            <h2 class="type-subheading text-slate-200 uppercase tracking-wider font-bold">
+              Item Inventory ({{ activeCustomizerSlot.items.length }} Slots)
             </h2>
             <div
               :class="[
@@ -440,7 +438,7 @@
                     >+</span
                   >
                   <span
-                    class="text-base font-mono tracking-wider text-slate-300 mt-1 pointer-events-none"
+                    class="text-xs font-mono tracking-wider text-slate-300 mt-1 pointer-events-none"
                     >Slot {{ idx + 1 }}</span
                   >
                 </button>
@@ -451,17 +449,17 @@
           <!-- Champion Ability Kit -->
           <div
             v-if="activeChampion"
-            class="flex flex-col gap-3 mt-6 border-t border-slate-800/80 pt-6"
+            class="workbench-ability-shell flex flex-col gap-3 mt-6 border-t border-slate-800/80 pt-6"
           >
-            <h2 class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold">
+            <h2 class="type-subheading text-slate-200 uppercase tracking-wider font-bold">
               Champion Ability Kit
             </h2>
             <div
-              class="bg-slate-950/60 border border-slate-900 rounded-xl p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5"
+              class="workbench-ability-grid bg-slate-950/60 border border-slate-900 rounded-xl p-3 sm:p-4"
             >
-              <!-- LEFT COLUMN: Vertical Spells & Passive List (5 cols) -->
+              <!-- LEFT COLUMN: Vertical Spells & Passive List -->
               <div
-                class="lg:col-span-5 flex flex-col gap-3 border-b lg:border-b-0 lg:border-r border-slate-900/80 pb-4 lg:pb-0 lg:pr-5"
+                class="workbench-ability-list flex flex-col gap-2.5 border-b border-slate-900/80 pb-4"
               >
                 <!-- Passive Button/Row -->
                 <button
@@ -469,37 +467,37 @@
                   :aria-pressed="selectedSpellIndex === 'passive'"
                   @click="selectedSpellIndex = 'passive'"
                   :class="[
-                    'group relative p-3 rounded-xl border cursor-pointer transition-all flex items-center gap-3 text-left w-full',
+                    'group relative p-2.5 sm:p-3 rounded-xl border cursor-pointer transition-all flex items-center gap-3 text-left w-full',
                     selectedSpellIndex === 'passive'
                       ? 'bg-slate-900/90 border-cyan-500 shadow-md shadow-cyan-500/10'
                       : 'bg-slate-950/40 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/50',
                   ]"
                 >
                   <div
-                    class="relative h-12 w-12 rounded-lg overflow-hidden border border-slate-800 shrink-0"
+                    class="relative h-11 w-11 rounded-lg overflow-hidden border border-slate-800 shrink-0"
                   >
                     <img
                       :src="getChampionPassiveUrl(activeCustomizerSlot?.champion)"
                       alt=""
-                      width="48"
-                      height="48"
+                      width="44"
+                      height="44"
                       class="h-full w-full object-cover select-none pointer-events-none"
                     />
                     <span
                       aria-hidden="true"
-                      class="absolute bottom-0 right-0 bg-slate-950/90 text-base text-amber-400 font-bold px-1.5 font-mono rounded-tl border-t border-l border-slate-800 leading-none py-0.5"
+                      class="absolute bottom-0 right-0 bg-slate-950/90 text-xs text-amber-400 font-bold px-1.5 font-mono rounded-tl border-t border-l border-slate-800 leading-none py-0.5"
                       >P</span
                     >
                   </div>
 
                   <div class="flex flex-col min-w-0 grow">
-                    <div class="flex items-center justify-between gap-1">
-                      <h3 class="text-base font-bold text-white truncate leading-snug">
+                    <div class="flex items-center justify-between gap-2">
+                      <h3 class="text-sm font-bold text-white truncate leading-snug">
                         {{ activeChampion!.passive.name }}
                       </h3>
-                      <span class="text-base font-mono font-bold text-amber-400">P</span>
+                      <span class="text-xs font-mono font-bold text-amber-400 shrink-0">P</span>
                     </div>
-                    <span class="text-base text-slate-400 font-mono mt-0.5">Innate Passive</span>
+                    <span class="text-xs text-slate-400 mt-0.5">Innate Passive</span>
                   </div>
                 </button>
 
@@ -508,7 +506,7 @@
                   v-for="(spell, idx) in activeChampion!.spells"
                   :key="spell.id"
                   :class="[
-                    'group relative p-3 rounded-xl border transition-all flex flex-col gap-2.5',
+                    'group relative p-2.5 sm:p-3 rounded-xl border transition-all flex flex-col gap-2',
                     selectedSpellIndex === idx
                       ? 'bg-slate-900/90 border-cyan-500 shadow-md shadow-cyan-500/10'
                       : 'bg-slate-950/40 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/50',
@@ -522,18 +520,18 @@
                   >
                     <!-- Icon + Key Badge -->
                     <div
-                      class="relative h-12 w-12 rounded-lg overflow-hidden border border-slate-800 shrink-0"
+                      class="relative h-11 w-11 rounded-lg overflow-hidden border border-slate-800 shrink-0"
                     >
                       <img
                         :src="getChampionSpellUrl(activeCustomizerSlot?.champion, idx)"
                         alt=""
-                        width="48"
-                        height="48"
+                        width="44"
+                        height="44"
                         class="h-full w-full object-cover select-none pointer-events-none"
                       />
                       <span
                         aria-hidden="true"
-                        class="absolute bottom-0 right-0 bg-slate-950/90 text-base text-cyan-400 font-bold px-1.5 font-mono rounded-tl border-t border-l border-slate-800 leading-none py-0.5"
+                        class="absolute bottom-0 right-0 bg-slate-950/90 text-xs text-cyan-400 font-bold px-1.5 font-mono rounded-tl border-t border-l border-slate-800 leading-none py-0.5"
                       >
                         {{ ['Q', 'W', 'E', 'R'][idx] }}
                       </span>
@@ -541,18 +539,18 @@
 
                     <!-- Spell Name, CD & Cost -->
                     <div class="flex flex-col min-w-0 grow">
-                      <div class="flex items-center justify-between gap-1">
-                        <h3 class="text-base font-bold text-white truncate leading-snug">
+                      <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-white truncate leading-snug">
                           {{ spell.name }}
                         </h3>
-                        <span class="text-base font-mono font-bold text-cyan-400">
+                        <span class="text-xs font-mono font-bold text-cyan-400 shrink-0">
                           {{ ['Q', 'W', 'E', 'R'][idx] }}
                         </span>
                       </div>
 
                       <!-- Cooldown & Cost -->
                       <div
-                        class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm sm:text-base font-mono text-slate-400 mt-0.5"
+                        class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-mono text-slate-400 mt-0.5"
                       >
                         <span class="whitespace-nowrap"
                           >CD:
@@ -560,7 +558,6 @@
                             >{{ spell.cooldown?.[getSpellRank(idx) - 1] ?? '?' }}s</strong
                           ></span
                         >
-                        <span aria-hidden="true" class="text-slate-600">•</span>
                         <span class="whitespace-nowrap"
                           >Cost:
                           <strong class="text-sky-300 font-semibold">{{
@@ -573,10 +570,9 @@
 
                   <!-- Rank Control Buttons (1-5 for Q/W/E, 1-3 for R) -->
                   <div
-                    class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/80 pt-2 mt-0.5"
+                    class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/80 pt-2"
                   >
-                    <span
-                      class="text-sm sm:text-base uppercase tracking-wider text-slate-400 font-mono font-bold"
+                    <span class="text-xs uppercase tracking-wider text-slate-400 font-bold"
                       >Rank</span
                     >
                     <div
@@ -592,7 +588,7 @@
                         :aria-pressed="getSpellRank(idx) === r"
                         @click="setSpellRank(idx, r)"
                         :class="[
-                          'h-8 w-8 rounded text-base font-bold font-mono transition-all flex items-center justify-center cursor-pointer',
+                          'min-h-8 min-w-8 px-2 rounded text-xs font-bold font-mono transition-all flex items-center justify-center cursor-pointer',
                           getSpellRank(idx) === r
                             ? 'bg-cyan-500 text-slate-950 font-black shadow-sm scale-105'
                             : r <= getSpellRank(idx)
@@ -607,22 +603,22 @@
                 </div>
               </div>
 
-              <!-- RIGHT COLUMN: Detailed Ability Card (7 cols) -->
-              <div class="lg:col-span-7 flex flex-col justify-start">
+              <!-- RIGHT COLUMN: Detailed Ability Card -->
+              <div class="flex flex-col justify-start min-w-0">
                 <!-- If Passive is selected -->
                 <template v-if="selectedSpellIndex === 'passive'">
                   <div class="flex flex-col gap-2.5">
                     <div class="flex items-center gap-2 border-b border-slate-900/50 pb-2">
                       <span
-                        class="text-base text-amber-500 font-mono font-bold uppercase tracking-wider"
+                        class="text-xs text-amber-400 font-mono font-bold uppercase tracking-wider"
                         >Passive</span
                       >
-                      <h3 class="text-lg font-bold text-white leading-tight">
+                      <h3 class="type-heading font-bold text-white leading-tight">
                         {{ activeChampion!.passive.name }}
                       </h3>
                     </div>
                     <p
-                      class="text-base text-slate-300 leading-relaxed max-w-2xl font-mono text-justify"
+                      class="text-sm text-slate-200 leading-relaxed max-w-[65ch] text-start"
                       v-html="
                         interpolatePassiveDescription(
                           activeChampion!.passive,
@@ -649,18 +645,18 @@
                     >
                       <div class="flex items-center gap-2">
                         <span
-                          class="text-base text-cyan-400 font-mono font-bold uppercase tracking-wider"
+                          class="text-xs text-cyan-400 font-mono font-bold uppercase tracking-wider"
                         >
                           {{ ['Q', 'W', 'E', 'R'][selectedSpellIndex] }}
                         </span>
-                        <h3 class="text-lg font-bold text-white leading-tight">
+                        <h3 class="type-heading font-bold text-white leading-tight">
                           {{ activeChampion!.spells[selectedSpellIndex]?.name }}
                         </h3>
                       </div>
 
                       <!-- Cooldown & Cost Details -->
                       <div
-                        class="flex flex-wrap items-center gap-3 text-sm sm:text-base text-slate-400 font-mono"
+                        class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-slate-400 font-mono"
                       >
                         <span v-if="activeChampion!.spells[selectedSpellIndex]?.cooldown">
                           CD:
@@ -684,7 +680,7 @@
                                 ) / 10
                               }}s
                             </span>
-                            <span class="text-base">
+                            <span class="text-xs">
                               ({{ getSpellHaste(selectedSpellIndex) }} AH)</span
                             >
                           </span>
@@ -703,7 +699,7 @@
                         </span>
 
                         <span
-                          class="bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-base px-2.5 py-0.5 rounded font-mono font-bold"
+                          class="bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs px-2 py-0.5 rounded font-mono font-bold"
                         >
                           Rank {{ getSpellRank(selectedSpellIndex) }}/{{
                             selectedSpellIndex === 3 ? 3 : 5
@@ -713,7 +709,7 @@
                     </div>
 
                     <p
-                      class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl font-mono"
+                      class="text-sm text-slate-200 leading-relaxed max-w-[65ch] text-start"
                       v-html="
                         interpolateSpellTooltip(
                           activeChampion!.spells[selectedSpellIndex],
@@ -746,14 +742,14 @@
                 class="w-3 h-3 rounded-full"
                 :class="selectedSlot?.side === 'blue' ? 'bg-sky-400' : 'bg-rose-400'"
               ></span>
-              <h1 class="text-base font-extrabold text-white uppercase tracking-wide">
+              <h1 class="type-heading font-extrabold text-white uppercase tracking-wide">
                 Select Champion for
                 {{ selectedSlot?.side === 'blue' ? 'Blue Team' : 'Red Team' }} ({{
                   selectedSlot?.role || 'Slot'
                 }})
               </h1>
             </div>
-            <p class="text-base text-slate-400">
+            <p class="text-sm text-slate-400">
               Click a portrait to draft. Already picked champions are hidden.
             </p>
           </div>
@@ -765,7 +761,7 @@
               type="search"
               aria-label="Search champion"
               placeholder="Search champion..."
-              class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-base text-slate-200 placeholder-slate-400 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-sm text-slate-200 placeholder-slate-400 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all"
             />
             <button
               v-if="searchQuery"
@@ -792,15 +788,15 @@
           </div>
         </div>
 
-        <!-- Loading State -->
+        <!-- Loading State (min-height reserves layout space to prevent CLS on mobile/tablet) -->
         <div
           v-if="isLoadingChampions"
-          class="flex flex-col items-center justify-center py-20 text-slate-400"
+          class="flex flex-col items-center justify-center min-h-[34rem] py-20 text-slate-400 rounded-xl bg-slate-950/20"
         >
           <div
             class="h-10 w-10 border-4 border-cyan-500/20 border-t-cyan-500 rounded-full animate-spin mb-4"
           ></div>
-          <p class="font-mono text-base">Loading champion images...</p>
+          <p class="text-sm font-medium">Loading champion images...</p>
         </div>
 
         <!-- Champion Grid -->

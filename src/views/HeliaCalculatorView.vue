@@ -30,14 +30,12 @@
               />
             </div>
             <div class="min-w-0">
-              <h1 class="text-sm font-semibold text-white tracking-tight truncate">
-                Echoes of Helia Lab
-              </h1>
-              <p class="text-[11px] text-emerald-300/85">Stores 30% of damage before resists</p>
+              <h1 class="type-heading font-bold text-white tracking-tight">Echoes of Helia Lab</h1>
+              <p class="text-xs text-emerald-300/85">Stores 30% of damage before resists</p>
             </div>
           </div>
           <span
-            class="px-2 py-0.5 rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/30 text-[10px] font-mono font-semibold text-emerald-300 shrink-0 tabular-nums"
+            class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/30 text-xs font-mono font-semibold text-emerald-300 shrink-0 tabular-nums"
           >
             Cap {{ analysis.maxSoulCharges }}
           </span>
@@ -60,7 +58,7 @@
           <div class="grow min-w-0">
             <label
               for="helia-champ-select"
-              class="block text-[10px] font-medium uppercase tracking-wider text-slate-400 mb-1"
+              class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1"
             >
               Active Support
             </label>
@@ -68,7 +66,7 @@
               id="helia-champ-select"
               v-model="selectedChampionId"
               data-testid="helia-champ-select"
-              class="w-full bg-slate-950/90 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white hover:border-white/20 focus:border-emerald-400 transition-colors"
+              class="w-full bg-slate-950/90 border border-white/10 rounded-lg px-2.5 py-1.5 text-sm font-medium text-white hover:border-white/20 focus:border-emerald-400 transition-colors"
             >
               <option v-for="c in sortedChampions" :key="c.id" :value="c.id">
                 {{ c.name }}
@@ -80,22 +78,22 @@
 
       <!-- Combat Parameters: Level, Pre-Mit Damage + Saturation Bar, Resistance -->
       <div class="p-4 flex flex-col gap-3.5">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
             Combat Parameters
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums">
+          <span class="text-xs font-mono text-slate-400 tabular-nums">
             {{ analysis.effectiveProcCooldownSec.toFixed(2) }}s proc CD
           </span>
         </div>
 
         <!-- Level -->
         <label class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-slate-300 font-medium">Champion Level</span>
+          <div class="flex items-center justify-between gap-2 text-sm flex-wrap">
+            <span class="text-slate-200 font-medium">Champion Level</span>
             <span class="font-mono font-semibold text-emerald-300 tabular-nums">
               Lv {{ form.level }}
-              <span class="text-[10px] text-slate-400 font-normal">
+              <span class="text-xs text-slate-400 font-normal">
                 ({{ analysis.damageCapThreshold.toFixed(0) }} dmg for full heal)
               </span>
             </span>
@@ -113,8 +111,8 @@
 
         <!-- Pre-Mitigation Damage + Visual Saturation Meter -->
         <div class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <label for="helia-predmg-number" class="text-slate-300 font-medium">
+          <div class="flex items-center justify-between gap-2 text-sm">
+            <label for="helia-predmg-number" class="text-slate-200 font-medium">
               Damage Before Resists
             </label>
             <div class="flex items-center gap-1.5">
@@ -126,9 +124,9 @@
                 max="5000"
                 step="25"
                 data-testid="helia-predmg-input"
-                class="w-20 bg-slate-950/90 border border-white/10 rounded-md px-2 py-0.5 text-right text-xs font-mono font-semibold text-white tabular-nums focus:border-cyan-400"
+                class="w-20 bg-slate-950/90 border border-white/10 rounded-md px-2 py-0.5 text-right text-sm font-mono font-semibold text-white tabular-nums focus:border-cyan-400"
               />
-              <span class="text-[10px] font-mono text-slate-400">dmg</span>
+              <span class="text-xs font-mono text-slate-400">dmg</span>
             </div>
           </div>
           <input
@@ -154,7 +152,7 @@
               />
             </div>
             <span
-              class="text-[10px] font-mono tabular-nums shrink-0"
+              class="text-xs font-mono tabular-nums shrink-0"
               :class="analysis.overcapWasteCharges > 0 ? 'text-rose-300' : 'text-slate-400'"
             >
               {{
@@ -168,9 +166,9 @@
 
         <!-- Target Resistance Presets -->
         <div class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-slate-300 font-medium">Enemy Target</span>
-            <span class="font-mono text-[11px] text-orange-300 tabular-nums">
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-slate-200 font-medium">Enemy Target</span>
+            <span class="font-mono text-xs text-orange-300 tabular-nums">
               {{ form.targetResistance }} Resists
             </span>
           </div>
@@ -193,8 +191,8 @@
               "
               class="rounded-lg border px-2 py-1.5 text-center cursor-pointer transition-all"
             >
-              <span class="block text-xs leading-tight">{{ preset.label }}</span>
-              <span class="block text-[10px] font-mono text-slate-400 tabular-nums">
+              <span class="block text-xs sm:text-sm leading-tight">{{ preset.label }}</span>
+              <span class="block text-xs font-mono text-slate-400 tabular-nums">
                 {{ preset.resistance }}
               </span>
             </button>
@@ -206,7 +204,7 @@
       <div class="p-4 flex flex-col gap-3">
         <!-- Keystone Toggle -->
         <div class="flex flex-col gap-1.5">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
             Keystone Rune
           </span>
           <div class="grid grid-cols-2 gap-2">
@@ -220,8 +218,8 @@
               title="Enables ally-buff triggers, -10% proc CD & 10-50 (+5% AP) pre-mit damage"
             >
               <div class="min-w-0">
-                <span class="block text-xs font-semibold truncate">Summon Aery</span>
-                <span class="block text-[10px] font-mono text-cyan-300/80 truncate">
+                <span class="block text-sm font-semibold leading-snug">Summon Aery</span>
+                <span class="block text-xs font-mono text-cyan-300/85 leading-snug">
                   Ally buff proc
                 </span>
               </div>
@@ -243,8 +241,8 @@
               title="15-100 (+5% AP) adaptive pre-mit damage, up to +100% at 750 range (20-8s CD)"
             >
               <div class="min-w-0">
-                <span class="block text-xs font-semibold truncate">Arcane Comet</span>
-                <span class="block text-[10px] font-mono text-indigo-300/80 truncate">
+                <span class="block text-sm font-semibold leading-snug">Arcane Comet</span>
+                <span class="block text-xs font-mono text-indigo-300/85 leading-snug">
                   +Pre-mit poke
                 </span>
               </div>
@@ -263,9 +261,9 @@
         <div class="flex flex-col gap-1.5">
           <label
             for="helia-support-item-select"
-            class="text-[11px] font-semibold uppercase tracking-wider text-slate-400"
+            class="text-xs font-bold uppercase tracking-wider text-slate-300"
           >
-            Support Quest Item <span class="text-cyan-400/80 font-mono">(+75% BMR)</span>
+            Support Quest Item <span class="text-cyan-400/85 font-mono">(+75% BMR)</span>
           </label>
           <div class="flex items-center gap-2">
             <div
@@ -284,7 +282,7 @@
               id="helia-support-item-select"
               v-model="synergies.supportQuestItem"
               data-testid="helia-support-item-select"
-              class="grow min-w-0 bg-slate-950/90 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs font-medium text-white hover:border-white/20 focus:border-cyan-400 transition-colors"
+              class="grow min-w-0 bg-slate-950/90 border border-white/10 rounded-lg px-2.5 py-1.5 text-sm font-medium text-white hover:border-white/20 focus:border-cyan-400 transition-colors"
             >
               <option value="dream_maker">Dream Maker · Bubbles</option>
               <option value="zazzak">Zaz'Zak's Realmspike · +Pre-Mit DPS</option>
@@ -299,8 +297,8 @@
 
       <!-- Enchanter Build & Anti-Heal (Container-Responsive Icon Tile Grid) -->
       <div class="p-4 flex flex-col gap-2">
-        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Build Synergies & Anti-Heal
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
+          Build Synergies &amp; Anti-Heal
         </span>
         <div class="helia-items-grid">
           <!-- Moonstone -->
@@ -310,7 +308,7 @@
                 ? 'bg-emerald-500/15 border-emerald-400/60 text-white'
                 : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
             "
-            class="flex items-center gap-2 rounded-xl border p-2 cursor-pointer transition-all"
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
             title="+30% heal bounce, +25 AP, +20 AH, +125% BMR"
           >
             <img
@@ -322,8 +320,8 @@
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
-              <span class="block text-[11px] font-semibold leading-tight truncate">Moonstone</span>
-              <span class="block text-[10px] font-mono text-emerald-300/80 truncate">
+              <span class="block text-sm font-semibold leading-snug">Moonstone</span>
+              <span class="block text-xs font-mono text-emerald-300/85 leading-snug">
                 +30% Bounce
               </span>
             </div>
@@ -342,7 +340,7 @@
                 ? 'bg-amber-500/15 border-amber-400/60 text-white'
                 : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
             "
-            class="flex items-center gap-2 rounded-xl border p-2 cursor-pointer transition-all"
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
             title="Consonance 1s heal cadence, +16% HSP, +100% BMR"
           >
             <img
@@ -354,8 +352,8 @@
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
-              <span class="block text-[11px] font-semibold leading-tight truncate">Diadem</span>
-              <span class="block text-[10px] font-mono text-amber-300/80 truncate">
+              <span class="block text-sm font-semibold leading-snug">Diadem</span>
+              <span class="block text-xs font-mono text-amber-300/85 leading-snug">
                 1s Cadence
               </span>
             </div>
@@ -374,7 +372,7 @@
                 ? 'bg-sky-500/15 border-sky-400/60 text-white'
                 : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
             "
-            class="flex items-center gap-2 rounded-xl border p-2 cursor-pointer transition-all"
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
             title="+10% HSP, +75 AP & +25 AH (w/ Rapids), +125% BMR"
           >
             <img
@@ -386,10 +384,8 @@
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
-              <span class="block text-[11px] font-semibold leading-tight truncate">
-                Staff of Water
-              </span>
-              <span class="block text-[10px] font-mono text-sky-300/80 truncate">
+              <span class="block text-sm font-semibold leading-snug">Staff of Water</span>
+              <span class="block text-xs font-mono text-sky-300/85 leading-snug">
                 +25 AH · +10% HSP
               </span>
             </div>
@@ -408,7 +404,7 @@
                 ? 'bg-purple-500/15 border-purple-400/60 text-white'
                 : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
             "
-            class="flex items-center gap-2 rounded-xl border p-2 cursor-pointer transition-all"
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
             title="+16% HSP + First Light (+2% HSP & +15 AP per 100% BMR)"
           >
             <img
@@ -420,8 +416,8 @@
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
-              <span class="block text-[11px] font-semibold leading-tight truncate">Dawncore</span>
-              <span class="block text-[10px] font-mono text-purple-300/80 truncate">
+              <span class="block text-sm font-semibold leading-snug">Dawncore</span>
+              <span class="block text-xs font-mono text-purple-300/85 leading-snug">
                 First Light
               </span>
             </div>
@@ -440,7 +436,7 @@
                 ? 'bg-pink-500/15 border-pink-400/60 text-white'
                 : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
             "
-            class="flex items-center gap-2 rounded-xl border p-2 cursor-pointer transition-all"
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
             title="+10% HSP, +45 AP, +25% AS, +20 magic on-hit, +125% BMR"
           >
             <img
@@ -452,8 +448,8 @@
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
-              <span class="block text-[11px] font-semibold leading-tight truncate">Ardent</span>
-              <span class="block text-[10px] font-mono text-pink-300/80 truncate">
+              <span class="block text-sm font-semibold leading-snug">Ardent</span>
+              <span class="block text-xs font-mono text-pink-300/85 leading-snug">
                 +10% HSP · AS
               </span>
             </div>
@@ -472,7 +468,7 @@
                 ? 'bg-rose-500/20 border-rose-400/70 text-white'
                 : 'bg-rose-950/20 border-rose-900/50 text-rose-200/90 hover:border-rose-500/50'
             "
-            class="flex items-center gap-2 rounded-xl border p-2 cursor-pointer transition-all"
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
             title="Enemy Grievous Wounds (-40% healing received)"
           >
             <img
@@ -484,8 +480,8 @@
               class="h-7 w-7 rounded-md ring-1 ring-rose-400/30 object-cover shrink-0"
             />
             <div class="grow min-w-0">
-              <span class="block text-[11px] font-semibold leading-tight truncate">Grievous</span>
-              <span class="block text-[10px] font-mono text-rose-300/90 truncate">-40% Heal</span>
+              <span class="block text-sm font-semibold leading-snug">Grievous</span>
+              <span class="block text-xs font-mono text-rose-300/90 leading-snug">-40% Heal</span>
             </div>
             <input
               v-model="hasGrievousWounds"
@@ -500,26 +496,26 @@
       <!-- Derived Build Totals Strip (Read-Only) -->
       <div class="px-4 py-3 bg-slate-950/60 helia-totals-grid font-mono">
         <div data-testid="helia-total-ap" class="min-w-0">
-          <span class="block text-[10px] text-slate-400">AP</span>
-          <span class="text-xs font-bold text-purple-300 tabular-nums">
+          <span class="block text-xs text-slate-400 font-sans">AP</span>
+          <span class="text-sm font-bold text-purple-300 tabular-nums">
             {{ Math.round(buildStats.bonusAp) }}
           </span>
         </div>
         <div data-testid="helia-total-ah" class="min-w-0">
-          <span class="block text-[10px] text-slate-400">Haste</span>
-          <span class="text-xs font-bold text-cyan-300 tabular-nums">
+          <span class="block text-xs text-slate-400 font-sans">Haste</span>
+          <span class="text-sm font-bold text-cyan-300 tabular-nums">
             {{ totalAbilityHaste }} AH
           </span>
         </div>
         <div data-testid="helia-total-bmr" class="min-w-0">
-          <span class="block text-[10px] text-slate-400">Mana</span>
-          <span class="text-xs font-bold text-sky-300 tabular-nums">
+          <span class="block text-xs text-slate-400 font-sans">Mana</span>
+          <span class="text-sm font-bold text-sky-300 tabular-nums">
             {{ buildStats.totalBmrPct }}%
           </span>
         </div>
         <div class="min-w-0">
-          <span class="block text-[10px] text-slate-400">Heal/Sh</span>
-          <span class="text-xs font-bold text-emerald-300 tabular-nums">
+          <span class="block text-xs text-slate-400 font-sans">Heal/Sh</span>
+          <span class="text-sm font-bold text-emerald-300 tabular-nums">
             +{{ buildStats.bonusHsp }}%
           </span>
         </div>
@@ -551,7 +547,7 @@
               class="h-14 w-14 rounded-2xl ring-2 ring-white/15 object-cover bg-slate-950 shadow-lg"
             />
             <span
-              class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-slate-950 ring-1 ring-white/15 text-[10px] font-mono font-bold text-white tabular-nums"
+              class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-slate-950 ring-1 ring-white/15 text-xs font-mono font-bold text-white tabular-nums"
             >
               {{ fitEvaluation.score }}
             </span>
@@ -568,11 +564,11 @@
                       ? 'bg-amber-500/20 text-amber-300 ring-amber-400/50'
                       : 'bg-rose-500/20 text-rose-300 ring-rose-400/50'
                 "
-                class="px-2.5 py-0.5 rounded-full ring-1 text-[11px] font-mono font-extrabold tracking-wider shrink-0"
+                class="px-2.5 py-0.5 rounded-full ring-1 text-xs font-mono font-extrabold tracking-wider shrink-0"
               >
                 {{ fitEvaluation.verdict }}
               </span>
-              <h2 class="text-base font-semibold text-white tracking-tight">
+              <h2 class="type-heading font-semibold text-white tracking-tight">
                 {{ fitEvaluation.headline }}
               </h2>
               <span
@@ -582,7 +578,7 @@
                     ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/35'
                     : 'bg-amber-500/15 text-amber-300 ring-amber-400/35'
                 "
-                class="px-2 py-0.5 rounded-full ring-1 text-[11px] font-mono font-semibold shrink-0 tabular-nums"
+                class="px-2 py-0.5 rounded-full ring-1 text-xs font-mono font-semibold shrink-0 tabular-nums"
                 :title="
                   analysis.damageElasticity > 0
                     ? 'More damage still adds healing charges'
@@ -594,7 +590,7 @@
                 }})
               </span>
             </div>
-            <p class="text-xs text-slate-300/90 leading-relaxed">
+            <p class="text-sm text-slate-300/90 leading-relaxed">
               {{ fitEvaluation.reasons.join(' · ') }}
             </p>
           </div>
@@ -613,7 +609,7 @@
         class="helia-kpi-grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] bg-slate-950/40"
       >
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Effective Heal
           </span>
           <span
@@ -622,13 +618,13 @@
           >
             {{ effectiveTotalHeal.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums leading-snug">
+          <span class="text-xs font-mono text-slate-400 tabular-nums leading-snug">
             {{ (selectedSeries?.currentHps ?? analysis.sustainedHps).toFixed(1) }} HP/s average
           </span>
         </div>
 
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Damage for Full Heal
           </span>
           <span
@@ -637,13 +633,13 @@
           >
             {{ analysis.damageCapThreshold.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums leading-snug">
+          <span class="text-xs font-mono text-slate-400 tabular-nums leading-snug">
             Only {{ analysis.postMitDamageAtCap.toFixed(0) }} after resists
           </span>
         </div>
 
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Wasted Charges
           </span>
           <span
@@ -653,20 +649,20 @@
           >
             {{ analysis.overcapWasteCharges.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums leading-snug">
+          <span class="text-xs font-mono text-slate-400 tabular-nums leading-snug">
             {{ Math.round(analysis.capUtilizationPct) }}% ·
             {{ analysis.storedSoulCharges.toFixed(0) }}/{{ analysis.maxSoulCharges }}
           </span>
         </div>
 
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Charge Efficiency
           </span>
           <span class="helia-kpi-value font-mono font-extrabold text-cyan-300 tabular-nums">
             {{ analysis.logEfficiencyPct.toFixed(1) }}%
           </span>
-          <span class="text-[11px] text-slate-400 leading-snug">Ignores enemy Armor & MR</span>
+          <span class="text-xs text-slate-400 leading-snug">Ignores enemy Armor &amp; MR</span>
         </div>
       </div>
     </section>
@@ -679,10 +675,10 @@
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-sm font-semibold text-white tracking-tight">
-            Enchanters & Supports — Healing per Second (Lv 1–20)
+          <h2 class="type-heading font-semibold text-white tracking-tight">
+            Enchanters &amp; Supports — Healing per Second (Lv 1–20)
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5">
+          <p class="text-sm text-slate-400 mt-0.5">
             Average HP/s from Level 1 to 20. Hover or click any support below to inspect.
           </p>
         </div>
@@ -896,7 +892,7 @@
             class="h-4 w-4 rounded object-cover shrink-0"
           />
           <span class="truncate">{{ s.championName }}</span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums">
+          <span class="text-xs font-mono text-slate-400 tabular-nums">
             {{ s.currentHps.toFixed(0) }}
           </span>
         </button>
@@ -912,10 +908,10 @@
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-sm font-semibold text-white tracking-tight">
-            Enchanters & Supports Tier List (Z – G)
+          <h2 class="type-heading font-semibold text-white tracking-tight">
+            Enchanters &amp; Supports Tier List (Z – G)
           </h2>
-          <p class="text-xs text-slate-400">
+          <p class="text-sm text-slate-400">
             Live ranking at Lv {{ form.level }} · {{ totalAbilityHaste }} Haste ·
             {{ buildStats.totalBmrPct }}% Mana Regen · {{ form.targetResistance }} Resists
           </p>
@@ -967,7 +963,7 @@
                 class="h-4 w-4 rounded object-cover shrink-0"
               />
               <span>{{ entry.championName }}</span>
-              <span class="text-[11px] font-mono text-slate-400 tabular-nums">
+              <span class="text-xs font-mono text-slate-400 tabular-nums">
                 {{ entry.score }}
               </span>
             </button>

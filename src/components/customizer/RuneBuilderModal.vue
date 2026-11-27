@@ -41,11 +41,11 @@
           <div>
             <h1
               id="rune-builder-title"
-              class="text-lg font-bold text-white tracking-wide leading-none mb-1"
+              class="type-heading font-bold text-white tracking-wide leading-tight mb-1"
             >
               Rune Page Customizer
             </h1>
-            <p class="text-base text-slate-300 font-mono">
+            <p class="text-sm text-slate-300">
               Customizing: {{ activeCustomizerSlot?.champion?.name }}
             </p>
           </div>
@@ -54,7 +54,7 @@
           type="button"
           aria-label="Close rune page customizer"
           @click="requestClose"
-          class="h-10 w-10 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800/80 text-2xl cursor-pointer leading-none transition-colors"
+          class="min-h-10 min-w-10 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800/80 text-2xl cursor-pointer leading-none transition-colors shrink-0"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -67,9 +67,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:min-h-[440px]">
         <!-- PRIMARY PATH COLUMN -->
         <div class="flex flex-col gap-4 h-full">
-          <h2
-            class="text-base text-cyan-400 font-bold uppercase tracking-widest font-mono text-center"
-          >
+          <h2 class="text-sm text-cyan-400 font-bold uppercase tracking-wider text-center">
             Primary Path
           </h2>
 
@@ -158,9 +156,7 @@
 
         <!-- SECONDARY PATH COLUMN -->
         <div class="flex flex-col gap-4 lg:border-l lg:border-slate-900/60 lg:pl-4 h-full">
-          <h2
-            class="text-base text-cyan-400 font-bold uppercase tracking-widest font-mono text-center"
-          >
+          <h2 class="text-sm text-cyan-400 font-bold uppercase tracking-wider text-center">
             Secondary Path
           </h2>
 
@@ -493,7 +489,7 @@
       <button
         type="button"
         @click="removeRunePage"
-        class="px-4 py-2 rounded-xl border border-rose-500/30 hover:border-rose-500 text-rose-400 hover:bg-rose-500/5 text-base font-bold transition-all cursor-pointer"
+        class="px-4 py-2 rounded-xl border border-rose-500/30 hover:border-rose-500 text-rose-400 hover:bg-rose-500/5 text-sm font-bold transition-all cursor-pointer"
       >
         Reset Page
       </button>
@@ -501,7 +497,7 @@
         type="button"
         autofocus
         @click="requestClose"
-        class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-base font-extrabold text-slate-950 shadow-md shadow-cyan-500/10 cursor-pointer"
+        class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-sm font-extrabold text-slate-950 shadow-md shadow-cyan-500/10 cursor-pointer"
       >
         Confirm
       </button>

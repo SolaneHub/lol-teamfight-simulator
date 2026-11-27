@@ -24,11 +24,11 @@
           />
         </div>
         <div class="flex flex-col min-w-0">
-          <h4 class="text-base font-bold text-white tracking-wide truncate leading-tight">
+          <h4 class="text-sm font-bold text-white tracking-wide truncate leading-tight">
             {{ rune.name }}
           </h4>
           <span
-            class="text-base px-2 py-0.5 rounded font-mono border uppercase tracking-wider font-semibold mt-1 inline-block w-fit bg-cyan-950/40 text-cyan-400 border-cyan-900/30"
+            class="text-xs px-2 py-0.5 rounded border uppercase tracking-wider font-semibold mt-1 inline-block w-fit bg-cyan-950/40 text-cyan-400 border-cyan-900/30"
           >
             {{ rune.category || 'Rune' }}
           </span>
@@ -37,7 +37,7 @@
 
       <!-- Description -->
       <div
-        class="p-4 text-base text-slate-300 font-sans leading-relaxed max-h-[75dvh] overflow-y-auto custom-scrollbar"
+        class="p-4 text-sm text-slate-300 font-sans leading-relaxed max-h-[75dvh] overflow-y-auto custom-scrollbar"
         v-html="formatTooltipTags(rune.longDesc || rune.shortDesc || rune.desc || '')"
       ></div>
     </div>

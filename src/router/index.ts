@@ -1,7 +1,8 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import CustomizerView from '../views/CustomizerView.vue'
-import CalculatorView from '../views/CalculatorView.vue'
-import HeliaCalculatorView from '../views/HeliaCalculatorView.vue'
+
+const CalculatorView = () => import('../views/CalculatorView.vue')
+const HeliaCalculatorView = () => import('../views/HeliaCalculatorView.vue')
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),

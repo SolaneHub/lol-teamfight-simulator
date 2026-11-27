@@ -1,18 +1,18 @@
 <template>
   <div
-    class="flex-1 flex flex-col gap-5 sm:gap-6 p-3 sm:p-6 w-full max-w-none bg-[#0b0f17] text-slate-200 font-sans min-h-dvh text-base"
+    class="flex-1 flex flex-col gap-5 sm:gap-6 p-3 sm:p-6 w-full max-w-none bg-[#0b0f17] text-slate-200 font-sans min-h-dvh text-sm"
   >
     <!-- TOP SLIM BAR: TITLE & PRESETS -->
     <div
-      class="flex flex-wrap items-center justify-between gap-4 bg-[#131926] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl font-mono text-base"
+      class="flex flex-wrap items-center justify-between gap-4 bg-[#131926] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl"
     >
       <div class="flex items-center gap-3 min-w-0">
         <span aria-hidden="true" class="text-2xl shrink-0">⚔️</span>
         <div class="min-w-0">
-          <h1 class="text-lg sm:text-xl font-bold text-white uppercase tracking-wider">
-            Damage Calculator & DPS Simulator
+          <h1 class="type-display font-bold text-white uppercase tracking-wide">
+            Damage Calculator &amp; DPS Simulator
           </h1>
-          <p class="text-sm sm:text-base text-slate-400">
+          <p class="text-sm text-slate-400">
             Real-time combat exchange between Blue and Red squads with continuous spell cooldowns,
             Attack Speed pacing, and DoTs
           </p>
@@ -20,8 +20,8 @@
       </div>
 
       <!-- Presets for fast setup -->
-      <div class="flex items-center gap-2 flex-wrap text-sm sm:text-base">
-        <span class="text-sm sm:text-base uppercase font-bold text-slate-400 mr-1 w-full sm:w-auto">
+      <div class="flex items-center gap-2 flex-wrap text-sm">
+        <span class="text-xs uppercase font-bold text-slate-400 mr-1 w-full sm:w-auto">
           Presets:
         </span>
         <button
@@ -30,7 +30,7 @@
           type="button"
           :aria-pressed="isPresetActive(p.id)"
           @click="setPresetScenario(p.id)"
-          class="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-sm sm:text-base font-bold transition-all border cursor-pointer"
+          class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all border cursor-pointer"
           :class="
             isPresetActive(p.id)
               ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500 shadow-sm'
@@ -43,11 +43,11 @@
     </div>
 
     <!-- MAIN 3-COLUMN VERTICAL ARENA -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 w-full items-start text-base">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 w-full items-start">
       <!-- ================================================================= -->
       <!-- LEFT COLUMN: BLUE SQUAD (Attackers / Allies)                      -->
       <!-- ================================================================= -->
-      <div class="xl:col-span-3 flex flex-col gap-5 order-2 xl:order-1 text-base min-w-0">
+      <div class="xl:col-span-3 flex flex-col gap-5 order-2 xl:order-1 min-w-0">
         <!-- Blue Squad Header & Roster Picker -->
         <div
           class="bg-[#131926] border border-cyan-900/40 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-xl"
@@ -56,14 +56,14 @@
             <div class="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
-                class="h-4 w-4 rounded-full bg-cyan-400 animate-pulse"
+                class="h-3.5 w-3.5 rounded-full bg-cyan-400 animate-pulse"
               ></span>
-              <h2 class="text-lg font-mono font-bold uppercase tracking-wider text-cyan-400">
+              <h2 class="type-heading font-bold uppercase tracking-wider text-cyan-400">
                 Blue Squad
               </h2>
             </div>
             <span
-              class="text-sm sm:text-base font-mono text-cyan-300 font-bold bg-cyan-950 px-2.5 py-1 rounded-lg border border-cyan-800/60"
+              class="text-xs font-mono text-cyan-300 font-bold bg-cyan-950 px-2.5 py-1 rounded-lg border border-cyan-800/60"
             >
               {{ selectedAttackerSlots.length }} Active
             </span>
@@ -77,7 +77,7 @@
               type="button"
               :aria-pressed="selectedAttackerSlotIds.includes(s.id)"
               @click="toggleAttackerSlot(s.id)"
-              class="flex items-center gap-2 px-3 py-1.5 sm:py-2 rounded-xl border font-mono text-sm sm:text-base cursor-pointer transition-all"
+              class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs sm:text-sm cursor-pointer transition-all"
               :class="
                 selectedAttackerSlotIds.includes(s.id)
                   ? 'bg-cyan-950 text-cyan-300 border-cyan-500 font-bold shadow'
@@ -105,40 +105,38 @@
         <div
           v-for="slot in selectedAttackerSlots"
           :key="slot.id"
-          class="bg-[#131926] border border-slate-800 hover:border-cyan-800/60 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg transition-all text-base"
+          class="bg-[#131926] border border-slate-800 hover:border-cyan-800/60 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg transition-all"
         >
           <!-- Champion Header -->
-          <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
               <img
                 v-if="slot.champion"
                 :src="getChampionIconUrl(slot.champion)"
                 alt=""
-                width="56"
-                height="56"
-                class="h-14 w-14 rounded-xl border border-cyan-500/50 object-cover shadow shrink-0"
+                width="48"
+                height="48"
+                class="h-12 w-12 rounded-xl border border-cyan-500/50 object-cover shadow shrink-0"
               />
               <div
                 v-else
-                class="h-14 w-14 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center text-slate-400 font-mono text-sm shrink-0"
+                class="h-12 w-12 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center text-slate-400 text-xs shrink-0"
               >
                 Empty
               </div>
               <div class="min-w-0">
-                <h3 class="text-lg font-bold text-white leading-tight truncate">
+                <h3 class="type-subheading font-bold text-white leading-tight truncate">
                   {{ slot.champion?.name || 'Unassigned' }}
                 </h3>
-                <span
-                  class="text-sm sm:text-base font-mono text-cyan-400 font-semibold whitespace-nowrap"
-                >
-                  BLUE {{ slot.role }} • Lvl {{ slot.level }}
+                <span class="text-xs font-mono text-cyan-400 font-semibold whitespace-nowrap">
+                  BLUE {{ slot.role }} · Lvl {{ slot.level }}
                 </span>
               </div>
             </div>
             <button
               type="button"
               @click="openWorkbenchForSlot(slot.id)"
-              class="text-sm sm:text-base text-cyan-400 hover:text-white font-mono px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition-all cursor-pointer font-semibold whitespace-nowrap shrink-0"
+              class="text-xs text-cyan-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition-all cursor-pointer font-semibold whitespace-nowrap shrink-0"
               title="Edit build in Workbench"
             >
               ⚙️ Build
@@ -374,10 +372,10 @@
       <!-- ================================================================= -->
       <!-- CENTER COLUMN: ALL COMMON ELEMENTS BETWEEN BLUE & RED             -->
       <!-- ================================================================= -->
-      <div class="xl:col-span-6 flex flex-col gap-6 order-1 xl:order-2 text-base min-w-0">
+      <div class="xl:col-span-6 flex flex-col gap-5 sm:gap-6 order-1 xl:order-2 min-w-0">
         <!-- 1. MATCHUP & SIMULATION CONTROLS (COMMON IN CENTER) -->
         <div
-          class="bg-[#131926] border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col gap-5 font-mono text-base"
+          class="bg-[#131926] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4"
         >
           <!-- Header: Blue vs Red Scores -->
           <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
@@ -385,28 +383,29 @@
             <div class="flex items-center gap-3 min-w-0">
               <div
                 aria-hidden="true"
-                class="h-4 w-4 rounded-full bg-cyan-400 animate-pulse shrink-0"
+                class="h-3.5 w-3.5 rounded-full bg-cyan-400 animate-pulse shrink-0"
               ></div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-cyan-400 font-bold text-base sm:text-lg uppercase"
+                  <span class="text-cyan-400 font-bold text-sm sm:text-base uppercase"
                     >Blue Squad</span
                   >
                   <span
-                    class="text-xs sm:text-sm bg-cyan-950 text-cyan-300 px-2 py-0.5 rounded-md border border-cyan-800/60 font-bold whitespace-nowrap"
+                    class="text-xs bg-cyan-950 text-cyan-300 px-2 py-0.5 rounded-md border border-cyan-800/60 font-mono font-bold whitespace-nowrap"
                   >
                     {{ selectedAttackerSlots.length }} Champs
                   </span>
                 </div>
-                <div class="text-sm sm:text-base mt-1 flex flex-wrap items-center gap-x-2">
-                  <span class="text-slate-300 font-bold whitespace-nowrap"
+                <div
+                  class="text-xs sm:text-sm font-mono mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5"
+                >
+                  <span class="text-slate-300 font-semibold whitespace-nowrap"
                     >Dmg:
                     <strong class="text-cyan-300">{{
                       combatResults.blueTeamTotalDamage.toLocaleString()
                     }}</strong></span
                   >
-                  <span aria-hidden="true" class="text-slate-600">•</span>
-                  <span class="text-slate-300 font-bold whitespace-nowrap"
+                  <span class="text-slate-300 font-semibold whitespace-nowrap"
                     >DPS:
                     <strong class="text-amber-400"
                       >🔥 {{ combatResults.blueTeamDps.toFixed(1) }}</strong
@@ -418,15 +417,15 @@
 
             <!-- VS Badge & Dynamic Outcome -->
             <div class="flex flex-col items-center justify-center">
-              <span class="text-base text-slate-400 uppercase tracking-widest font-extrabold"
+              <span class="text-xs text-slate-400 uppercase tracking-widest font-extrabold"
                 >VS</span
               >
               <div
                 v-if="combatResults.timeToKill !== null && combatResults.timeToKill !== undefined"
-                class="flex items-center gap-1.5 text-sm sm:text-base font-extrabold text-rose-300 bg-rose-950/90 px-3 py-1 rounded-xl border border-rose-800 shadow-lg shadow-rose-950/40 mt-1"
+                class="flex items-center gap-1.5 text-xs sm:text-sm font-mono font-extrabold text-rose-300 bg-rose-950/90 px-3 py-1 rounded-xl border border-rose-800 shadow-lg shadow-rose-950/40 mt-1"
               >
                 <span>💀 TTK:</span>
-                <span class="text-white text-base sm:text-lg font-black"
+                <span class="text-white text-sm sm:text-base font-black"
                   >{{ combatResults.timeToKill.toFixed(1) }}s</span
                 >
                 <span
@@ -436,19 +435,19 @@
               </div>
               <div
                 v-else-if="combatResults.terminationReason === 'combo_complete'"
-                class="flex items-center gap-1.5 text-sm sm:text-base font-extrabold text-cyan-300 bg-cyan-950/90 px-3 py-1 rounded-xl border border-cyan-800 shadow mt-1"
+                class="flex items-center gap-1.5 text-xs sm:text-sm font-mono font-extrabold text-cyan-300 bg-cyan-950/90 px-3 py-1 rounded-xl border border-cyan-800 shadow mt-1"
               >
                 <span>⏱️ Combo:</span>
-                <span class="text-white text-base sm:text-lg font-black"
+                <span class="text-white text-sm sm:text-base font-black"
                   >{{ combatResults.duration.toFixed(1) }}s</span
                 >
               </div>
               <div
                 v-else
-                class="flex items-center gap-1.5 text-sm sm:text-base font-extrabold text-amber-300 bg-amber-950/90 px-3 py-1 rounded-xl border border-amber-800 shadow mt-1"
+                class="flex items-center gap-1.5 text-xs sm:text-sm font-mono font-extrabold text-amber-300 bg-amber-950/90 px-3 py-1 rounded-xl border border-amber-800 shadow mt-1"
               >
                 <span>⏱️ Combat:</span>
-                <span class="text-white text-base sm:text-lg font-black"
+                <span class="text-white text-sm sm:text-base font-black"
                   >{{ combatResults.duration.toFixed(1) }}s</span
                 >
               </div>
@@ -458,35 +457,33 @@
             <div class="flex items-center justify-start sm:justify-end gap-3 sm:text-right min-w-0">
               <div
                 aria-hidden="true"
-                class="h-4 w-4 rounded-full bg-rose-400 animate-pulse shrink-0 sm:order-2"
+                class="h-3.5 w-3.5 rounded-full bg-rose-400 animate-pulse shrink-0 sm:order-2"
               ></div>
               <div class="min-w-0 sm:order-1">
                 <div class="flex items-center sm:justify-end gap-2 flex-wrap">
+                  <span class="text-rose-400 font-bold text-sm sm:text-base uppercase"
+                    >Red Squad</span
+                  >
                   <span
-                    class="text-xs sm:text-sm bg-rose-950 text-rose-300 px-2 py-0.5 rounded-md border border-rose-800/60 font-bold whitespace-nowrap sm:order-1 order-2"
+                    class="text-xs bg-rose-950 text-rose-300 px-2 py-0.5 rounded-md border border-rose-800/60 font-mono font-bold whitespace-nowrap"
                   >
                     {{ selectedDefenderSlots.length }} Champs
                   </span>
-                  <span
-                    class="text-rose-400 font-bold text-base sm:text-lg uppercase sm:order-2 order-1"
-                    >Red Squad</span
-                  >
                 </div>
                 <div
-                  class="text-sm sm:text-base mt-1 flex flex-wrap sm:justify-end items-center gap-x-2"
+                  class="text-xs sm:text-sm font-mono mt-1 flex flex-wrap sm:justify-end items-center gap-x-3 gap-y-0.5"
                 >
-                  <span class="text-slate-300 font-bold whitespace-nowrap"
-                    >DPS:
-                    <strong class="text-amber-400"
-                      >🔥 {{ combatResults.redTeamDps.toFixed(1) }}</strong
-                    ></span
-                  >
-                  <span aria-hidden="true" class="text-slate-600">•</span>
-                  <span class="text-slate-300 font-bold whitespace-nowrap"
+                  <span class="text-slate-300 font-semibold whitespace-nowrap"
                     >Dmg:
                     <strong class="text-rose-300">{{
                       combatResults.redTeamTotalDamage.toLocaleString()
                     }}</strong></span
+                  >
+                  <span class="text-slate-300 font-semibold whitespace-nowrap"
+                    >DPS:
+                    <strong class="text-amber-400"
+                      >🔥 {{ combatResults.redTeamDps.toFixed(1) }}</strong
+                    ></span
                   >
                 </div>
               </div>
@@ -510,14 +507,14 @@
 
         <!-- 2. ACTION & COMBO CREATOR (COOLDOWN-AWARE SCHEDULER) -->
         <div
-          class="bg-[#131926] border border-slate-800 rounded-2xl p-6 shadow-2xl flex flex-col gap-5 font-mono text-base"
+          class="bg-[#131926] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-5"
         >
           <div
             class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2"
           >
             <div class="flex items-center gap-2.5">
-              <h2 class="text-lg font-bold text-amber-400 uppercase tracking-wider">
-                ⚡ Action & Combo Scheduler
+              <h2 class="type-heading font-bold text-amber-400 uppercase tracking-wider">
+                ⚡ Action &amp; Combo Scheduler
               </h2>
             </div>
 
@@ -525,8 +522,9 @@
             <div class="flex items-center gap-2 flex-wrap">
               <button
                 v-if="teamfightActions.length > 0"
+                type="button"
                 @click="clearActionsAndResetTime"
-                class="px-3 py-1.5 bg-rose-950/40 text-rose-300 hover:bg-rose-900 border border-rose-900/60 rounded-xl text-base font-bold transition-all cursor-pointer"
+                class="px-3 py-1.5 bg-rose-950/40 text-rose-300 hover:bg-rose-900 border border-rose-900/60 rounded-xl text-sm font-bold transition-all cursor-pointer"
               >
                 🗑️ Clear ({{ teamfightActions.length }})
               </button>
@@ -539,12 +537,12 @@
             <div class="flex flex-col gap-3 bg-slate-950 p-4 rounded-xl border border-slate-800">
               <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
                 <div class="flex items-center gap-2">
-                  <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
-                  <span class="text-base font-extrabold text-cyan-400 uppercase tracking-wide">
+                  <span aria-hidden="true" class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                  <span class="text-sm font-extrabold text-cyan-400 uppercase tracking-wide">
                     Blue Team
                   </span>
                 </div>
-                <span class="text-base text-slate-400 font-bold">
+                <span class="text-xs font-mono text-slate-400 font-bold">
                   {{ selectedAttackerSlots.length }} Active
                 </span>
               </div>
@@ -554,8 +552,10 @@
                 <button
                   v-for="s in selectedAttackerSlots"
                   :key="s.id"
+                  type="button"
+                  :aria-pressed="actionCreatorActorId === s.id"
                   @click="actionCreatorActorId = s.id"
-                  class="flex items-center p-3 rounded-xl text-base font-bold border cursor-pointer transition-all text-left min-w-0"
+                  class="flex items-center p-2.5 rounded-xl text-sm font-bold border cursor-pointer transition-all text-left min-w-0"
                   :class="
                     actionCreatorActorId === s.id
                       ? 'bg-cyan-950/90 text-white border-cyan-400 shadow-lg shadow-cyan-950/50 ring-2 ring-cyan-400/80'
@@ -567,19 +567,19 @@
                       v-if="s.champion"
                       :src="getChampionIconUrl(s.champion)"
                       alt=""
-                      width="44"
-                      height="44"
-                      class="w-11 h-11 rounded-lg object-cover border-2 shrink-0"
+                      width="40"
+                      height="40"
+                      class="w-10 h-10 rounded-lg object-cover border-2 shrink-0"
                       :class="
                         actionCreatorActorId === s.id ? 'border-cyan-400' : 'border-slate-800'
                       "
                     />
                     <div class="min-w-0 flex-1">
-                      <div class="text-base font-extrabold text-white truncate">
+                      <div class="text-sm font-bold text-white truncate">
                         {{ s.champion ? s.champion.name : s.role }}
                       </div>
-                      <div class="text-base text-cyan-400 font-semibold truncate">
-                        {{ s.role }} • Lvl {{ s.level }}
+                      <div class="text-xs font-mono text-cyan-400 font-semibold truncate">
+                        {{ s.role }} · Lvl {{ s.level }}
                       </div>
                     </div>
                   </div>
@@ -592,10 +592,10 @@
               class="md:col-span-2 2xl:col-span-1 order-3 2xl:order-2 flex flex-col gap-3 bg-slate-950 p-4 rounded-xl border border-slate-800"
             >
               <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                <span class="text-base font-extrabold text-amber-400 uppercase tracking-wide">
+                <span class="text-sm font-extrabold text-amber-400 uppercase tracking-wide">
                   ⚡ Ability / Action
                 </span>
-                <span v-if="selectedActorStats" class="text-base text-purple-400 font-bold">
+                <span v-if="selectedActorStats" class="text-xs font-mono text-purple-400 font-bold">
                   {{ selectedActorStats.abilityHaste }} AH
                 </span>
               </div>
@@ -603,28 +603,26 @@
               <!-- Innate Passive Card (Always active / innate, not manually castable) -->
               <div
                 v-if="selectedActorSlot?.champion?.passive"
-                class="flex items-center gap-2.5 p-2 px-3 rounded-xl bg-slate-900/90 border border-slate-800 text-base"
+                class="flex items-center gap-2.5 p-2 px-3 rounded-xl bg-slate-900/90 border border-slate-800 text-sm"
                 :title="
                   selectedActorSlot.champion.passive.description ||
                   selectedActorSlot.champion.passive.name
                 "
               >
                 <span
-                  class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs shrink-0 bg-purple-950 text-purple-300 border border-purple-800/60"
+                  class="w-8 h-8 rounded-lg flex items-center justify-center font-mono font-black text-xs shrink-0 bg-purple-950 text-purple-300 border border-purple-800/60"
                 >
                   P
                 </span>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center justify-between gap-1">
-                    <span class="text-base font-extrabold text-white truncate">
+                    <span class="text-sm font-bold text-white truncate">
                       {{ selectedActorSlot.champion.passive.name }}
                     </span>
-                    <span class="text-xs font-bold text-purple-400 font-mono shrink-0">
-                      Innate
-                    </span>
+                    <span class="text-xs font-bold text-purple-400 shrink-0"> Innate </span>
                   </div>
                   <p class="text-xs text-slate-400 truncate">
-                    Triggers automatically on spells & attacks
+                    Triggers automatically on spells &amp; attacks
                   </p>
                 </div>
               </div>
@@ -634,9 +632,11 @@
                 <button
                   v-for="act in ['Q', 'W', 'E', 'R', 'AA'] as const"
                   :key="act"
+                  type="button"
+                  :aria-pressed="actionCreatorSpell === act"
                   @click="selectSpellAction(act)"
                   :title="getAbilityFullTooltip(act)"
-                  class="flex items-center justify-between p-2.5 px-3 rounded-xl text-base font-bold transition-all border cursor-pointer min-w-0 flex-1 min-h-[46px]"
+                  class="flex items-center justify-between p-2 px-3 rounded-xl text-sm font-bold transition-all border cursor-pointer min-w-0 flex-1 min-h-[44px]"
                   :class="
                     actionCreatorSpell === act
                       ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/30 font-black'
@@ -645,7 +645,7 @@
                 >
                   <div class="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
                     <span
-                      class="w-8 h-8 rounded-lg flex items-center justify-center font-black text-base shrink-0"
+                      class="w-8 h-8 rounded-lg flex items-center justify-center font-mono font-black text-sm shrink-0"
                       :class="
                         actionCreatorSpell === act
                           ? 'bg-slate-950 text-amber-400'
@@ -654,13 +654,13 @@
                     >
                       {{ act }}
                     </span>
-                    <span class="text-base font-extrabold truncate">
+                    <span class="text-sm font-bold truncate">
                       {{ getShortAbilityName(act) }}
                     </span>
                   </div>
 
                   <span
-                    class="text-base font-bold px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap"
+                    class="text-xs font-mono font-bold px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap"
                     :class="
                       actionCreatorSpell === act
                         ? 'bg-amber-600/30 text-slate-950 font-black'
@@ -679,12 +679,12 @@
             >
               <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
                 <div class="flex items-center gap-2">
-                  <span class="w-3 h-3 rounded-full bg-rose-400"></span>
-                  <span class="text-base font-extrabold text-rose-400 uppercase tracking-wide">
+                  <span aria-hidden="true" class="w-3 h-3 rounded-full bg-rose-400"></span>
+                  <span class="text-sm font-extrabold text-rose-400 uppercase tracking-wide">
                     Red Team
                   </span>
                 </div>
-                <span class="text-base text-slate-400 font-bold">
+                <span class="text-xs font-mono text-slate-400 font-bold">
                   {{ selectedDefenderSlots.length }} Active
                 </span>
               </div>
@@ -694,8 +694,10 @@
                 <button
                   v-for="s in selectedDefenderSlots"
                   :key="s.id"
+                  type="button"
+                  :aria-pressed="actionCreatorActorId === s.id"
                   @click="actionCreatorActorId = s.id"
-                  class="flex items-center p-3 rounded-xl text-base font-bold border cursor-pointer transition-all text-left min-w-0"
+                  class="flex items-center p-2.5 rounded-xl text-sm font-bold border cursor-pointer transition-all text-left min-w-0"
                   :class="
                     actionCreatorActorId === s.id
                       ? 'bg-rose-950/90 text-white border-rose-400 shadow-lg shadow-rose-950/50 ring-2 ring-rose-400/80'
@@ -707,19 +709,19 @@
                       v-if="s.champion"
                       :src="getChampionIconUrl(s.champion)"
                       alt=""
-                      width="44"
-                      height="44"
-                      class="w-11 h-11 rounded-lg object-cover border-2 shrink-0"
+                      width="40"
+                      height="40"
+                      class="w-10 h-10 rounded-lg object-cover border-2 shrink-0"
                       :class="
                         actionCreatorActorId === s.id ? 'border-rose-400' : 'border-slate-800'
                       "
                     />
                     <div class="min-w-0 flex-1">
-                      <div class="text-base font-extrabold text-white truncate">
+                      <div class="text-sm font-bold text-white truncate">
                         {{ s.champion ? s.champion.name : s.role }}
                       </div>
-                      <div class="text-base text-rose-400 font-semibold truncate">
-                        {{ s.role }} • Lvl {{ s.level }}
+                      <div class="text-xs font-mono text-rose-400 font-semibold truncate">
+                        {{ s.role }} · Lvl {{ s.level }}
                       </div>
                     </div>
                   </div>
@@ -731,13 +733,13 @@
           <!-- 2. OPPOSING TARGET(S) SELECTION ROW -->
           <div class="flex flex-col gap-2 bg-slate-950 p-3.5 rounded-xl border border-slate-800">
             <div class="flex items-center justify-between flex-wrap gap-2">
-              <span class="text-sm sm:text-base font-bold text-slate-300 uppercase tracking-wide">
+              <span class="text-xs sm:text-sm font-bold text-slate-300 uppercase tracking-wide">
                 🎯 Opposing Target(s) ({{ availableTargets.length }} Available):
               </span>
               <button
                 type="button"
                 @click="toggleSelectAllTargets"
-                class="text-sm sm:text-base text-cyan-400 hover:text-cyan-300 hover:underline cursor-pointer font-bold whitespace-nowrap"
+                class="text-xs sm:text-sm text-cyan-400 hover:text-cyan-300 hover:underline cursor-pointer font-bold whitespace-nowrap"
               >
                 {{ isAllTargetsSelected ? 'Deselect All' : 'Select All (AOE)' }}
               </button>
@@ -746,7 +748,7 @@
               <label
                 v-for="s in availableTargets"
                 :key="s.id"
-                class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-base font-bold border cursor-pointer transition-all has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cyan-400 has-[:focus-visible]:outline-offset-2"
+                class="flex items-center gap-2 px-3 py-1.5 rounded-xl text-sm font-bold border cursor-pointer transition-all has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-cyan-400 has-[:focus-visible]:outline-offset-2"
                 :class="
                   actionCreatorTargetIds.includes(s.id)
                     ? 'bg-amber-950 text-amber-300 border-amber-500 font-bold shadow-md shadow-amber-950/40'
@@ -775,21 +777,23 @@
           <!-- Cooldown Warning / Status & Smart Snap -->
           <div
             v-if="isSelectedSpellOnCooldown"
-            class="flex items-center justify-between gap-3 p-3 bg-rose-950/30 border border-rose-900/60 rounded-xl text-base text-rose-300 font-mono"
+            class="flex items-center justify-between gap-3 p-3 bg-rose-950/30 border border-rose-900/60 rounded-xl text-sm text-rose-300 flex-wrap"
           >
             <div class="flex items-center gap-2">
-              <span>⚠️</span>
+              <span aria-hidden="true">⚠️</span>
               <span>
                 <strong
                   >{{ actionCreatorSpell }} is on Cooldown at
-                  {{ actionCreatorTime.toFixed(1) }}s!</strong
+                  <span class="font-mono">{{ actionCreatorTime.toFixed(1) }}s</span>!</strong
                 >
-                Ready at {{ nextReadyTimeForSelectedSpell.toFixed(1) }}s
+                Ready at
+                <span class="font-mono">{{ nextReadyTimeForSelectedSpell.toFixed(1) }}s</span>
               </span>
             </div>
             <button
+              type="button"
               @click="snapToReadyTime"
-              class="px-3 py-1 bg-amber-500 text-slate-950 font-extrabold rounded-lg hover:bg-amber-400 transition-all cursor-pointer text-base"
+              class="px-3 py-1.5 bg-amber-500 text-slate-950 font-extrabold rounded-lg hover:bg-amber-400 transition-all cursor-pointer text-xs sm:text-sm font-mono"
             >
               ⏱️ Snap to {{ nextReadyTimeForSelectedSpell.toFixed(1) }}s
             </button>
@@ -797,10 +801,12 @@
 
           <!-- Step 4: Timestamp & Submit -->
           <div
-            class="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/80 flex-wrap text-base"
+            class="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/80 flex-wrap text-sm"
           >
             <div class="flex items-center gap-2.5 flex-wrap">
-              <label for="calc-timestamp-input" class="text-base font-bold text-slate-300 uppercase"
+              <label
+                for="calc-timestamp-input"
+                class="text-xs sm:text-sm font-bold text-slate-300 uppercase"
                 >Timestamp:</label
               >
               <input
@@ -809,31 +815,34 @@
                 min="0"
                 step="0.1"
                 v-model.number="actionCreatorTime"
-                class="h-11 w-24 bg-slate-950 text-white font-bold text-center rounded-xl border border-slate-800 text-base"
+                class="min-h-10 py-1.5 w-24 bg-slate-950 text-white font-mono font-bold text-center rounded-xl border border-slate-800 text-sm"
               />
               <button
+                type="button"
                 @click="actionCreatorTime = Math.round((actionCreatorTime + 0.5) * 10) / 10"
-                class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-base text-amber-400 hover:text-amber-300 font-bold cursor-pointer"
+                class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm font-mono text-amber-400 hover:text-amber-300 font-bold cursor-pointer"
               >
                 +0.5s
               </button>
               <button
                 v-if="lastCombatEventTime > 0"
+                type="button"
                 @click="snapToLastEventTime"
                 :title="
                   lastCombatEventAction
                     ? `Set to last damage/event (${lastCombatEventAction} at ${lastCombatEventTime.toFixed(1)}s)`
                     : `Set to last event (${lastCombatEventTime.toFixed(1)}s)`
                 "
-                class="px-3 py-2 rounded-xl bg-cyan-950/80 border border-cyan-800/60 text-base text-cyan-300 hover:text-cyan-200 hover:bg-cyan-900/60 font-bold cursor-pointer transition-all flex items-center gap-1.5 shadow-sm"
+                class="px-3 py-2 rounded-xl bg-cyan-950/80 border border-cyan-800/60 text-xs sm:text-sm font-mono text-cyan-300 hover:text-cyan-200 hover:bg-cyan-900/60 font-bold cursor-pointer transition-all flex items-center gap-1.5 shadow-sm"
               >
                 <span>⏱️ Last Damage ({{ lastCombatEventTime.toFixed(1) }}s)</span>
               </button>
             </div>
 
             <button
+              type="button"
               @click="submitTeamfightAction"
-              class="px-6 py-2.5 bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold rounded-xl text-base transition-all shadow-lg shadow-orange-500/20 cursor-pointer flex items-center gap-2"
+              class="px-5 py-2.5 bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold rounded-xl text-sm transition-all shadow-lg shadow-orange-500/20 cursor-pointer flex items-center gap-2"
             >
               <span>➕ Add Action to Sequence</span>
             </button>
@@ -842,27 +851,27 @@
 
         <!-- 3. TABS SELECTOR FOR CENTER BODY: ACTIONS SEQUENCE VS LOG -->
         <div
-          class="flex items-center justify-between border-b border-slate-800 pb-2 font-mono text-sm sm:text-base"
+          class="flex items-center justify-between border-b border-slate-800 pb-2 text-xs sm:text-sm"
         >
           <div class="flex items-center gap-2 flex-wrap">
             <button
               type="button"
               :aria-pressed="centerViewTab === 'all'"
               @click="centerViewTab = 'all'"
-              class="px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold border transition-all cursor-pointer"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer whitespace-nowrap"
               :class="
                 centerViewTab === 'all'
                   ? 'bg-amber-500 text-slate-950 border-amber-400 font-extrabold shadow'
                   : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
               "
             >
-              👁️ Full View (Actions + Log)
+              👁️ Full View
             </button>
             <button
               type="button"
               :aria-pressed="centerViewTab === 'actions'"
               @click="centerViewTab = 'actions'"
-              class="px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold border transition-all cursor-pointer"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer whitespace-nowrap"
               :class="
                 centerViewTab === 'actions'
                   ? 'bg-amber-500 text-slate-950 border-amber-400 font-extrabold shadow'
@@ -875,7 +884,7 @@
               type="button"
               :aria-pressed="centerViewTab === 'log'"
               @click="centerViewTab = 'log'"
-              class="px-3 sm:px-4 py-2 rounded-xl text-sm sm:text-base font-bold border transition-all cursor-pointer"
+              class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-all cursor-pointer whitespace-nowrap"
               :class="
                 centerViewTab === 'log'
                   ? 'bg-amber-500 text-slate-950 border-amber-400 font-extrabold shadow'
@@ -1078,10 +1087,12 @@
             </div>
 
             <!-- Event Filters -->
-            <div class="flex items-center gap-2 text-base font-mono flex-wrap">
+            <div class="flex items-center gap-2 text-xs sm:text-sm flex-wrap">
               <button
+                type="button"
+                :aria-pressed="eventFilter === 'all'"
                 @click="eventFilter = 'all'"
-                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all text-base shadow-sm"
+                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all shadow-sm"
                 :class="
                   eventFilter === 'all'
                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 shadow-amber-950/40'
@@ -1091,8 +1102,10 @@
                 All ({{ combatResults.events.length }})
               </button>
               <button
+                type="button"
+                :aria-pressed="eventFilter === 'blue'"
                 @click="eventFilter = 'blue'"
-                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all text-base shadow-sm"
+                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all shadow-sm"
                 :class="
                   eventFilter === 'blue'
                     ? 'bg-cyan-950/80 text-cyan-300 border-cyan-500 shadow-cyan-950/40'
@@ -1102,8 +1115,10 @@
                 🟦 Blue
               </button>
               <button
+                type="button"
+                :aria-pressed="eventFilter === 'red'"
                 @click="eventFilter = 'red'"
-                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all text-base shadow-sm"
+                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all shadow-sm"
                 :class="
                   eventFilter === 'red'
                     ? 'bg-rose-950/80 text-rose-300 border-rose-500 shadow-rose-950/40'
@@ -1113,8 +1128,10 @@
                 🟥 Red
               </button>
               <button
+                type="button"
+                :aria-pressed="eventFilter === 'dot'"
                 @click="eventFilter = 'dot'"
-                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all text-base shadow-sm"
+                class="px-3 py-1 rounded-lg border cursor-pointer font-bold transition-all shadow-sm"
                 :class="
                   eventFilter === 'dot'
                     ? 'bg-purple-950/80 text-purple-300 border-purple-500 shadow-purple-950/40'
@@ -1129,7 +1146,7 @@
           <!-- Chronological Combat Events Feed (Vertical Scrollable) -->
           <div
             v-if="filteredEvents.length > 0"
-            class="flex flex-col gap-2.5 font-mono text-base max-h-[550px] overflow-y-auto pr-1"
+            class="flex flex-col gap-2.5 text-sm max-h-[550px] overflow-y-auto pr-1"
           >
             <div
               v-for="(evt, idx) in filteredEvents"
@@ -1146,9 +1163,10 @@
               <!-- Left: Timestamp, Actor, Action, Target -->
               <div class="flex items-center gap-2.5 flex-wrap">
                 <button
+                  type="button"
                   @click="actionCreatorTime = Math.round(evt.timestamp * 10) / 10"
                   title="Click to set this timestamp in the Action Creator"
-                  class="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 hover:text-amber-300 font-bold text-base border border-slate-800 hover:border-amber-500/50 cursor-pointer transition-all"
+                  class="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-400 hover:text-amber-300 font-mono font-bold text-xs sm:text-sm border border-slate-800 hover:border-amber-500/50 cursor-pointer transition-all"
                 >
                   {{ evt.timestamp.toFixed(1) }}s
                 </button>
@@ -1282,7 +1300,7 @@
       <!-- ================================================================= -->
       <!-- RIGHT COLUMN: RED SQUAD (Defenders / Opponents)                   -->
       <!-- ================================================================= -->
-      <div class="xl:col-span-3 flex flex-col gap-5 order-3 xl:order-3 text-base min-w-0">
+      <div class="xl:col-span-3 flex flex-col gap-5 order-3 xl:order-3 min-w-0">
         <!-- Red Squad Header & Roster Picker -->
         <div
           class="bg-[#131926] border border-rose-900/40 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-xl"
@@ -1291,14 +1309,14 @@
             <div class="flex items-center gap-2.5">
               <span
                 aria-hidden="true"
-                class="h-4 w-4 rounded-full bg-rose-400 animate-pulse"
+                class="h-3.5 w-3.5 rounded-full bg-rose-400 animate-pulse"
               ></span>
-              <h2 class="text-lg font-mono font-bold uppercase tracking-wider text-rose-400">
+              <h2 class="type-heading font-bold uppercase tracking-wider text-rose-400">
                 Red Squad
               </h2>
             </div>
             <span
-              class="text-sm sm:text-base font-mono text-rose-300 font-bold bg-rose-950 px-2.5 py-1 rounded-lg border border-rose-800/60"
+              class="text-xs font-mono text-rose-300 font-bold bg-rose-950 px-2.5 py-1 rounded-lg border border-rose-800/60"
             >
               {{ selectedDefenderSlots.length }} Active
             </span>
@@ -1312,7 +1330,7 @@
               type="button"
               :aria-pressed="selectedDefenderSlotIds.includes(s.id)"
               @click="toggleDefenderSlot(s.id)"
-              class="flex items-center gap-2 px-3 py-1.5 sm:py-2 rounded-xl border font-mono text-sm sm:text-base cursor-pointer transition-all"
+              class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border text-xs sm:text-sm cursor-pointer transition-all"
               :class="
                 selectedDefenderSlotIds.includes(s.id)
                   ? 'bg-rose-950 text-rose-300 border-rose-500 font-bold shadow'
@@ -1340,40 +1358,38 @@
         <div
           v-for="slot in selectedDefenderSlots"
           :key="slot.id"
-          class="bg-[#131926] border border-slate-800 hover:border-rose-800/60 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg transition-all text-base"
+          class="bg-[#131926] border border-slate-800 hover:border-rose-800/60 rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-lg transition-all"
         >
           <!-- Champion Header -->
-          <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
               <img
                 v-if="slot.champion"
                 :src="getChampionIconUrl(slot.champion)"
                 alt=""
-                width="56"
-                height="56"
-                class="h-14 w-14 rounded-xl border border-rose-500/50 object-cover shadow shrink-0"
+                width="48"
+                height="48"
+                class="h-12 w-12 rounded-xl border border-rose-500/50 object-cover shadow shrink-0"
               />
               <div
                 v-else
-                class="h-14 w-14 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center text-slate-400 font-mono text-sm shrink-0"
+                class="h-12 w-12 rounded-xl border border-slate-800 bg-slate-950 flex items-center justify-center text-slate-400 text-xs shrink-0"
               >
                 Empty
               </div>
               <div class="min-w-0">
-                <h3 class="text-lg font-bold text-white leading-tight truncate">
+                <h3 class="type-subheading font-bold text-white leading-tight truncate">
                   {{ slot.champion?.name || 'Unassigned' }}
                 </h3>
-                <span
-                  class="text-sm sm:text-base font-mono text-rose-400 font-semibold whitespace-nowrap"
-                >
-                  RED {{ slot.role }} • Lvl {{ slot.level }}
+                <span class="text-xs font-mono text-rose-400 font-semibold whitespace-nowrap">
+                  RED {{ slot.role }} · Lvl {{ slot.level }}
                 </span>
               </div>
             </div>
             <button
               type="button"
               @click="openWorkbenchForSlot(slot.id)"
-              class="text-sm sm:text-base text-rose-400 hover:text-white font-mono px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-rose-500 transition-all cursor-pointer font-semibold whitespace-nowrap shrink-0"
+              class="text-xs text-rose-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-rose-500 transition-all cursor-pointer font-semibold whitespace-nowrap shrink-0"
               title="Edit build in Workbench"
             >
               ⚙️ Build

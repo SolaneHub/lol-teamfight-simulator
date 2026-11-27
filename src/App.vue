@@ -4,7 +4,7 @@
   >
     <a
       href="#main-content"
-      class="visually-hidden fixed top-2 left-2 z-[60] px-3 py-2 rounded-lg bg-cyan-400 text-slate-950 font-mono text-xs font-extrabold shadow-lg"
+      class="visually-hidden fixed top-2 left-2 z-[60] px-3 py-2 rounded-lg bg-cyan-400 text-slate-950 text-xs font-extrabold shadow-lg"
     >
       Skip to main content
     </a>
@@ -24,7 +24,7 @@
         >
           <span
             aria-hidden="true"
-            class="h-8 w-8 rounded-lg bg-linear-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-xs sm:text-sm tracking-wider shadow-md shadow-cyan-500/20 text-white shrink-0"
+            class="min-h-8 min-w-8 px-1.5 rounded-lg bg-linear-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-xs sm:text-sm tracking-wider shadow-md shadow-cyan-500/20 text-white shrink-0"
           >
             LoL
           </span>
@@ -32,7 +32,7 @@
             <span class="text-sm font-semibold tracking-wide text-white truncate">
               LoL Simulator
             </span>
-            <span class="text-[11px] text-cyan-400/90 font-mono truncate">
+            <span class="text-xs text-cyan-400/90 font-mono truncate">
               Patch {{ ddragonStore.latestPatchVersion || '16.23.1' }} · Real Data
             </span>
           </span>
@@ -133,6 +133,15 @@ const isMeasuring = ref(false)
 let lastHeaderWidth = 0
 let resizeObserver: ResizeObserver | null = null
 let rafId: number | null = null
+let pendingSyncRafId: number | null = null
+
+const scheduleSyncNavLayout = () => {
+  if (pendingSyncRafId !== null) return
+  pendingSyncRafId = requestAnimationFrame(() => {
+    pendingSyncRafId = null
+    syncNavLayout()
+  })
+}
 
 const closeCollapsedMenu = () => {
   const menu = menuEl.value
@@ -197,17 +206,17 @@ onMounted(() => {
   ddragonStore.loadData()
   syncNavLayout()
 
-  if (typeof ResizeObserver !== 'undefined' && headerEl.value && menuEl.value) {
+  if (typeof ResizeObserver !== 'undefined' && headerEl.value) {
     resizeObserver = new ResizeObserver(() => {
-      syncNavLayout()
+      scheduleSyncNavLayout()
     })
     resizeObserver.observe(headerEl.value)
-    resizeObserver.observe(menuEl.value)
   }
 })
 
 onBeforeUnmount(() => {
   if (rafId !== null) cancelAnimationFrame(rafId)
+  if (pendingSyncRafId !== null) cancelAnimationFrame(pendingSyncRafId)
   resizeObserver?.disconnect()
 })
 </script>

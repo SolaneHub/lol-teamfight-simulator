@@ -3,12 +3,13 @@
     <!-- Header -->
     <div
       :class="[
-        'font-bold tracking-wide uppercase text-base border-b pb-2 flex items-center justify-between px-2.5',
+        'font-bold tracking-wide uppercase text-sm border-b pb-2 flex items-center justify-between px-2.5',
         side === 'blue' ? 'text-sky-400 border-sky-900/50' : 'text-rose-400 border-rose-900/50',
       ]"
     >
       <div class="flex items-center gap-2">
         <span
+          aria-hidden="true"
           class="w-3 h-3 rounded-full"
           :class="side === 'blue' ? 'bg-sky-400' : 'bg-rose-400'"
         ></span>
@@ -16,7 +17,7 @@
       </div>
       <span
         :class="[
-          'text-base px-2.5 py-0.5 rounded border font-mono font-bold',
+          'text-xs px-2.5 py-0.5 rounded border font-mono font-bold',
           side === 'blue'
             ? 'bg-sky-950/50 text-sky-400 border-sky-900/30'
             : 'bg-rose-950/50 text-rose-400 border-rose-900/30',
@@ -72,7 +73,7 @@
             ]"
           >
             <span
-              class="text-xs xl:text-base text-slate-300 uppercase tracking-widest font-mono font-bold mb-0.5 truncate"
+              class="text-xs text-slate-300 uppercase tracking-wider font-semibold mb-0.5 truncate"
             >
               <span class="visually-hidden">{{ side === 'blue' ? 'Blue' : 'Red' }} Team </span>
               {{ slot.role }}
@@ -80,7 +81,7 @@
 
             <template v-if="slot.champion">
               <span
-                class="text-sm xl:text-base font-semibold text-white tracking-wide truncate drop-shadow-md leading-tight"
+                class="text-sm sm:text-base font-semibold text-white tracking-wide truncate drop-shadow-md leading-tight"
               >
                 {{ slot.champion.name }}
               </span>
@@ -89,14 +90,14 @@
                 :class="side === 'red' ? 'xl:flex-row-reverse' : ''"
               >
                 <span
-                  class="text-xs xl:text-base font-mono leading-none font-bold"
+                  class="text-xs sm:text-sm font-mono leading-none font-bold"
                   :class="side === 'blue' ? 'text-sky-400' : 'text-rose-400'"
                 >
                   Lvl {{ slot.level }}
                 </span>
                 <span
                   v-if="!isChampionImplemented(slot.champion.id)"
-                  class="font-mono font-bold bg-amber-950/75 text-amber-300 px-1.5 py-0.5 rounded border border-amber-800/50 leading-none text-[11px] xl:text-[13px]"
+                  class="font-semibold bg-amber-950/75 text-amber-300 px-1.5 py-0.5 rounded border border-amber-800/50 leading-none text-xs"
                   title="Generic fallback formulas only — no custom combat mechanics or tests yet"
                 >
                   Untested
@@ -135,7 +136,7 @@
                   </svg>
                 </span>
                 <span
-                  class="text-xs sm:text-sm xl:text-base font-semibold tracking-wide transition-colors truncate"
+                  class="text-sm font-semibold tracking-wide transition-colors truncate"
                   :class="
                     selectedSlotId === slot.id
                       ? side === 'blue'
@@ -148,12 +149,12 @@
                 </span>
               </div>
               <span
-                class="text-[11px] xl:text-base font-mono mt-0.5 block leading-none font-medium transition-colors truncate"
+                class="text-xs mt-0.5 block leading-snug font-medium transition-colors truncate"
                 :class="
                   selectedSlotId === slot.id
                     ? side === 'blue'
-                      ? 'text-sky-400/90 font-bold'
-                      : 'text-rose-400/90 font-bold'
+                      ? 'text-sky-400/90 font-semibold'
+                      : 'text-rose-400/90 font-semibold'
                     : 'text-slate-400'
                 "
               >
@@ -226,7 +227,7 @@ const onSlotClick = (slot: DraftSlot) => {
 
 const getSlotClass = (slot: DraftSlot) => {
   const baseClasses =
-    'relative min-h-18 xl:h-37.5 rounded-xl overflow-hidden flex items-center transition-all duration-200 select-none group cursor-pointer border-2 border-solid'
+    'relative min-h-20 xl:min-h-[7.25rem] rounded-xl overflow-hidden flex items-center transition-all duration-200 select-none group cursor-pointer border-2 border-solid'
   const alignment = props.side === 'blue' ? 'justify-start' : 'justify-start xl:justify-end'
   const isSelected = selectedSlotId.value === slot.id
 
