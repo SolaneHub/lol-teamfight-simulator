@@ -1,96 +1,208 @@
 <template>
   <div
-    class="bg-[#0b0f17] text-[#f1f5f9] min-h-screen flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200"
+    class="bg-[#0b0f17] text-[#f1f5f9] min-h-dvh flex flex-col font-sans selection:bg-cyan-500/30 selection:text-cyan-200"
   >
-    <!-- HEADER -->
-    <header
-      class="border-b border-slate-800 bg-[#0f1422]/80 backdrop-blur-md sticky top-0 z-50 px-6 py-4 flex flex-col md:grid md:grid-cols-3 items-center gap-4 md:gap-0"
+    <a
+      href="#main-content"
+      class="visually-hidden fixed top-2 left-2 z-[60] px-3 py-2 rounded-lg bg-cyan-600 text-white font-mono text-xs font-bold shadow-lg"
     >
-      <!-- Brand Logo / Title -->
-      <div class="flex items-center gap-3 justify-start w-full md:w-auto">
-        <div
-          class="h-10 w-10 rounded-lg bg-linear-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-lg tracking-wider shadow-lg shadow-cyan-500/20 text-white"
+      Skip to main content
+    </a>
+
+    <!-- HEADER (Content-driven responsive navbar with native popover fallback) -->
+    <header
+      ref="headerEl"
+      class="site-header"
+      :class="{ 'is-wide': isWide, 'is-measuring': isMeasuring }"
+    >
+      <div ref="innerEl" class="header-inner">
+        <!-- Brand -->
+        <router-link
+          to="/"
+          class="site-brand flex items-center gap-2 sm:gap-2.5 rounded-lg focus-visible:outline-2 text-left no-underline min-w-0"
         >
-          LoL
-        </div>
-        <div>
-          <h1 class="text-lg font-semibold tracking-wide text-white">
-            Simulator Sandbox & Browser
-          </h1>
-          <p class="text-base text-cyan-400 font-mono">Vite + Vue 3 + Tailwind v4</p>
-        </div>
-      </div>
+          <span
+            aria-hidden="true"
+            class="h-8 w-8 rounded-lg bg-linear-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-xs sm:text-sm tracking-wider shadow-md shadow-cyan-500/20 text-white shrink-0"
+          >
+            LoL
+          </span>
+          <span class="flex flex-col leading-tight min-w-0">
+            <span class="text-xs sm:text-sm font-semibold tracking-wide text-white truncate">
+              LoL Simulator
+            </span>
+            <span class="hidden sm:block text-[11px] text-cyan-400/90 font-mono truncate">
+              Patch {{ ddragonStore.latestPatchVersion || '16.23.1' }} · Real Data
+            </span>
+          </span>
+        </router-link>
 
-      <!-- Center: Tab Navigation -->
-      <div class="flex justify-center w-full md:w-auto">
-        <div class="flex bg-slate-900 p-1 rounded-lg border border-slate-800">
-          <router-link to="/" v-slot="{ isActive, navigate }">
-            <button
-              @click="navigate"
-              :class="
-                isActive
-                  ? 'bg-cyan-600 text-white shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
-              "
-              class="px-5 py-1.5 rounded-md text-base font-semibold transition-all cursor-pointer flex items-center gap-2"
+        <!-- Primary Navigation (Single semantic tree for narrow popover & wide inline) -->
+        <nav class="site-nav" aria-label="Primary">
+          <button
+            type="button"
+            class="menu-button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
             >
-              <span>🛠️</span>
-              <span>Draft & Workshop</span>
-            </button>
-          </router-link>
-          <router-link to="/calculator" v-slot="{ isActive, navigate }">
-            <button
-              @click="navigate"
-              :class="
-                isActive
-                  ? 'bg-cyan-600 text-white shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
-              "
-              class="px-5 py-1.5 rounded-md text-base font-semibold transition-all cursor-pointer flex items-center gap-2"
-            >
-              <span>⚔️</span>
-              <span>Damage Calculator</span>
-            </button>
-          </router-link>
-          <router-link to="/helia" v-slot="{ isActive, navigate }">
-            <button
-              data-testid="nav-helia"
-              @click="navigate"
-              :class="
-                isActive
-                  ? 'bg-emerald-600 text-white shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-slate-200'
-              "
-              class="px-5 py-1.5 rounded-md text-base font-semibold transition-all cursor-pointer flex items-center gap-2"
-            >
-              <span>🌿</span>
-              <span>Echoes of Helia Lab</span>
-            </button>
-          </router-link>
-        </div>
-      </div>
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+            <span>Menu</span>
+          </button>
 
-      <!-- Right: Patch Selector -->
-      <div class="flex justify-end items-center w-full md:w-auto">
-        <PatchSelector />
+          <ul ref="menuEl" id="site-menu" class="site-menu" popover="auto">
+            <li>
+              <router-link
+                to="/"
+                aria-current-value="page"
+                class="site-nav-link"
+                @click="closeCollapsedMenu"
+              >
+                <span aria-hidden="true">🛠️</span>
+                <span>Draft &amp; Workshop</span>
+              </router-link>
+            </li>
+            <li>
+              <router-link
+                to="/calculator"
+                aria-current-value="page"
+                class="site-nav-link"
+                @click="closeCollapsedMenu"
+              >
+                <span aria-hidden="true">⚔️</span>
+                <span>Damage Calculator</span>
+              </router-link>
+            </li>
+            <li>
+              <router-link
+                to="/helia"
+                data-testid="nav-helia"
+                data-accent="emerald"
+                aria-current-value="page"
+                class="site-nav-link"
+                @click="closeCollapsedMenu"
+              >
+                <span aria-hidden="true">🌿</span>
+                <span>Echoes of Helia Lab</span>
+              </router-link>
+            </li>
+          </ul>
+        </nav>
+
+        <!-- Patch Selector -->
+        <div class="flex items-center">
+          <PatchSelector />
+        </div>
       </div>
     </header>
 
     <!-- CONTENT PANELS -->
-    <main class="grow flex flex-col min-h-0 w-full">
+    <main id="main-content" tabindex="-1" class="grow flex flex-col min-h-0 w-full">
       <router-view />
     </main>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDDragonStore } from '@/stores/ddragon'
 import PatchSelector from '@/components/PatchSelector.vue'
 
 const ddragonStore = useDDragonStore()
 
+const headerEl = ref<HTMLElement | null>(null)
+const innerEl = ref<HTMLElement | null>(null)
+const menuEl = ref<HTMLUListElement | null>(null)
+const isWide = ref(false)
+const isMeasuring = ref(false)
+
+let lastHeaderWidth = 0
+let resizeObserver: ResizeObserver | null = null
+
+const closeCollapsedMenu = () => {
+  const menu = menuEl.value
+  if (!isWide.value && menu && typeof menu.hidePopover === 'function') {
+    try {
+      if (menu.matches(':popover-open')) menu.hidePopover()
+    } catch {
+      // Ignore if popover is not open or unsupported
+    }
+  }
+}
+
+const syncNavLayout = () => {
+  const header = headerEl.value
+  const inner = innerEl.value
+  const menu = menuEl.value
+  if (!header || !inner || !menu) return
+
+  const currentWidth = header.clientWidth
+  // When collapsed, only remeasure if the header actually grew to avoid thrashing on shrink
+  if (!isWide.value && lastHeaderWidth > 0 && currentWidth <= lastHeaderWidth) {
+    lastHeaderWidth = currentWidth
+    return
+  }
+  lastHeaderWidth = currentWidth
+
+  let wasOpen = false
+  try {
+    wasOpen = !isWide.value && menu.matches(':popover-open')
+  } catch {
+    wasOpen = false
+  }
+
+  isMeasuring.value = true
+  header.classList.add('is-measuring', 'is-wide')
+  menu.removeAttribute('popover')
+
+  const fitsInline = inner.scrollWidth <= inner.clientWidth + 1
+  isWide.value = fitsInline
+
+  if (!fitsInline) {
+    header.classList.remove('is-wide')
+    menu.setAttribute('popover', 'auto')
+    if (wasOpen && typeof menu.showPopover === 'function') {
+      try {
+        menu.showPopover()
+      } catch {
+        // Ignore if already open
+      }
+    }
+  }
+
+  requestAnimationFrame(() => {
+    isMeasuring.value = false
+    header.classList.remove('is-measuring')
+  })
+}
+
 onMounted(() => {
   ddragonStore.loadData()
+  syncNavLayout()
+
+  if (typeof ResizeObserver !== 'undefined' && headerEl.value && menuEl.value) {
+    resizeObserver = new ResizeObserver(() => {
+      syncNavLayout()
+    })
+    resizeObserver.observe(headerEl.value)
+    resizeObserver.observe(menuEl.value)
+  }
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
 })
 </script>

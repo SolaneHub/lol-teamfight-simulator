@@ -279,12 +279,12 @@
         </div>
       </div>
 
-      <!-- Enchanter Build & Anti-Heal (Visual 2x3 Icon Tile Grid) -->
+      <!-- Enchanter Build & Anti-Heal (Container-Responsive Icon Tile Grid) -->
       <div class="p-4 flex flex-col gap-2">
         <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           Build Synergies & Anti-Heal
         </span>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="helia-items-grid">
           <!-- Moonstone -->
           <label
             :class="
@@ -468,7 +468,7 @@
       </div>
 
       <!-- Derived Build Totals Strip (Read-Only) -->
-      <div class="px-4 py-3 bg-slate-950/60 grid grid-cols-4 gap-2 font-mono">
+      <div class="px-4 py-3 bg-slate-950/60 helia-totals-grid font-mono">
         <div data-testid="helia-total-ap" class="min-w-0">
           <span class="block text-[10px] text-slate-400">AP</span>
           <span class="text-xs font-bold text-purple-300 tabular-nums">
@@ -566,65 +566,65 @@
         </div>
       </div>
 
-      <!-- Bottom Row: 4-Column Telemetry Strip (Hairline Dividers, Zero Nested Boxes) -->
+      <!-- Bottom Row: 4-Column Telemetry Strip (Container-Responsive, Zero Nested Boxes) -->
       <div
-        class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] bg-slate-950/40"
+        class="helia-kpi-grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] bg-slate-950/40"
       >
-        <div class="px-4 py-3 flex flex-col gap-0.5">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
             Effective Heal
           </span>
           <span
             data-testid="helia-effective-heal"
-            class="text-2xl font-mono font-extrabold text-emerald-300 tabular-nums leading-tight"
+            class="helia-kpi-value font-mono font-extrabold text-emerald-300 tabular-nums"
           >
             {{ effectiveTotalHeal.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums">
+          <span class="text-[11px] font-mono text-slate-400 tabular-nums truncate">
             {{ (selectedSeries?.currentHps ?? analysis.sustainedHps).toFixed(1) }} HP/s average
           </span>
         </div>
 
-        <div class="px-4 py-3 flex flex-col gap-0.5">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
             Damage for Full Heal
           </span>
           <span
             data-testid="helia-full-charge-dmg"
-            class="text-2xl font-mono font-extrabold text-amber-300 tabular-nums leading-tight"
+            class="helia-kpi-value font-mono font-extrabold text-amber-300 tabular-nums"
           >
             {{ analysis.damageCapThreshold.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums">
+          <span class="text-[11px] font-mono text-slate-400 tabular-nums truncate">
             Only {{ analysis.postMitDamageAtCap.toFixed(0) }} after resists
           </span>
         </div>
 
-        <div class="px-4 py-3 flex flex-col gap-0.5">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
             Wasted Charges
           </span>
           <span
             data-testid="helia-overcap-waste"
             :class="analysis.overcapWasteCharges > 0 ? 'text-rose-400' : 'text-slate-200'"
-            class="text-2xl font-mono font-extrabold tabular-nums leading-tight"
+            class="helia-kpi-value font-mono font-extrabold tabular-nums"
           >
             {{ analysis.overcapWasteCharges.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums">
+          <span class="text-[11px] font-mono text-slate-400 tabular-nums truncate">
             {{ Math.round(analysis.capUtilizationPct) }}% full ·
             {{ analysis.storedSoulCharges.toFixed(0) }}/{{ analysis.maxSoulCharges }} stored
           </span>
         </div>
 
-        <div class="px-4 py-3 flex flex-col gap-0.5">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
             Charge Efficiency
           </span>
-          <span class="text-2xl font-mono font-extrabold text-cyan-300 tabular-nums leading-tight">
+          <span class="helia-kpi-value font-mono font-extrabold text-cyan-300 tabular-nums">
             {{ analysis.logEfficiencyPct.toFixed(1) }}%
           </span>
-          <span class="text-[11px] text-slate-400">Ignores enemy Armor & MR</span>
+          <span class="text-[11px] text-slate-400 truncate">Ignores enemy Armor & MR</span>
         </div>
       </div>
     </section>
@@ -880,7 +880,7 @@
         </span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+      <div class="helia-tiers-grid">
         <div
           v-for="group in tierGroups"
           :key="group.tier"

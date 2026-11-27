@@ -10,6 +10,7 @@ const router = createRouter({
       path: '/',
       name: 'workshop',
       component: CustomizerView,
+      meta: { title: 'Draft & Workshop | LoL Simulator' },
     },
     {
       path: '/workbench',
@@ -19,17 +20,25 @@ const router = createRouter({
       path: '/calculator',
       name: 'calculator',
       component: CalculatorView,
+      meta: { title: 'Damage Calculator | LoL Simulator' },
     },
     {
       path: '/helia',
       name: 'helia',
       component: HeliaCalculatorView,
+      meta: { title: 'Echoes of Helia Lab | LoL Simulator' },
     },
     {
       path: '/:pathMatch(.*)*',
       redirect: '/',
     },
   ],
+})
+
+router.afterEach((to) => {
+  if (typeof document !== 'undefined' && typeof to.meta.title === 'string') {
+    document.title = to.meta.title
+  }
 })
 
 export default router
