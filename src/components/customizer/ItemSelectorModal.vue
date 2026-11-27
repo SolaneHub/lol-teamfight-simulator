@@ -1,132 +1,150 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+  <dialog
+    ref="dialogRef"
+    closedby="any"
+    aria-labelledby="item-selector-title"
+    @close="onNativeClose"
+    @pointerdown="onPointerDown"
+    @pointerup="onPointerUp"
+    class="m-auto p-0 bg-[#0f1422] border border-slate-800 rounded-2xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-4xl max-h-[85dvh] overflow-hidden open:flex flex-col shadow-2xl text-slate-200"
   >
-    <div
-      class="bg-[#0f1422] border border-slate-800 rounded-2xl w-full max-w-4xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl"
-    >
-      <!-- Header -->
-      <div class="p-4 border-b border-slate-900 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-white">Select Item for Slot {{ slotIdx + 1 }}</h3>
-          <p class="text-base text-slate-450 font-mono">
-            Customizing: {{ activeCustomizerSlot?.champion?.name }}
-          </p>
-        </div>
-        <button
-          @click="$emit('close')"
-          class="text-slate-400 hover:text-white text-lg cursor-pointer"
-        >
-          ×
-        </button>
+    <!-- Header -->
+    <div class="p-4 border-b border-slate-900 flex items-center justify-between">
+      <div>
+        <h1 id="item-selector-title" class="text-base font-bold text-white">
+          Select Item for Slot {{ slotIdx + 1 }}
+        </h1>
+        <p class="text-base text-slate-400 font-mono">
+          Customizing: {{ activeCustomizerSlot?.champion?.name }}
+        </p>
       </div>
-
-      <!-- Search bar -->
-      <div class="p-4 bg-slate-950/40 border-b border-slate-900">
-        <input
-          type="text"
-          v-model="itemSearchQuery"
-          placeholder="Search items by name..."
-          class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2 text-base text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
-        />
-      </div>
-
-      <!-- Filters chips (Horizontal Classes) -->
-      <div
-        class="px-4 py-2 border-b border-slate-900 bg-slate-950/20 flex gap-2 overflow-x-auto custom-scrollbar select-none"
+      <button
+        type="button"
+        aria-label="Close item selector"
+        @click="requestClose"
+        class="h-10 w-10 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800 text-2xl leading-none cursor-pointer transition-colors"
       >
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+
+    <!-- Search bar -->
+    <div class="p-3 sm:p-4 bg-slate-950/40 border-b border-slate-900 shrink-0">
+      <input
+        id="item-search-input"
+        name="item-search"
+        type="search"
+        autofocus
+        aria-label="Search items by name"
+        v-model="itemSearchQuery"
+        placeholder="Search items by name..."
+        class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-sm sm:text-base text-slate-200 placeholder-slate-400 focus:border-cyan-500"
+      />
+    </div>
+
+    <!-- Filters chips (Horizontal Classes) -->
+    <div
+      class="px-3 sm:px-4 py-2 border-b border-slate-900 bg-slate-950/20 flex gap-2 overflow-x-auto custom-scrollbar select-none shrink-0"
+    >
+      <button
+        v-for="filter in classFilters"
+        :key="filter.value"
+        type="button"
+        :aria-pressed="selectedClassFilter === filter.value"
+        @click="selectedClassFilter = filter.value"
+        :class="[
+          'px-3 py-1.5 text-sm sm:text-base rounded-lg border font-semibold shrink-0 cursor-pointer transition-all duration-200',
+          selectedClassFilter === filter.value
+            ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300'
+            : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700',
+        ]"
+      >
+        {{ filter.label }}
+      </button>
+    </div>
+
+    <!-- Main Layout (Sidebar Stats on md+, Horizontal chip row on mobile + Grid Items) -->
+    <div class="grow flex flex-col md:flex-row overflow-hidden min-h-0">
+      <!-- Stat Filters -->
+      <div
+        class="w-full md:w-48 border-b md:border-b-0 md:border-r border-slate-900 bg-slate-950/45 flex flex-row md:flex-col items-center md:items-stretch overflow-x-auto md:overflow-x-hidden md:overflow-y-auto p-2.5 md:p-3 gap-1.5 custom-scrollbar shrink-0 select-none"
+      >
+        <span
+          class="text-xs text-slate-400 uppercase tracking-widest font-mono font-bold md:mb-1.5 px-1.5 shrink-0"
+          >Stats</span
+        >
         <button
-          v-for="filter in classFilters"
-          :key="filter.value"
-          @click="selectedClassFilter = filter.value"
+          v-for="stat in statFilters"
+          :key="stat.value"
+          type="button"
+          :aria-pressed="selectedStatFilter === stat.value"
+          @click="selectedStatFilter = stat.value"
           :class="[
-            'px-3 py-1 text-base rounded-lg border font-semibold shrink-0 cursor-pointer transition-all duration-200',
-            selectedClassFilter === filter.value
-              ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300'
-              : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700',
+            'shrink-0 whitespace-nowrap md:whitespace-normal md:w-full text-left px-2.5 md:px-3 py-1.5 md:py-2 text-xs sm:text-sm md:text-base rounded-xl border transition-all duration-200 cursor-pointer font-semibold leading-tight',
+            selectedStatFilter === stat.value
+              ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 shadow shadow-cyan-500/10'
+              : 'bg-slate-900/40 border-slate-900/60 text-slate-300 hover:text-white hover:border-slate-800',
           ]"
         >
-          {{ filter.label }}
+          {{ stat.label }}
         </button>
       </div>
 
-      <!-- Main Layout (Sidebar Stats + Grid Items) -->
-      <div class="grow flex overflow-hidden min-h-[50vh]">
-        <!-- Left Sidebar (Vertical Stat Filters) -->
+      <!-- Items Lists Grouped by Tier -->
+      <div class="grow overflow-y-auto p-3 sm:p-4 flex flex-col gap-5 sm:gap-6 min-h-0 custom-scrollbar">
         <div
-          class="w-48 border-r border-slate-900 bg-slate-950/45 flex flex-col overflow-y-auto p-3 gap-1.5 custom-scrollbar shrink-0 select-none"
+          v-for="tierName in [
+            'unique',
+            'starter',
+            'boots',
+            'basic',
+            'epic',
+            'legendary',
+          ] as const"
+          :key="tierName"
+          v-show="filteredPickerItemsGrouped[tierName].length > 0"
+          class="flex flex-col gap-3"
         >
-          <span
-            class="text-xs text-slate-500 uppercase tracking-widest font-mono font-bold mb-1.5 px-1.5"
-            >Stats</span
+          <!-- Tier Title -->
+          <h2
+            class="text-sm sm:text-base font-bold text-slate-300 capitalize tracking-wider border-b border-slate-800 pb-1.5 font-mono"
           >
-          <button
-            v-for="stat in statFilters"
-            :key="stat.value"
-            @click="selectedStatFilter = stat.value"
-            :class="[
-              'w-full text-left px-3 py-2 text-base rounded-xl border transition-all duration-200 cursor-pointer font-semibold leading-tight',
-              selectedStatFilter === stat.value
-                ? 'bg-cyan-950/60 border-cyan-500 text-cyan-300 shadow shadow-cyan-500/10'
-                : 'bg-slate-900/40 border-slate-900/60 text-slate-400 hover:text-slate-200 hover:border-slate-800',
-            ]"
-          >
-            {{ stat.label }}
-          </button>
-        </div>
-
-        <!-- Items Lists Grouped by Tier -->
-        <div class="grow overflow-y-auto p-4 flex flex-col gap-6 max-h-[50vh] custom-scrollbar">
-          <div
-            v-for="tierName in [
-              'unique',
-              'starter',
-              'boots',
-              'basic',
-              'epic',
-              'legendary',
-            ] as const"
-            :key="tierName"
-            v-show="filteredPickerItemsGrouped[tierName].length > 0"
-            class="flex flex-col gap-3"
-          >
-            <!-- Tier Title -->
-            <h4
-              class="text-base font-bold text-slate-400 capitalize tracking-wider border-b border-slate-800 pb-1.5 font-mono"
+            {{ tierName }} Items ({{ filteredPickerItemsGrouped[tierName].length }})
+          </h2>
+          <!-- Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
+            <button
+              v-for="item in filteredPickerItemsGrouped[tierName]"
+              :key="item.id"
+              type="button"
+              @click="onSelectItem(item)"
+              class="group bg-slate-900 border border-slate-800 hover:border-cyan-500 rounded-xl p-2 flex flex-col items-center justify-center cursor-pointer transition-all hover:scale-105 text-center min-w-0"
             >
-              {{ tierName }} Items ({{ filteredPickerItemsGrouped[tierName].length }})
-            </h4>
-            <!-- Grid -->
-            <div class="grid grid-cols-3 sm:grid-cols-4 gap-3">
-              <div
-                v-for="item in filteredPickerItemsGrouped[tierName]"
-                :key="item.id"
-                @click="onSelectItem(item)"
-                class="group bg-slate-900 border border-slate-800 hover:border-cyan-500 rounded-xl p-2 flex flex-col items-center justify-center cursor-pointer transition-all hover:scale-105"
+              <img
+                :src="getItemIconUrl(item)"
+                alt=""
+                width="40"
+                height="40"
+                loading="lazy"
+                class="h-10 w-10 object-contain rounded mb-1 select-none pointer-events-none"
+              />
+              <span
+                class="text-xs sm:text-sm font-semibold text-slate-200 text-center truncate w-full leading-tight"
+                >{{ item.name }}</span
               >
-                <img
-                  :src="getItemIconUrl(item)"
-                  class="h-10 w-10 object-contain rounded mb-1 select-none pointer-events-none"
-                />
-                <span
-                  class="text-base font-semibold text-slate-300 text-center truncate w-full leading-tight"
-                  >{{ item.name }}</span
-                >
-                <span class="text-base font-mono text-amber-500 mt-0.5 font-bold"
-                  >{{ item.gold.total }} G</span
-                >
-              </div>
-            </div>
+              <span class="text-xs sm:text-sm font-mono text-amber-400 mt-0.5 font-bold"
+                >{{ item.gold.total }} G</span
+              >
+            </button>
           </div>
         </div>
       </div>
     </div>
-  </div>
+  </dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useDraftStore } from '@/stores/draft'
 import { useDDragonStore } from '@/stores/ddragon'
@@ -149,6 +167,64 @@ const { activeCustomizerSlot } = storeToRefs(draftStore)
 const { selectItemForSlot } = draftStore
 const { allItems } = storeToRefs(ddragonStore)
 
+const dialogRef = ref<HTMLDialogElement | null>(null)
+const supportsClosedBy =
+  typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype
+let pressedOutside = false
+
+const isOutsideDialog = (e: PointerEvent, dialog: HTMLDialogElement) => {
+  const r = dialog.getBoundingClientRect()
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+}
+
+const onPointerDown = (e: PointerEvent) => {
+  if (supportsClosedBy || !dialogRef.value) return
+  pressedOutside = isOutsideDialog(e, dialogRef.value)
+}
+
+const onPointerUp = (e: PointerEvent) => {
+  if (supportsClosedBy || !dialogRef.value) return
+  if (pressedOutside && isOutsideDialog(e, dialogRef.value)) {
+    dialogRef.value.close()
+  }
+  pressedOutside = false
+}
+
+const syncDialogState = (open: boolean) => {
+  const dialog = dialogRef.value
+  if (!dialog) return
+  if (open && !dialog.open) {
+    dialog.showModal()
+  } else if (!open && dialog.open) {
+    dialog.close()
+  }
+}
+
+const requestClose = () => {
+  if (dialogRef.value?.open) {
+    dialogRef.value.close()
+  } else {
+    emit('close')
+  }
+}
+
+const onNativeClose = () => {
+  if (dialogRef.value) {
+    dialogRef.value.returnValue = ''
+  }
+  emit('close')
+}
+
+onMounted(() => {
+  syncDialogState(props.isOpen)
+})
+
+onBeforeUnmount(() => {
+  if (dialogRef.value?.open) {
+    dialogRef.value.close()
+  }
+})
+
 const itemSearchQuery = ref('')
 const selectedClassFilter = ref('All')
 const selectedStatFilter = ref('All')
@@ -161,6 +237,7 @@ watch(
       selectedClassFilter.value = 'All'
       selectedStatFilter.value = 'All'
     }
+    syncDialogState(open)
   },
 )
 
@@ -363,6 +440,6 @@ const filteredPickerItemsGrouped = computed(() => {
 
 const onSelectItem = (item: Item) => {
   selectItemForSlot(props.slotIdx, item)
-  emit('close')
+  requestClose()
 }
 </script>

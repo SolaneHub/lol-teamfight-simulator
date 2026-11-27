@@ -1,21 +1,33 @@
 <template>
-  <div class="flex bg-slate-900 p-1 rounded-lg border border-slate-800">
+  <div
+    role="group"
+    aria-label="Patch version"
+    class="flex bg-slate-900 p-1 rounded-lg border border-slate-800"
+  >
     <button
+      type="button"
+      :aria-pressed="isLive"
       @click="selectPatch(true)"
       :disabled="isPatchLoading || isLoading"
-      :class="isLive ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'"
-      class="px-4 py-1.5 rounded-md text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      :class="
+        isLive ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm' : 'text-slate-300 hover:text-white'
+      "
+      class="px-2.5 sm:px-4 py-1.5 rounded-md text-sm sm:text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
     >
-      🟢 Live
+      <span aria-hidden="true">🟢</span> Live
     </button>
     <button
+      type="button"
+      :aria-pressed="!isLive"
       @click="selectPatch(false)"
       :disabled="isPatchLoading || isLoading || !precedingPatch"
-      :class="!isLive ? 'bg-cyan-600 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'"
-      class="px-4 py-1.5 rounded-md text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      :class="
+        !isLive ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm' : 'text-slate-300 hover:text-white'
+      "
+      class="px-2.5 sm:px-4 py-1.5 rounded-md text-sm sm:text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
     >
-      🌐 Proplay
-      <span v-if="precedingPatch" class="text-sm font-mono opacity-80">
+      <span aria-hidden="true">🌐</span> Proplay
+      <span v-if="precedingPatch" class="hidden sm:inline text-xs sm:text-sm font-mono opacity-85">
         ({{ precedingPatch }})
       </span>
     </button>

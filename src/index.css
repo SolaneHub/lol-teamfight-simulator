@@ -34,6 +34,62 @@
   }
 }
 
+:root {
+  --target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+
+html {
+  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+}
+
+body {
+  overflow-wrap: break-word;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+/* Always reveal hover-gated action controls on touch devices */
+@media (hover: none), (pointer: coarse) {
+  .touch-visible {
+    opacity: 1 !important;
+  }
+}
+
+/* Responsive data table container with keyboard scroll & compact mobile layout */
+.stats-table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container: stats-table / inline-size;
+}
+
+@container stats-table (max-width: 440px) {
+  .stats-table-wrapper th,
+  .stats-table-wrapper td {
+    padding-inline: 0.5rem;
+    padding-block: 0.45rem;
+    font-size: 0.75rem;
+  }
+}
+
 /* High-contrast keyboard focus indicator (WCAG 2.4.7 / 1.4.11) */
 :where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid #22d3ee;
@@ -76,7 +132,8 @@
   gap: clamp(0.5rem, 1.5dvw, 1rem);
   max-inline-size: 1520px;
   margin-inline: auto;
-  padding-inline: clamp(0.75rem, 2.5dvw, 1.5rem);
+  padding-inline: max(clamp(0.75rem, 2.5dvw, 1.5rem), env(safe-area-inset-left, 0px))
+    max(clamp(0.75rem, 2.5dvw, 1.5rem), env(safe-area-inset-right, 0px));
   padding-block: 0.625rem;
 }
 
@@ -241,6 +298,18 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Native modal dialog scroll containment and backdrop styling */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(4px);
 }
 
 /* Prevent inline-element baseline gaps on replaced/chart elements */

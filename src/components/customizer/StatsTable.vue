@@ -1,19 +1,27 @@
 <template>
   <div v-if="activeCustomizerStats" class="flex flex-col gap-2 border-t border-slate-800/80 pt-5">
     <slot name="label">
-      <label class="text-base text-slate-400 uppercase tracking-widest font-mono font-bold"
-        >Computed Custom Stats</label
+      <h2
+        id="stats-table-heading"
+        class="text-sm sm:text-base text-slate-300 uppercase tracking-widest font-mono font-bold"
       >
+        Computed Custom Stats
+      </h2>
     </slot>
 
-    <div class="bg-slate-950 border border-slate-900 rounded-xl overflow-hidden">
-      <table class="w-full text-left text-base font-mono">
-        <thead class="bg-slate-900/60 text-slate-400 border-b border-slate-900">
+    <div
+      tabindex="0"
+      role="region"
+      aria-labelledby="stats-table-heading"
+      class="stats-table-wrapper bg-slate-950 border border-slate-900 rounded-xl custom-scrollbar"
+    >
+      <table class="w-full text-left text-sm sm:text-base font-mono border-collapse">
+        <thead class="bg-slate-900/60 text-slate-300 border-b border-slate-900">
           <tr>
-            <th class="px-4 py-2 text-slate-400">Stat</th>
-            <th class="px-4 py-2 text-slate-400 text-right">Base</th>
-            <th class="px-4 py-2 text-slate-400 text-right">Bonus (Items)</th>
-            <th class="px-4 py-2 text-slate-300 text-right">Total</th>
+            <th scope="col" class="px-3 sm:px-4 py-2 text-slate-300">Stat</th>
+            <th scope="col" class="px-2.5 sm:px-4 py-2 text-slate-300 text-right">Base</th>
+            <th scope="col" class="px-2.5 sm:px-4 py-2 text-slate-300 text-right">Bonus</th>
+            <th scope="col" class="px-3 sm:px-4 py-2 text-slate-200 text-right">Total</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-900/40">

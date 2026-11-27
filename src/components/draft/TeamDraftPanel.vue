@@ -27,159 +27,168 @@
     </div>
 
     <!-- Slots List -->
-    <div class="flex flex-col gap-3 px-2.5">
-      <div
-        v-for="slot in slots"
-        :key="slot.id"
-        role="button"
-        tabindex="0"
-        :aria-label="`${side === 'blue' ? 'Blue' : 'Red'} ${slot.role}: ${slot.champion ? slot.champion.name : 'Select champion'}`"
-        @click="onSlotClick(slot)"
-        @keydown.enter.prevent="onSlotClick(slot)"
-        @keydown.space.prevent="onSlotClick(slot)"
-        :class="getSlotClass(slot)"
-      >
-        <!-- Background Image if champion is selected -->
-        <template v-if="slot.champion">
-          <img
-            :src="getChampionSplashUrl(slot.champion.id)"
-            :class="[
-              'absolute inset-0 w-full h-full object-cover select-none pointer-events-none transition-all duration-300',
-              side === 'blue' ? '-scale-x-100' : '',
-              isChampionImplemented(slot.champion.id) ? '' : 'grayscale contrast-125 brightness-90',
-            ]"
-            :style="{ objectPosition: getChampionPosition(slot.champion.id) }"
-          />
+    <div class="grid grid-cols-2 sm:grid-cols-5 xl:grid-cols-1 gap-2 xl:gap-3 px-1 sm:px-2.5">
+      <div v-for="slot in slots" :key="slot.id" class="relative group min-w-0">
+        <button
+          type="button"
+          :aria-pressed="selectedSlotId === slot.id"
+          @click="onSlotClick(slot)"
+          :class="[getSlotClass(slot), 'w-full text-left']"
+        >
+          <!-- Background Image if champion is selected -->
+          <template v-if="slot.champion">
+            <img
+              :src="getChampionSplashUrl(slot.champion.id)"
+              alt=""
+              width="1215"
+              height="717"
+              :class="[
+                'absolute inset-0 w-full h-full object-cover select-none pointer-events-none transition-all duration-300',
+                side === 'blue' ? '-scale-x-100' : '',
+                isChampionImplemented(slot.champion.id)
+                  ? ''
+                  : 'grayscale contrast-125 brightness-90',
+              ]"
+              :style="{ objectPosition: getChampionPosition(slot.champion.id) }"
+            />
 
-          <!-- Dark overlay to ensure text readability -->
+            <!-- Dark overlay to ensure text readability -->
+            <div
+              aria-hidden="true"
+              :class="[
+                'absolute inset-0',
+                side === 'blue'
+                  ? 'bg-linear-to-r from-black/95 via-black/40 to-transparent'
+                  : 'bg-linear-to-l from-black/95 via-black/40 to-transparent',
+              ]"
+            ></div>
+          </template>
+
+          <!-- Slot description / Info -->
           <div
             :class="[
-              'absolute inset-0',
-              side === 'blue'
-                ? 'bg-linear-to-r from-black/95 via-black/40 to-transparent'
-                : 'bg-linear-to-l from-black/95 via-black/40 to-transparent',
+              'relative z-10 px-2.5 py-2 xl:px-4 xl:py-2 flex flex-col justify-center min-w-0 w-full',
+              side === 'red' ? 'xl:items-end xl:text-right' : '',
             ]"
-          ></div>
-
-          <!-- Clear / Delete button (when champion is assigned) -->
-          <button
-            @click.stop="unassignSlot(slot)"
-            :class="[
-              'absolute top-3 h-8 w-8 bg-rose-600/90 hover:bg-rose-500 text-white rounded-full flex items-center justify-center transition-all duration-200 shadow-md shadow-black/40 cursor-pointer z-20 hover:scale-110 opacity-75 group-hover:opacity-100',
-              side === 'blue' ? 'right-3' : 'left-3',
-            ]"
-            title="Remove champion"
           >
-            <svg
-              class="w-3.5 h-3.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </template>
-
-        <!-- Slot description / Info -->
-        <div
-          :class="[
-            'relative z-10 px-4 py-2 flex flex-col justify-center min-w-0',
-            side === 'red' ? 'items-end text-right' : '',
-          ]"
-        >
-          <span
-            class="text-base text-slate-400 uppercase tracking-widest font-mono font-bold mb-0.5"
-          >
-            {{ slot.role }}
-          </span>
-
-          <template v-if="slot.champion">
             <span
-              class="text-base font-semibold text-white tracking-wide truncate drop-shadow-md leading-tight"
+              class="text-xs xl:text-base text-slate-300 uppercase tracking-widest font-mono font-bold mb-0.5 truncate"
             >
-              {{ slot.champion.name }}
+              <span class="visually-hidden">{{ side === 'blue' ? 'Blue' : 'Red' }} Team </span>
+              {{ slot.role }}
             </span>
-            <div
-              class="flex items-center gap-2 mt-0.5"
-              :class="side === 'red' ? 'flex-row-reverse' : ''"
-            >
+
+            <template v-if="slot.champion">
               <span
-                class="text-base font-mono leading-none font-bold"
-                :class="side === 'blue' ? 'text-sky-400' : 'text-rose-400'"
+                class="text-sm xl:text-base font-semibold text-white tracking-wide truncate drop-shadow-md leading-tight"
               >
-                Lvl {{ slot.level }}
+                {{ slot.champion.name }}
               </span>
-              <span
-                v-if="!isChampionImplemented(slot.champion.id)"
-                class="text-base font-mono font-bold bg-amber-950/60 text-amber-400/90 px-1.5 py-0.5 rounded border border-amber-800/50 leading-none text-[13px]"
-                title="Generic fallback formulas only — no custom combat mechanics or tests yet"
+              <div
+                class="flex items-center gap-1.5 xl:gap-2 mt-0.5 flex-wrap"
+                :class="side === 'red' ? 'xl:flex-row-reverse' : ''"
               >
-                Untested
-              </span>
-            </div>
-          </template>
-          <template v-else>
-            <div
-              class="flex items-center gap-2 mt-0.5"
-              :class="side === 'red' ? 'flex-row-reverse' : ''"
-            >
-              <span
-                class="w-6 h-6 rounded-full flex items-center justify-center transition-all shadow-sm shrink-0"
-                :class="
-                  selectedSlotId === slot.id
-                    ? side === 'blue'
-                      ? 'bg-sky-400 text-slate-950 shadow-sky-400/50'
-                      : 'bg-rose-400 text-slate-950 shadow-rose-400/50'
-                    : side === 'blue'
-                      ? 'bg-sky-950 text-sky-400 border border-sky-800/60 group-hover:bg-sky-400 group-hover:text-slate-950'
-                      : 'bg-rose-950 text-rose-400 border border-rose-800/60 group-hover:bg-rose-400 group-hover:text-slate-950'
-                "
-              >
-                <svg
-                  class="w-3.5 h-3.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+                <span
+                  class="text-xs xl:text-base font-mono leading-none font-bold"
+                  :class="side === 'blue' ? 'text-sky-400' : 'text-rose-400'"
                 >
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </span>
+                  Lvl {{ slot.level }}
+                </span>
+                <span
+                  v-if="!isChampionImplemented(slot.champion.id)"
+                  class="font-mono font-bold bg-amber-950/75 text-amber-300 px-1.5 py-0.5 rounded border border-amber-800/50 leading-none text-[11px] xl:text-[13px]"
+                  title="Generic fallback formulas only — no custom combat mechanics or tests yet"
+                >
+                  Untested
+                </span>
+              </div>
+            </template>
+            <template v-else>
+              <div
+                class="flex items-center gap-1.5 xl:gap-2 mt-0.5"
+                :class="side === 'red' ? 'xl:flex-row-reverse' : ''"
+              >
+                <span
+                  aria-hidden="true"
+                  class="w-5 h-5 xl:w-6 xl:h-6 rounded-full flex items-center justify-center transition-all shadow-sm shrink-0"
+                  :class="
+                    selectedSlotId === slot.id
+                      ? side === 'blue'
+                        ? 'bg-sky-400 text-slate-950 shadow-sky-400/50'
+                        : 'bg-rose-400 text-slate-950 shadow-rose-400/50'
+                      : side === 'blue'
+                        ? 'bg-sky-950 text-sky-400 border border-sky-800/60 group-hover:bg-sky-400 group-hover:text-slate-950'
+                        : 'bg-rose-950 text-rose-400 border border-rose-800/60 group-hover:bg-rose-400 group-hover:text-slate-950'
+                  "
+                >
+                  <svg
+                    class="w-3 h-3 xl:w-3.5 xl:h-3.5"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </span>
+                <span
+                  class="text-xs sm:text-sm xl:text-base font-semibold tracking-wide transition-colors truncate"
+                  :class="
+                    selectedSlotId === slot.id
+                      ? side === 'blue'
+                        ? 'text-sky-300 font-bold'
+                        : 'text-rose-300 font-bold'
+                      : 'text-slate-300 group-hover:text-white'
+                  "
+                >
+                  Select
+                </span>
+              </div>
               <span
-                class="text-base font-semibold tracking-wide transition-colors"
+                class="text-[11px] xl:text-base font-mono mt-0.5 block leading-none font-medium transition-colors truncate"
                 :class="
                   selectedSlotId === slot.id
                     ? side === 'blue'
-                      ? 'text-sky-300 font-bold'
-                      : 'text-rose-300 font-bold'
-                    : 'text-slate-300 group-hover:text-white'
+                      ? 'text-sky-400/90 font-bold'
+                      : 'text-rose-400/90 font-bold'
+                    : 'text-slate-400'
                 "
               >
-                Select Champion
+                {{ selectedSlotId === slot.id ? 'Picking...' : 'Empty Slot' }}
               </span>
-            </div>
-            <span
-              class="text-base font-mono mt-0.5 block leading-none font-medium transition-colors"
-              :class="
-                selectedSlotId === slot.id
-                  ? side === 'blue'
-                    ? 'text-sky-400/90 font-bold'
-                    : 'text-rose-400/90 font-bold'
-                  : 'text-slate-500'
-              "
-            >
-              {{ selectedSlotId === slot.id ? 'Picking champion...' : 'Empty Slot' }}
-            </span>
-          </template>
-        </div>
+            </template>
+          </div>
+        </button>
+
+        <!-- Clear / Delete button (sibling, not nested inside slot button) -->
+        <button
+          v-if="slot.champion"
+          type="button"
+          :aria-label="`Remove ${slot.champion.name} from ${side === 'blue' ? 'Blue' : 'Red'} ${slot.role}`"
+          @click="unassignSlot(slot)"
+          :class="[
+            'absolute top-1.5 xl:top-3 h-7 w-7 xl:h-9 xl:w-9 bg-rose-600/90 hover:bg-rose-500 text-white rounded-full flex items-center justify-center transition-all duration-200 shadow-md shadow-black/40 cursor-pointer z-20 hover:scale-110 opacity-90 group-hover:opacity-100',
+            side === 'blue' ? 'right-1.5 xl:right-3' : 'right-1.5 xl:right-auto xl:left-3',
+          ]"
+          title="Remove champion"
+        >
+          <svg
+            aria-hidden="true"
+            class="w-3.5 h-3.5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
     </div>
   </div>
@@ -217,8 +226,8 @@ const onSlotClick = (slot: DraftSlot) => {
 
 const getSlotClass = (slot: DraftSlot) => {
   const baseClasses =
-    'relative h-37.5 rounded-xl overflow-hidden flex items-center transition-all duration-200 select-none group cursor-pointer border-2 border-solid'
-  const alignment = props.side === 'blue' ? 'justify-start' : 'justify-end'
+    'relative min-h-18 xl:h-37.5 rounded-xl overflow-hidden flex items-center transition-all duration-200 select-none group cursor-pointer border-2 border-solid'
+  const alignment = props.side === 'blue' ? 'justify-start' : 'justify-start xl:justify-end'
   const isSelected = selectedSlotId.value === slot.id
 
   if (slot.champion) {

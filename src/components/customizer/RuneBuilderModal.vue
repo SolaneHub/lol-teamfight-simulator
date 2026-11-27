@@ -1,417 +1,514 @@
 <template>
-  <div
-    v-if="isOpen"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+  <dialog
+    ref="dialogRef"
+    closedby="any"
+    aria-labelledby="rune-builder-title"
+    @close="onNativeClose"
+    @pointerdown="onPointerDown"
+    @pointerup="onPointerUp"
+    class="m-auto p-0 bg-[#0f1422] border border-slate-800 rounded-2xl w-[calc(100%-1.5rem)] sm:w-[calc(100%-2rem)] max-w-3xl max-h-[88dvh] overflow-hidden open:flex flex-col shadow-2xl text-slate-200"
   >
-    <div
-      class="bg-[#0f1422] border border-slate-800 rounded-2xl w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col shadow-2xl"
-    >
-      <!-- Header with Champion Splash background -->
-      <div class="relative h-28 flex items-end p-5 border-b border-slate-800 shrink-0">
-        <img
-          v-if="activeCustomizerSlot?.champion"
-          :src="getChampionSplashUrl(activeCustomizerSlot.champion.id)"
-          :class="[
-            'absolute inset-0 w-full h-full object-cover select-none pointer-events-none brightness-[0.35]',
-            activeCustomizerSlot.side === 'blue' ? '-scale-x-100' : '',
-          ]"
-          :style="{ objectPosition: getChampionPosition(activeCustomizerSlot.champion.id) }"
-        />
-        <div
-          class="absolute inset-0 bg-linear-to-t from-[#0f1422] via-[#0f1422]/20 to-transparent"
-        ></div>
+    <!-- Header with Champion Splash background -->
+    <div class="relative min-h-28 flex items-end p-4 sm:p-5 border-b border-slate-800 shrink-0">
+      <img
+        v-if="activeCustomizerSlot?.champion"
+        :src="getChampionSplashUrl(activeCustomizerSlot.champion.id)"
+        alt=""
+        width="1215"
+        height="717"
+        :class="[
+          'absolute inset-0 w-full h-full object-cover select-none pointer-events-none brightness-[0.35]',
+          activeCustomizerSlot.side === 'blue' ? '-scale-x-100' : '',
+        ]"
+        :style="{ objectPosition: getChampionPosition(activeCustomizerSlot.champion.id) }"
+      />
+      <div
+        aria-hidden="true"
+        class="absolute inset-0 bg-linear-to-t from-[#0f1422] via-[#0f1422]/20 to-transparent"
+      ></div>
 
-        <div class="relative z-10 flex items-center justify-between w-full">
-          <div class="flex items-center gap-3.5">
-            <!-- Portrait -->
-            <img
-              v-if="activeCustomizerSlot?.champion"
-              :src="getChampionIconUrl(activeCustomizerSlot.champion)"
-              class="h-12 w-12 rounded-lg border border-slate-700 shadow-md object-cover select-none"
-            />
-            <div>
-              <h3 class="text-lg font-bold text-white tracking-wide leading-none mb-1">
-                Rune Page Customizer
-              </h3>
-              <p class="text-base text-slate-400 font-mono">
-                Customizing: {{ activeCustomizerSlot?.champion?.name }}
-              </p>
+      <div class="relative z-10 flex items-center justify-between w-full">
+        <div class="flex items-center gap-3.5">
+          <!-- Portrait -->
+          <img
+            v-if="activeCustomizerSlot?.champion"
+            :src="getChampionIconUrl(activeCustomizerSlot.champion)"
+            :alt="activeCustomizerSlot.champion.name"
+            width="48"
+            height="48"
+            class="h-12 w-12 rounded-lg border border-slate-700 shadow-md object-cover select-none"
+          />
+          <div>
+            <h1
+              id="rune-builder-title"
+              class="text-lg font-bold text-white tracking-wide leading-none mb-1"
+            >
+              Rune Page Customizer
+            </h1>
+            <p class="text-base text-slate-300 font-mono">
+              Customizing: {{ activeCustomizerSlot?.champion?.name }}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          aria-label="Close rune page customizer"
+          @click="requestClose"
+          class="h-10 w-10 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-800/80 text-2xl cursor-pointer leading-none transition-colors"
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Body -->
+    <div class="grow overflow-y-auto p-4 flex flex-col gap-4 custom-scrollbar">
+      <!-- MAIN RUNES SECTION (Grid with Primary and Secondary path columns) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:min-h-[440px]">
+        <!-- PRIMARY PATH COLUMN -->
+        <div class="flex flex-col gap-4 h-full">
+          <h2
+            class="text-base text-cyan-400 font-bold uppercase tracking-widest font-mono text-center"
+          >
+            Primary Path
+          </h2>
+
+          <!-- Path Selectors as Semantic Buttons -->
+          <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-2.5 justify-center w-full mx-auto">
+            <button
+              v-for="tree in orderedRunes"
+              :key="tree.id"
+              type="button"
+              :aria-label="`Primary path: ${tree.name}`"
+              :aria-pressed="activeCustomizerSlot?.primaryPath?.id === tree.id"
+              @click="selectPrimaryPath(tree)"
+              :title="tree.name"
+              :class="[
+                'group h-12 w-12 sm:h-14 sm:w-14 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 p-2 border-2',
+                activeCustomizerSlot?.primaryPath?.id === tree.id
+                  ? `${getPathTheme(tree.id).activeBorder} bg-slate-950/50 ring-2 ${getPathTheme(tree.id).ring} shadow-lg ${getPathTheme(tree.id).glow} scale-105`
+                  : 'border-transparent opacity-40 hover:opacity-100 hover:scale-105 hover:border-slate-700/60',
+              ]"
+            >
+              <img
+                :src="getRuneIconUrl(tree.icon)"
+                alt=""
+                width="40"
+                height="40"
+                class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+              />
+            </button>
+          </div>
+
+          <!-- Runes List inside Selected Primary Path -->
+          <div
+            v-if="activeCustomizerSlot?.primaryPath"
+            class="grow flex flex-col justify-between w-64 mx-auto relative py-3"
+          >
+            <!-- Render 4 slots (Keystone, Slot 1, Slot 2, Slot 3) -->
+            <div
+              v-for="(slot, slotIdx) in activeCustomizerSlot.primaryPath.slots"
+              :key="slotIdx"
+              class="flex flex-col gap-2 relative z-10"
+            >
+              <!-- List of Rune Choices in a Row (Distributed) -->
+              <div class="flex flex-row items-center justify-between w-full py-0.5">
+                <button
+                  v-for="rune in slot.runes"
+                  :key="rune.id"
+                  type="button"
+                  :aria-label="rune.name"
+                  :aria-pressed="isPrimaryRuneSelected(slotIdx, rune.id)"
+                  @click="selectPrimaryRune(slotIdx, rune)"
+                  @mouseenter="
+                    showRuneTooltip(rune, slotIdx === 0 ? 'Primary Keystone' : 'Primary Rune')
+                  "
+                  @mouseleave="hideRuneTooltip"
+                  @mousemove="onMouseMove"
+                  :title="rune.name"
+                  :class="[
+                    'group rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 relative z-10 border-2',
+                    slotIdx === 0 ? 'h-13 w-13 p-1.5' : 'h-11 w-11 p-1',
+                    isPrimaryRuneSelected(slotIdx, rune.id)
+                      ? `${getPathTheme(activeCustomizerSlot.primaryPath?.id).activeBorder} bg-slate-950/60 ring-2 ${getPathTheme(activeCustomizerSlot.primaryPath?.id).ring} shadow-xl ${getPathTheme(activeCustomizerSlot.primaryPath?.id).glow} scale-105 opacity-100 grayscale-0`
+                      : 'border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:scale-105 hover:border-slate-700/60',
+                  ]"
+                >
+                  <img
+                    :src="getRuneIconUrl(rune.icon)"
+                    alt=""
+                    width="44"
+                    height="44"
+                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                  />
+                </button>
+              </div>
             </div>
           </div>
-          <button
-            @click="$emit('close')"
-            class="text-slate-400 hover:text-white text-2xl cursor-pointer leading-none px-2 py-1"
+
+          <div
+            v-else
+            class="grow flex items-center justify-center p-12 text-slate-400 italic text-base border border-dashed border-slate-800 rounded-xl bg-slate-900/10"
           >
-            ×
-          </button>
+            Select primary path above
+          </div>
         </div>
-      </div>
 
-      <!-- Body -->
-      <div class="grow overflow-y-auto p-4 flex flex-col gap-4 custom-scrollbar">
-        <!-- MAIN RUNES SECTION (Grid with Primary and Secondary path columns) -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:min-h-[440px]">
-          <!-- PRIMARY PATH COLUMN -->
-          <div class="flex flex-col gap-4 h-full">
-            <span
-              class="text-base text-cyan-400 font-bold uppercase tracking-widest font-mono text-center"
-              >Primary Path</span
-            >
+        <!-- SECONDARY PATH COLUMN -->
+        <div class="flex flex-col gap-4 lg:border-l lg:border-slate-900/60 lg:pl-4 h-full">
+          <h2
+            class="text-base text-cyan-400 font-bold uppercase tracking-widest font-mono text-center"
+          >
+            Secondary Path
+          </h2>
 
-            <!-- Path Selectors as Beautiful Cards -->
-            <div class="flex flex-row items-center gap-2.5 justify-center w-full mx-auto">
-              <div
-                v-for="tree in orderedRunes"
-                :key="tree.id"
-                @click="selectPrimaryPath(tree)"
+          <!-- Path Selectors (excludes selected primary path) -->
+          <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-2.5 justify-center w-full mx-auto">
+            <template v-for="tree in orderedRunes" :key="tree.id">
+              <button
+                v-if="activeCustomizerSlot?.primaryPath?.id !== tree.id"
+                type="button"
+                :aria-label="`Secondary path: ${tree.name}`"
+                :aria-pressed="activeCustomizerSlot?.secondaryPath?.id === tree.id"
+                @click="selectSecondaryPath(tree)"
                 :title="tree.name"
                 :class="[
-                  'group h-14 w-14 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 p-2 border-2',
-                  activeCustomizerSlot?.primaryPath?.id === tree.id
+                  'group h-12 w-12 sm:h-14 sm:w-14 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 p-2 border-2',
+                  activeCustomizerSlot?.secondaryPath?.id === tree.id
                     ? `${getPathTheme(tree.id).activeBorder} bg-slate-950/50 ring-2 ${getPathTheme(tree.id).ring} shadow-lg ${getPathTheme(tree.id).glow} scale-105`
                     : 'border-transparent opacity-40 hover:opacity-100 hover:scale-105 hover:border-slate-700/60',
                 ]"
               >
                 <img
                   :src="getRuneIconUrl(tree.icon)"
+                  alt=""
+                  width="40"
+                  height="40"
                   class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
                 />
+              </button>
+            </template>
+          </div>
+
+          <!-- Runes list inside Selected Secondary Path (Pick 2) + Stat Shards (merged) -->
+          <div
+            v-if="activeCustomizerSlot?.secondaryPath"
+            class="grow flex flex-col justify-between w-64 mx-auto relative py-3"
+          >
+            <!-- Render the 3 normal slots for secondary path -->
+            <div
+              v-for="(slot, slotIdx) in activeCustomizerSlot.secondaryPath.slots.slice(1)"
+              :key="slotIdx"
+              class="flex flex-col gap-2 relative z-10"
+            >
+              <!-- List of Rune Choices in a Row (Distributed) -->
+              <div class="flex flex-row items-center justify-between w-full py-0.5">
+                <button
+                  v-for="rune in slot.runes"
+                  :key="rune.id"
+                  type="button"
+                  :aria-label="rune.name"
+                  :aria-pressed="isSecondaryRuneSelected(rune.id)"
+                  @click="toggleSecondaryRune(rune, slot.runes)"
+                  @mouseenter="showRuneTooltip(rune, 'Secondary Rune')"
+                  @mouseleave="hideRuneTooltip"
+                  @mousemove="onMouseMove"
+                  :title="rune.name"
+                  :class="[
+                    'group h-11 w-11 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 relative z-10 p-1 border-2',
+                    isSecondaryRuneSelected(rune.id)
+                      ? `${getPathTheme(activeCustomizerSlot.secondaryPath?.id).activeBorder} bg-slate-950/60 ring-2 ${getPathTheme(activeCustomizerSlot.secondaryPath?.id).ring} shadow-xl ${getPathTheme(activeCustomizerSlot.secondaryPath?.id).glow} scale-105 opacity-100 grayscale-0`
+                      : 'border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:scale-105 hover:border-slate-700/60',
+                  ]"
+                >
+                  <img
+                    :src="getRuneIconUrl(rune.icon)"
+                    alt=""
+                    width="36"
+                    height="36"
+                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                  />
+                </button>
               </div>
             </div>
 
-            <!-- Runes List inside Selected Primary Path -->
-            <div
-              v-if="activeCustomizerSlot?.primaryPath"
-              class="grow flex flex-col justify-between w-64 mx-auto relative py-3"
-            >
-              <!-- Render 4 slots (Keystone, Slot 1, Slot 2, Slot 3) -->
-              <div
-                v-for="(slot, slotIdx) in activeCustomizerSlot.primaryPath.slots"
-                :key="slotIdx"
-                class="flex flex-col gap-2 relative z-10"
+            <!-- Stat Shards Row 1: Offensive (Centered) -->
+            <div class="flex flex-row items-center justify-center gap-3.5 py-0.5 relative z-10">
+              <!-- Adaptive Force -->
+              <button
+                type="button"
+                aria-label="Offensive Shard: Adaptive Force (+9)"
+                :aria-pressed="activeCustomizerSlot?.shardOffensive === 'adaptive'"
+                @click="setShardOffensive('adaptive')"
+                @mouseenter="showRuneTooltip('adaptive', 'Offensive Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Adaptive Force (+9)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardOffensive === 'adaptive'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
               >
-                <!-- List of Rune Choices in a Row (Distributed) -->
-                <div class="flex flex-row items-center justify-between w-full py-0.5">
-                  <div
-                    v-for="rune in slot.runes"
-                    :key="rune.id"
-                    @click="selectPrimaryRune(slotIdx, rune)"
-                    @mouseenter="
-                      showRuneTooltip(rune, slotIdx === 0 ? 'Primary Keystone' : 'Primary Rune')
-                    "
-                    @mouseleave="hideRuneTooltip"
-                    @mousemove="onMouseMove"
-                    :title="rune.name"
-                    :class="[
-                      'group rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 relative z-10 border-2',
-                      slotIdx === 0 ? 'h-13 w-13 p-1.5' : 'h-11 w-11 p-1',
-                      isPrimaryRuneSelected(slotIdx, rune.id)
-                        ? `${getPathTheme(activeCustomizerSlot.primaryPath?.id).activeBorder} bg-slate-950/60 ring-2 ${getPathTheme(activeCustomizerSlot.primaryPath?.id).ring} shadow-xl ${getPathTheme(activeCustomizerSlot.primaryPath?.id).glow} scale-105 opacity-100 grayscale-0`
-                        : 'border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:scale-105 hover:border-slate-700/60',
-                    ]"
-                  >
-                    <img
-                      :src="getRuneIconUrl(rune.icon)"
-                      class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                    />
-                  </div>
-                </div>
-              </div>
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsAdaptiveForceIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
+              <!-- Attack Speed -->
+              <button
+                type="button"
+                aria-label="Offensive Shard: Attack Speed (+10%)"
+                :aria-pressed="activeCustomizerSlot?.shardOffensive === 'as'"
+                @click="setShardOffensive('as')"
+                @mouseenter="showRuneTooltip('as', 'Offensive Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Attack Speed (+10%)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardOffensive === 'as'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsAttackSpeedIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
+              <!-- Ability Haste -->
+              <button
+                type="button"
+                aria-label="Offensive Shard: Ability Haste (+8)"
+                :aria-pressed="activeCustomizerSlot?.shardOffensive === 'haste'"
+                @click="setShardOffensive('haste')"
+                @mouseenter="showRuneTooltip('haste', 'Offensive Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Ability Haste (+8)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardOffensive === 'haste'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsCDRScalingIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
             </div>
 
-            <div
-              v-else
-              class="grow flex items-center justify-center p-12 text-slate-550 italic text-base border border-dashed border-slate-900 rounded-xl bg-slate-900/5"
-            >
-              Select primary path above
+            <!-- Stat Shards Row 2: Flex (Centered) -->
+            <div class="flex flex-row items-center justify-center gap-3.5 py-0.5 relative z-10">
+              <!-- Adaptive Force -->
+              <button
+                type="button"
+                aria-label="Flex Shard: Adaptive Force (+9)"
+                :aria-pressed="activeCustomizerSlot?.shardFlex === 'adaptive'"
+                @click="setShardFlex('adaptive')"
+                @mouseenter="showRuneTooltip('adaptive', 'Flex Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Adaptive Force (+9)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardFlex === 'adaptive'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsAdaptiveForceIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
+              <!-- Movement Speed -->
+              <button
+                type="button"
+                aria-label="Flex Shard: Movement Speed (+2%)"
+                :aria-pressed="activeCustomizerSlot?.shardFlex === 'ms'"
+                @click="setShardFlex('ms')"
+                @mouseenter="showRuneTooltip('ms', 'Flex Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Movement Speed (+2%)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardFlex === 'ms'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsMovementSpeedIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
+              <!-- Scaling Health -->
+              <button
+                type="button"
+                aria-label="Flex Shard: Scaling Health (+10-180)"
+                :aria-pressed="activeCustomizerSlot?.shardFlex === 'scaling_hp'"
+                @click="setShardFlex('scaling_hp')"
+                @mouseenter="showRuneTooltip('scaling_hp', 'Flex Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Scaling Health (+10-180)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardFlex === 'scaling_hp'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsHealthScalingIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
+            </div>
+
+            <!-- Stat Shards Row 3: Defensive (Centered) -->
+            <div class="flex flex-row items-center justify-center gap-3.5 py-0.5 relative z-10">
+              <!-- Scaling Health -->
+              <button
+                type="button"
+                aria-label="Defensive Shard: Scaling Health (+10-180)"
+                :aria-pressed="activeCustomizerSlot?.shardDefensive === 'scaling_hp'"
+                @click="setShardDefensive('scaling_hp')"
+                @mouseenter="showRuneTooltip('scaling_hp', 'Defensive Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Scaling Health (+10-180)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardDefensive === 'scaling_hp'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsHealthScalingIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
+              <!-- Tenacity and Slow Resist -->
+              <button
+                type="button"
+                aria-label="Defensive Shard: Tenacity & Slow Resist (+10%)"
+                :aria-pressed="activeCustomizerSlot?.shardDefensive === 'tenacity'"
+                @click="setShardDefensive('tenacity')"
+                @mouseenter="showRuneTooltip('tenacity', 'Defensive Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Tenacity & Slow Resist (+10%)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardDefensive === 'tenacity'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsTenacityIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
+              <!-- Flat Health -->
+              <button
+                type="button"
+                aria-label="Defensive Shard: Health (+65 Flat)"
+                :aria-pressed="activeCustomizerSlot?.shardDefensive === 'flat_hp'"
+                @click="setShardDefensive('flat_hp')"
+                @mouseenter="showRuneTooltip('flat_hp', 'Defensive Shard')"
+                @mouseleave="hideRuneTooltip"
+                @mousemove="onMouseMove"
+                title="Health (+65 Flat)"
+                :class="[
+                  'group h-10 w-10 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
+                  activeCustomizerSlot?.shardDefensive === 'flat_hp'
+                    ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
+                    : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
+                ]"
+              >
+                <img
+                  :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsHealthPlusIcon.png')"
+                  alt=""
+                  width="28"
+                  height="28"
+                  class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
+                />
+              </button>
             </div>
           </div>
 
-          <!-- SECONDARY PATH COLUMN -->
-          <div class="flex flex-col gap-4 lg:border-l lg:border-slate-900/60 lg:pl-4 h-full">
-            <span
-              class="text-base text-cyan-400 font-bold uppercase tracking-widest font-mono text-center"
-              >Secondary Path</span
-            >
-
-            <!-- Path Selectors (excludes selected primary path) -->
-            <div class="flex flex-row items-center gap-2.5 justify-center w-full mx-auto">
-              <template v-for="tree in orderedRunes" :key="tree.id">
-                <div
-                  v-if="activeCustomizerSlot?.primaryPath?.id !== tree.id"
-                  @click="selectSecondaryPath(tree)"
-                  :title="tree.name"
-                  :class="[
-                    'group h-14 w-14 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 p-2 border-2',
-                    activeCustomizerSlot?.secondaryPath?.id === tree.id
-                      ? `${getPathTheme(tree.id).activeBorder} bg-slate-950/50 ring-2 ${getPathTheme(tree.id).ring} shadow-lg ${getPathTheme(tree.id).glow} scale-105`
-                      : 'border-transparent opacity-40 hover:opacity-100 hover:scale-105 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl(tree.icon)"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </div>
-              </template>
-            </div>
-
-            <!-- Runes list inside Selected Secondary Path (Pick 2) + Stat Shards (merged) -->
-            <div
-              v-if="activeCustomizerSlot?.secondaryPath"
-              class="grow flex flex-col justify-between w-64 mx-auto relative py-3"
-            >
-              <!-- Render the 3 normal slots for secondary path -->
-              <div
-                v-for="(slot, slotIdx) in activeCustomizerSlot.secondaryPath.slots.slice(1)"
-                :key="slotIdx"
-                class="flex flex-col gap-2 relative z-10"
-              >
-                <!-- List of Rune Choices in a Row (Distributed) -->
-                <div class="flex flex-row items-center justify-between w-full py-0.5">
-                  <div
-                    v-for="rune in slot.runes"
-                    :key="rune.id"
-                    @click="toggleSecondaryRune(rune, slot.runes)"
-                    @mouseenter="showRuneTooltip(rune, 'Secondary Rune')"
-                    @mouseleave="hideRuneTooltip"
-                    @mousemove="onMouseMove"
-                    :title="rune.name"
-                    :class="[
-                      'group h-11 w-11 rounded-full flex items-center justify-center cursor-pointer transition-all duration-200 shrink-0 relative z-10 p-1 border-2',
-                      isSecondaryRuneSelected(rune.id)
-                        ? `${getPathTheme(activeCustomizerSlot.secondaryPath?.id).activeBorder} bg-slate-950/60 ring-2 ${getPathTheme(activeCustomizerSlot.secondaryPath?.id).ring} shadow-xl ${getPathTheme(activeCustomizerSlot.secondaryPath?.id).glow} scale-105 opacity-100 grayscale-0`
-                        : 'border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:scale-105 hover:border-slate-700/60',
-                    ]"
-                  >
-                    <img
-                      :src="getRuneIconUrl(rune.icon)"
-                      class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <!-- Stat Shards Row 1: Offensive (Centered) -->
-              <div class="flex flex-row items-center justify-center gap-3.5 py-0.5 relative z-10">
-                <!-- Adaptive Force -->
-                <button
-                  @click="setShardOffensive('adaptive')"
-                  @mouseenter="showRuneTooltip('adaptive', 'Offensive Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Adaptive Force (+9)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardOffensive === 'adaptive'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsAdaptiveForceIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-                <!-- Attack Speed -->
-                <button
-                  @click="setShardOffensive('as')"
-                  @mouseenter="showRuneTooltip('as', 'Offensive Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Attack Speed (+10%)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardOffensive === 'as'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsAttackSpeedIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-                <!-- Ability Haste -->
-                <button
-                  @click="setShardOffensive('haste')"
-                  @mouseenter="showRuneTooltip('haste', 'Offensive Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Ability Haste (+8)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardOffensive === 'haste'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsCDRScalingIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-              </div>
-
-              <!-- Stat Shards Row 2: Flex (Centered) -->
-              <div class="flex flex-row items-center justify-center gap-3.5 py-0.5 relative z-10">
-                <!-- Adaptive Force -->
-                <button
-                  @click="setShardFlex('adaptive')"
-                  @mouseenter="showRuneTooltip('adaptive', 'Flex Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Adaptive Force (+9)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardFlex === 'adaptive'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsAdaptiveForceIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-                <!-- Movement Speed -->
-                <button
-                  @click="setShardFlex('ms')"
-                  @mouseenter="showRuneTooltip('ms', 'Flex Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Movement Speed (+2%)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardFlex === 'ms'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsMovementSpeedIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-                <!-- Scaling Health -->
-                <button
-                  @click="setShardFlex('scaling_hp')"
-                  @mouseenter="showRuneTooltip('scaling_hp', 'Flex Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Scaling Health (+10-180)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardFlex === 'scaling_hp'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsHealthScalingIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-              </div>
-
-              <!-- Stat Shards Row 3: Defensive (Centered) -->
-              <div class="flex flex-row items-center justify-center gap-3.5 py-0.5 relative z-10">
-                <!-- Scaling Health -->
-                <button
-                  @click="setShardDefensive('scaling_hp')"
-                  @mouseenter="showRuneTooltip('scaling_hp', 'Defensive Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Scaling Health (+10-180)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardDefensive === 'scaling_hp'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsHealthScalingIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-                <!-- Tenacity and Slow Resist -->
-                <button
-                  @click="setShardDefensive('tenacity')"
-                  @mouseenter="showRuneTooltip('tenacity', 'Defensive Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Tenacity & Slow Resist (+10%)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardDefensive === 'tenacity'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsTenacityIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-                <!-- Flat Health -->
-                <button
-                  @click="setShardDefensive('flat_hp')"
-                  @mouseenter="showRuneTooltip('flat_hp', 'Defensive Shard')"
-                  @mouseleave="hideRuneTooltip"
-                  @mousemove="onMouseMove"
-                  title="Health (+65 Flat)"
-                  :class="[
-                    'group h-9 w-9 rounded-full border-2 flex items-center justify-center cursor-pointer transition-all duration-200 hover:scale-105 p-1 shadow-sm shrink-0 relative z-10',
-                    activeCustomizerSlot?.shardDefensive === 'flat_hp'
-                      ? 'bg-amber-500/20 border-amber-400 shadow-md ring-2 ring-amber-400/40 opacity-100 grayscale-0'
-                      : 'bg-[#0b0e17] border-transparent opacity-35 grayscale hover:opacity-100 hover:grayscale-0 hover:border-slate-700/60',
-                  ]"
-                >
-                  <img
-                    :src="getRuneIconUrl('v1/perk-images/StatMods/StatModsHealthPlusIcon.png')"
-                    class="h-full w-full object-contain transition-transform duration-200 group-hover:scale-110 select-none pointer-events-none"
-                  />
-                </button>
-              </div>
-            </div>
-
-            <div
-              v-else
-              class="grow flex items-center justify-center p-12 text-slate-500 italic text-base border border-dashed border-slate-900 rounded-xl bg-slate-900/5"
-            >
-              {{
-                activeCustomizerSlot?.primaryPath
-                  ? 'Select secondary path above'
-                  : 'Select primary path first'
-              }}
-            </div>
+          <div
+            v-else
+            class="grow flex items-center justify-center p-12 text-slate-400 italic text-base border border-dashed border-slate-800 rounded-xl bg-slate-900/10"
+          >
+            {{
+              activeCustomizerSlot?.primaryPath
+                ? 'Select secondary path above'
+                : 'Select primary path first'
+            }}
           </div>
         </div>
       </div>
-
-      <!-- Footer -->
-      <div class="p-4 border-t border-slate-800 flex justify-end gap-3 bg-slate-950/40 shrink-0">
-        <button
-          @click="removeRunePage"
-          class="px-4 py-2 rounded-xl border border-rose-500/30 hover:border-rose-500 text-rose-400 hover:bg-rose-500/5 text-base font-bold transition-all cursor-pointer"
-        >
-          Reset Page
-        </button>
-        <button
-          @click="$emit('close')"
-          class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-base font-bold text-white shadow-md shadow-cyan-500/10 cursor-pointer"
-        >
-          Confirm
-        </button>
-      </div>
     </div>
-    <RuneTooltip :rune="hoveredRune" :mouse-pos="mousePos" />
-  </div>
+
+    <!-- Footer -->
+    <div class="p-4 border-t border-slate-800 flex justify-end gap-3 bg-slate-950/40 shrink-0">
+      <button
+        type="button"
+        @click="removeRunePage"
+        class="px-4 py-2 rounded-xl border border-rose-500/30 hover:border-rose-500 text-rose-400 hover:bg-rose-500/5 text-base font-bold transition-all cursor-pointer"
+      >
+        Reset Page
+      </button>
+      <button
+        type="button"
+        autofocus
+        @click="requestClose"
+        class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-base font-extrabold text-slate-950 shadow-md shadow-cyan-500/10 cursor-pointer"
+      >
+        Confirm
+      </button>
+    </div>
+
+    <RuneTooltip :rune="hoveredRune" :mouse-pos="mousePos" :teleport="false" />
+  </dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useDraftStore } from '@/stores/draft'
 import { useDDragonStore } from '@/stores/ddragon'
@@ -424,13 +521,78 @@ import {
 import type { RuneKeystone, Rune } from '@/types'
 import RuneTooltip from './RuneTooltip.vue'
 
-defineProps<{
+const props = defineProps<{
   isOpen: boolean
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   (e: 'close'): void
 }>()
+
+const dialogRef = ref<HTMLDialogElement | null>(null)
+const supportsClosedBy =
+  typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype
+let pressedOutside = false
+
+const isOutsideDialog = (e: PointerEvent, dialog: HTMLDialogElement) => {
+  const r = dialog.getBoundingClientRect()
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+}
+
+const onPointerDown = (e: PointerEvent) => {
+  if (supportsClosedBy || !dialogRef.value) return
+  pressedOutside = isOutsideDialog(e, dialogRef.value)
+}
+
+const onPointerUp = (e: PointerEvent) => {
+  if (supportsClosedBy || !dialogRef.value) return
+  if (pressedOutside && isOutsideDialog(e, dialogRef.value)) {
+    dialogRef.value.close()
+  }
+  pressedOutside = false
+}
+
+const syncDialogState = (open: boolean) => {
+  const dialog = dialogRef.value
+  if (!dialog) return
+  if (open && !dialog.open) {
+    dialog.showModal()
+  } else if (!open && dialog.open) {
+    dialog.close()
+  }
+}
+
+const requestClose = () => {
+  if (dialogRef.value?.open) {
+    dialogRef.value.close()
+  } else {
+    emit('close')
+  }
+}
+
+const onNativeClose = () => {
+  if (dialogRef.value) {
+    dialogRef.value.returnValue = ''
+  }
+  emit('close')
+}
+
+onMounted(() => {
+  syncDialogState(props.isOpen)
+})
+
+onBeforeUnmount(() => {
+  if (dialogRef.value?.open) {
+    dialogRef.value.close()
+  }
+})
+
+watch(
+  () => props.isOpen,
+  (open) => {
+    syncDialogState(open)
+  },
+)
 
 const draftStore = useDraftStore()
 const ddragonStore = useDDragonStore()
@@ -523,7 +685,7 @@ const hideRuneTooltip = () => {
 
 const orderedRunes = computed(() => {
   const order = [8000, 8100, 8200, 8400, 8300] // Precision, Domination, Sorcery, Resolve, Inspiration
-  return [...allRunes.value].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
+  return allRunes.value.toSorted((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
 })
 
 const isPrimaryRuneSelected = (slotIdx: number, runeId: number): boolean => {

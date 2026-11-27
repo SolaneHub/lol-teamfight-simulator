@@ -17,16 +17,22 @@
       >
         <div class="flex items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0">
-            <img
-              v-if="heliaIconUrl"
-              :src="heliaIconUrl"
-              alt="Echoes of Helia"
-              class="h-9 w-9 rounded-xl ring-1 ring-emerald-400/50 object-cover shrink-0 bg-slate-950 shadow-md"
-            />
+            <div
+              class="h-9 w-9 rounded-xl ring-1 ring-emerald-400/50 overflow-hidden shrink-0 bg-slate-950 shadow-md"
+            >
+              <img
+                v-if="heliaIconUrl"
+                :src="heliaIconUrl"
+                alt="Echoes of Helia"
+                width="36"
+                height="36"
+                class="h-full w-full object-cover"
+              />
+            </div>
             <div class="min-w-0">
-              <h2 class="text-sm font-semibold text-white tracking-tight truncate">
+              <h1 class="text-sm font-semibold text-white tracking-tight truncate">
                 Echoes of Helia Lab
-              </h2>
+              </h1>
               <p class="text-[11px] text-emerald-300/85">Stores 30% of damage before resists</p>
             </div>
           </div>
@@ -39,12 +45,18 @@
 
         <!-- Champion Selector -->
         <div class="flex items-center gap-2.5">
-          <img
-            v-if="selectedChampion"
-            :src="getChampionIconUrl(selectedChampion)"
-            :alt="selectedChampion.name"
-            class="h-10 w-10 rounded-xl ring-1 ring-white/15 object-cover shrink-0 bg-slate-950"
-          />
+          <div
+            class="h-10 w-10 rounded-xl ring-1 ring-white/15 overflow-hidden shrink-0 bg-slate-950"
+          >
+            <img
+              v-if="selectedChampion"
+              :src="getChampionIconUrl(selectedChampion)"
+              :alt="selectedChampion.name"
+              width="40"
+              height="40"
+              class="h-full w-full object-cover"
+            />
+          </div>
           <div class="grow min-w-0">
             <label
               for="helia-champ-select"
@@ -116,7 +128,7 @@
                 data-testid="helia-predmg-input"
                 class="w-20 bg-slate-950/90 border border-white/10 rounded-md px-2 py-0.5 text-right text-xs font-mono font-semibold text-white tabular-nums focus:border-cyan-400"
               />
-              <span class="text-[10px] font-mono text-slate-500">dmg</span>
+              <span class="text-[10px] font-mono text-slate-400">dmg</span>
             </div>
           </div>
           <input
@@ -256,12 +268,18 @@
             Support Quest Item <span class="text-cyan-400/80 font-mono">(+75% BMR)</span>
           </label>
           <div class="flex items-center gap-2">
-            <img
-              v-if="supportQuestIconUrl"
-              :src="supportQuestIconUrl"
-              alt=""
-              class="h-8 w-8 rounded-lg ring-1 ring-white/15 object-cover shrink-0 bg-slate-950"
-            />
+            <div
+              class="h-8 w-8 rounded-lg ring-1 ring-white/15 overflow-hidden shrink-0 bg-slate-950"
+            >
+              <img
+                v-if="supportQuestIconUrl"
+                :src="supportQuestIconUrl"
+                alt=""
+                width="32"
+                height="32"
+                class="h-full w-full object-cover"
+              />
+            </div>
             <select
               id="helia-support-item-select"
               v-model="synergies.supportQuestItem"
@@ -299,6 +317,8 @@
               v-if="itemIcons.moonstone"
               :src="itemIcons.moonstone"
               alt=""
+              width="28"
+              height="28"
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
@@ -329,6 +349,8 @@
               v-if="itemIcons.diadem"
               :src="itemIcons.diadem"
               alt=""
+              width="28"
+              height="28"
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
@@ -359,6 +381,8 @@
               v-if="itemIcons.staff"
               :src="itemIcons.staff"
               alt=""
+              width="28"
+              height="28"
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
@@ -366,7 +390,7 @@
                 Staff of Water
               </span>
               <span class="block text-[10px] font-mono text-sky-300/80 truncate">
-                +25 AH · +10%
+                +25 AH · +10% HSP
               </span>
             </div>
             <input
@@ -391,6 +415,8 @@
               v-if="itemIcons.dawncore"
               :src="itemIcons.dawncore"
               alt=""
+              width="28"
+              height="28"
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
@@ -421,6 +447,8 @@
               v-if="itemIcons.ardent"
               :src="itemIcons.ardent"
               alt=""
+              width="28"
+              height="28"
               class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
             />
             <div class="grow min-w-0">
@@ -451,6 +479,8 @@
               v-if="itemIcons.grievous"
               :src="itemIcons.grievous"
               alt=""
+              width="28"
+              height="28"
               class="h-7 w-7 rounded-md ring-1 ring-rose-400/30 object-cover shrink-0"
             />
             <div class="grow min-w-0">
@@ -503,16 +533,21 @@
       data-testid="helia-verdict-panel"
       class="helia-area-hero rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] overflow-hidden"
     >
-      <!-- Top Row: Champion Spotlight + Verdict + Insights -->
+      <!-- Top Row: Champion Spotlight + Verdict + Insights (fixed min-height prevents CLS during async load) -->
       <div
-        v-if="fitEvaluation && selectedChampion"
-        class="p-4 sm:p-5 bg-linear-to-r from-emerald-500/[0.07] via-transparent to-cyan-500/[0.04] flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.06]"
+        class="p-4 sm:p-5 min-h-[168px] sm:min-h-[104px] bg-linear-to-r from-emerald-500/[0.07] via-transparent to-cyan-500/[0.04] flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.06]"
       >
-        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+        <div
+          v-if="fitEvaluation && selectedChampion"
+          class="flex items-start sm:items-center gap-3.5 min-w-0"
+        >
           <div class="relative shrink-0">
             <img
               :src="getChampionIconUrl(selectedChampion)"
               :alt="selectedChampion.name"
+              width="56"
+              height="56"
+              fetchpriority="high"
               class="h-14 w-14 rounded-2xl ring-2 ring-white/15 object-cover bg-slate-950 shadow-lg"
             />
             <span
@@ -537,9 +572,9 @@
               >
                 {{ fitEvaluation.verdict }}
               </span>
-              <h3 class="text-base font-semibold text-white tracking-tight truncate">
+              <h2 class="text-base font-semibold text-white tracking-tight">
                 {{ fitEvaluation.headline }}
-              </h3>
+              </h2>
               <span
                 data-testid="helia-elasticity-badge"
                 :class="
@@ -564,6 +599,13 @@
             </p>
           </div>
         </div>
+        <div v-else class="flex items-center gap-3.5 w-full animate-pulse" aria-hidden="true">
+          <div class="h-14 w-14 rounded-2xl bg-slate-800/70 shrink-0"></div>
+          <div class="flex flex-col gap-2 grow max-w-md">
+            <div class="h-4 w-48 rounded bg-slate-800/70"></div>
+            <div class="h-3 w-full rounded bg-slate-800/50"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Bottom Row: 4-Column Telemetry Strip (Container-Responsive, Zero Nested Boxes) -->
@@ -571,7 +613,7 @@
         class="helia-kpi-grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] bg-slate-950/40"
       >
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
             Effective Heal
           </span>
           <span
@@ -580,13 +622,13 @@
           >
             {{ effectiveTotalHeal.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums truncate">
+          <span class="text-[11px] font-mono text-slate-400 tabular-nums leading-snug">
             {{ (selectedSeries?.currentHps ?? analysis.sustainedHps).toFixed(1) }} HP/s average
           </span>
         </div>
 
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
             Damage for Full Heal
           </span>
           <span
@@ -595,13 +637,13 @@
           >
             {{ analysis.damageCapThreshold.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums truncate">
+          <span class="text-[11px] font-mono text-slate-400 tabular-nums leading-snug">
             Only {{ analysis.postMitDamageAtCap.toFixed(0) }} after resists
           </span>
         </div>
 
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
             Wasted Charges
           </span>
           <span
@@ -611,20 +653,20 @@
           >
             {{ analysis.overcapWasteCharges.toFixed(1) }}
           </span>
-          <span class="text-[11px] font-mono text-slate-400 tabular-nums truncate">
+          <span class="text-[11px] font-mono text-slate-400 tabular-nums leading-snug">
             {{ Math.round(analysis.capUtilizationPct) }}% ·
             {{ analysis.storedSoulCharges.toFixed(0) }}/{{ analysis.maxSoulCharges }}
           </span>
         </div>
 
         <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400 truncate">
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">
             Charge Efficiency
           </span>
           <span class="helia-kpi-value font-mono font-extrabold text-cyan-300 tabular-nums">
             {{ analysis.logEfficiencyPct.toFixed(1) }}%
           </span>
-          <span class="text-[11px] text-slate-400 truncate">Ignores enemy Armor & MR</span>
+          <span class="text-[11px] text-slate-400 leading-snug">Ignores enemy Armor & MR</span>
         </div>
       </div>
     </section>
@@ -637,9 +679,9 @@
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 class="text-sm font-semibold text-white tracking-tight">
+          <h2 class="text-sm font-semibold text-white tracking-tight">
             Enchanters & Supports — Healing per Second (Lv 1–20)
-          </h3>
+          </h2>
           <p class="text-xs text-slate-400 mt-0.5">
             Average HP/s from Level 1 to 20. Hover or click any support below to inspect.
           </p>
@@ -653,7 +695,7 @@
           :aria-label="`Multi-champion Echoes of Helia linear HPS curve across levels 1 to 20, highlighting ${activeSeries?.championName ?? selectedChampionId}`"
           data-testid="helia-curve-svg"
           viewBox="0 0 460 210"
-          class="w-full aspect-[460/210] max-h-[370px]"
+          class="w-full aspect-[460/210] min-h-[200px] max-h-[370px]"
         >
           <title>Echoes of Helia multi-champion HPS scaling curve</title>
 
@@ -848,6 +890,9 @@
             v-if="championsById.get(s.championId)"
             :src="getChampionIconUrl(championsById.get(s.championId)!)"
             alt=""
+            width="16"
+            height="16"
+            loading="lazy"
             class="h-4 w-4 rounded object-cover shrink-0"
           />
           <span class="truncate">{{ s.championName }}</span>
@@ -867,9 +912,9 @@
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 class="text-sm font-semibold text-white tracking-tight">
+          <h2 class="text-sm font-semibold text-white tracking-tight">
             Enchanters & Supports Tier List (Z – G)
-          </h3>
+          </h2>
           <p class="text-xs text-slate-400">
             Live ranking at Lv {{ form.level }} · {{ totalAbilityHaste }} Haste ·
             {{ buildStats.totalBmrPct }}% Mana Regen · {{ form.targetResistance }} Resists
@@ -895,7 +940,7 @@
           </div>
 
           <div class="grow p-2 balanced-wrap items-center gap-1.5">
-            <span v-if="group.entries.length === 0" class="text-xs font-mono text-slate-600 px-1">
+            <span v-if="group.entries.length === 0" class="text-xs font-mono text-slate-400 px-1">
               —
             </span>
             <button
@@ -916,6 +961,9 @@
                 v-if="championsById.get(entry.championId)"
                 :src="getChampionIconUrl(championsById.get(entry.championId)!)"
                 alt=""
+                width="16"
+                height="16"
+                loading="lazy"
                 class="h-4 w-4 rounded object-cover shrink-0"
               />
               <span>{{ entry.championName }}</span>
@@ -1034,7 +1082,7 @@ const multiCurves = computed(() =>
 )
 
 const sortedCurveSeries = computed(() =>
-  [...multiCurves.value.series].sort((a, b) => b.currentHps - a.currentHps),
+  multiCurves.value.series.toSorted((a, b) => b.currentHps - a.currentHps),
 )
 
 const selectedSeries = computed(

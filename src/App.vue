@@ -4,7 +4,7 @@
   >
     <a
       href="#main-content"
-      class="visually-hidden fixed top-2 left-2 z-[60] px-3 py-2 rounded-lg bg-cyan-600 text-white font-mono text-xs font-bold shadow-lg"
+      class="visually-hidden fixed top-2 left-2 z-[60] px-3 py-2 rounded-lg bg-cyan-400 text-slate-950 font-mono text-xs font-extrabold shadow-lg"
     >
       Skip to main content
     </a>
@@ -132,6 +132,7 @@ const isMeasuring = ref(false)
 
 let lastHeaderWidth = 0
 let resizeObserver: ResizeObserver | null = null
+let rafId: number | null = null
 
 const closeCollapsedMenu = () => {
   const menu = menuEl.value
@@ -184,7 +185,9 @@ const syncNavLayout = () => {
     }
   }
 
-  requestAnimationFrame(() => {
+  if (rafId !== null) cancelAnimationFrame(rafId)
+  rafId = requestAnimationFrame(() => {
+    rafId = null
     isMeasuring.value = false
     header.classList.remove('is-measuring')
   })
@@ -204,6 +207,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  if (rafId !== null) cancelAnimationFrame(rafId)
   resizeObserver?.disconnect()
 })
 </script>

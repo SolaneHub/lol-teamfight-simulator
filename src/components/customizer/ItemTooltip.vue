@@ -7,7 +7,7 @@
         top: `${computedPos.y}px`,
         left: `${computedPos.x}px`,
       }"
-      class="fixed z-100 w-80 bg-[#131926] border border-slate-800 rounded-xl overflow-hidden shadow-xl pointer-events-none transition-opacity duration-150"
+      class="fixed z-100 w-80 max-w-[calc(100dvw-2rem)] bg-[#131926] border border-slate-800 rounded-xl overflow-hidden shadow-xl pointer-events-none transition-opacity duration-150"
     >
       <!-- Header -->
       <div class="flex items-center gap-3 p-4 border-b border-slate-800 bg-slate-950/50">
@@ -17,6 +17,9 @@
         >
           <img
             :src="getItemIconUrl(item)"
+            alt=""
+            width="44"
+            height="44"
             class="h-full w-full object-contain select-none pointer-events-none"
           />
         </div>
@@ -34,7 +37,7 @@
 
       <!-- Description -->
       <div
-        class="p-4 text-base text-slate-300 font-sans leading-relaxed max-h-[75vh] overflow-y-auto custom-scrollbar"
+        class="p-4 text-base text-slate-300 font-sans leading-relaxed max-h-[75dvh] overflow-y-auto custom-scrollbar"
         v-html="formatTooltipTags(item.description || '')"
       ></div>
     </div>

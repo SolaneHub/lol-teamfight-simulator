@@ -1,21 +1,25 @@
 <template>
-  <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-6 py-6 px-4 xl:px-3 w-full max-w-none">
+  <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 py-4 sm:py-6 px-2.5 sm:px-4 xl:px-3 w-full max-w-none">
     <!-- LEFT COLUMN: Blue Team (5 slots) -->
     <div class="xl:col-span-3">
       <TeamDraftPanel side="blue" mode="customizer" />
     </div>
 
     <!-- CENTER COLUMN: Active Workbench (6 cols) -->
-    <div class="xl:col-span-6 flex flex-col gap-6 px-2">
+    <div class="xl:col-span-6 flex flex-col gap-5 sm:gap-6 px-0 sm:px-2 min-w-0">
       <!-- Workbench Card -->
       <div
         v-if="activeCustomizerSlot"
         class="bg-[#131926] border border-slate-800 rounded-xl overflow-hidden shadow-xl flex flex-col"
       >
         <!-- Workbench Header with Champion Splash -->
-        <div class="relative h-44 flex items-end p-6 border-b border-slate-800">
+        <div class="relative min-h-44 flex items-end p-4 sm:p-6 border-b border-slate-800">
           <img
             :src="getChampionSplashUrl(activeCustomizerSlot.champion?.id || '')"
+            alt=""
+            width="1215"
+            height="717"
+            fetchpriority="high"
             :class="[
               'absolute inset-0 w-full h-full object-cover select-none pointer-events-none brightness-50',
               activeCustomizerSlot.side === 'blue' ? '-scale-x-100' : '',
@@ -25,23 +29,27 @@
             }"
           />
           <div
+            aria-hidden="true"
             class="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/40 to-transparent"
           ></div>
 
-          <div class="relative z-10 flex items-center gap-4 w-full">
+          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 w-full">
             <!-- Square Portrait -->
             <img
               :src="getChampionIconUrl(activeCustomizerSlot.champion)"
-              class="h-16 w-16 rounded-lg border border-slate-700 shadow-md object-cover select-none"
+              :alt="activeCustomizerSlot.champion?.name || ''"
+              width="64"
+              height="64"
+              class="h-14 w-14 sm:h-16 sm:w-16 rounded-lg border border-slate-700 shadow-md object-cover select-none shrink-0"
             />
-            <div>
-              <h2 class="text-2xl font-bold text-white tracking-wide leading-none mb-1.5">
+            <div class="min-w-0">
+              <h1 class="text-xl sm:text-2xl font-bold text-white tracking-wide leading-none mb-1.5">
                 {{ activeCustomizerSlot.champion?.name }}
-              </h2>
-              <div class="flex items-center gap-3 flex-wrap">
+              </h1>
+              <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
                 <span
                   :class="[
-                    'text-base px-2 py-0.5 rounded font-mono border uppercase tracking-wider font-semibold',
+                    'text-sm sm:text-base px-2 py-0.5 rounded font-mono border uppercase tracking-wider font-semibold',
                     activeCustomizerSlot.side === 'blue'
                       ? 'bg-sky-950 text-sky-400 border-sky-900/30'
                       : 'bg-rose-950 text-rose-400 border-rose-900/30',
@@ -54,12 +62,14 @@
                 <!-- Mid Lane Quest Toggle -->
                 <button
                   v-if="activeCustomizerSlot.role === 'Mid'"
+                  type="button"
+                  :aria-pressed="activeCustomizerSlot.questCompleted"
                   @click="toggleQuestCompleted"
                   :class="[
-                    'text-base px-2.5 py-1 rounded-md font-mono font-semibold border flex items-center gap-1.5 transition-all cursor-pointer',
+                    'text-sm sm:text-base px-2.5 py-1 rounded-md font-mono font-semibold border flex items-center gap-1.5 transition-all cursor-pointer',
                     activeCustomizerSlot.questCompleted
                       ? 'bg-amber-500/20 text-amber-300 border-amber-500/60 shadow-[0_0_10px_rgba(245,158,11,0.25)]'
-                      : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200 hover:border-slate-500',
+                      : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-slate-100 hover:border-slate-500',
                   ]"
                   :title="
                     activeCustomizerSlot.questCompleted
@@ -67,12 +77,13 @@
                       : 'Click to complete Mid Quest (+8% Bonus AD & +8% AP).'
                   "
                 >
-                  <span>⚔️ Mid Quest:</span>
+                  <span aria-hidden="true">⚔️</span>
+                  <span>Mid Quest:</span>
                   <span
                     :class="
                       activeCustomizerSlot.questCompleted
                         ? 'text-amber-300 font-bold'
-                        : 'text-slate-500'
+                        : 'text-slate-400'
                     "
                   >
                     {{
@@ -83,11 +94,12 @@
 
                 <!-- Change / Clear Champion button -->
                 <button
+                  type="button"
                   @click="unassignSlot(activeCustomizerSlot)"
-                  class="text-base px-2.5 py-1 rounded-md font-mono font-bold border border-rose-800/80 bg-rose-950/60 text-rose-300 hover:bg-rose-900 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                  class="text-sm sm:text-base px-2.5 py-1 rounded-md font-mono font-bold border border-rose-800/80 bg-rose-950/60 text-rose-300 hover:bg-rose-900 hover:text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
                   title="Remove champion to pick a new one"
                 >
-                  <span class="font-black">✕</span>
+                  <span aria-hidden="true" class="font-black">✕</span>
                   <span>Change Champion</span>
                 </button>
               </div>
@@ -96,14 +108,15 @@
         </div>
 
         <!-- Workbench Control Board -->
-        <div class="p-6 flex flex-col gap-6">
+        <div class="p-3.5 sm:p-6 flex flex-col gap-5 sm:gap-6">
           <!-- Level Selector & Keystone -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Level Slider -->
             <div class="flex flex-col gap-2">
               <div class="flex items-center justify-between">
                 <label
-                  class="text-base text-slate-400 uppercase tracking-widest font-mono font-bold"
+                  for="champion-level-slider"
+                  class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold"
                   >Champion Level</label
                 >
                 <span
@@ -113,13 +126,15 @@
                 </span>
               </div>
               <input
+                id="champion-level-slider"
+                name="champion-level"
                 type="range"
                 min="1"
                 :max="activeCustomizerSlot.role === 'Top' ? 20 : 18"
                 v-model.number="activeCustomizerSlot.level"
-                class="w-full h-1.5 bg-slate-950 rounded-lg appearance-none cursor-pointer accent-cyan-500 focus:outline-none"
+                class="w-full h-1.5 bg-slate-950 rounded-lg appearance-none cursor-pointer accent-cyan-500"
               />
-              <div class="relative w-full h-5 text-base text-slate-500 font-mono mt-1">
+              <div class="relative w-full h-5 text-base text-slate-400 font-mono mt-1">
                 <span
                   v-for="val in [1, 6, 11, 16, activeCustomizerSlot.role === 'Top' ? 20 : 18]"
                   :key="val"
@@ -142,39 +157,46 @@
 
             <!-- Rune Configuration Panel -->
             <div class="flex flex-col gap-2">
-              <label class="text-base text-slate-400 uppercase tracking-widest font-mono font-bold"
-                >Rune Page Setup</label
-              >
+              <h2 class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold">
+                Rune Page Setup
+              </h2>
               <div
-                @click="openRuneBuilder()"
-                class="flex flex-col gap-3 p-3.5 bg-slate-950 border border-slate-900 rounded-xl hover:border-slate-800 transition-all cursor-pointer select-none"
+                class="flex items-center justify-between gap-3 p-3.5 bg-slate-950 border border-slate-900 rounded-xl hover:border-slate-800 transition-all select-none"
               >
                 <!-- If not configured -->
-                <div v-if="!activeCustomizerSlot.primaryPath" class="flex items-center gap-3 py-1">
+                <button
+                  v-if="!activeCustomizerSlot.primaryPath"
+                  type="button"
+                  @click="openRuneBuilder()"
+                  class="flex items-center gap-3 py-1 grow text-left cursor-pointer"
+                >
                   <div
-                    class="h-9 w-9 rounded-full bg-slate-900 border border-dashed border-slate-800 flex items-center justify-center text-slate-500 text-lg shrink-0 font-bold"
+                    aria-hidden="true"
+                    class="h-9 w-9 rounded-full bg-slate-900 border border-dashed border-slate-700 flex items-center justify-center text-slate-300 text-lg shrink-0 font-bold"
                   >
                     +
                   </div>
                   <div class="grow">
-                    <span class="text-base font-semibold text-slate-450 block leading-tight"
+                    <span class="text-base font-semibold text-slate-200 block leading-tight"
                       >Configure Rune Page</span
                     >
-                    <span class="text-base text-slate-655 block mt-0.5"
+                    <span class="text-base text-slate-400 block mt-0.5"
                       >Select Primary and Secondary paths & runes</span
                     >
                   </div>
-                </div>
+                </button>
 
                 <!-- If configured -->
-                <div v-else class="flex items-center justify-between gap-4">
-                  <div
+                <template v-else>
+                  <button
+                    type="button"
+                    @click="openRuneBuilder()"
                     @mouseenter="
                       showRuneTooltip(activeCustomizerSlot.primaryKeystone, 'Primary Keystone')
                     "
                     @mouseleave="hideRuneTooltip"
                     @mousemove="onMouseMove"
-                    class="flex items-center gap-4 min-w-0 cursor-pointer group/keystone"
+                    class="flex items-center gap-4 min-w-0 grow text-left cursor-pointer group/keystone"
                   >
                     <!-- Primary Keystone Icon -->
                     <div
@@ -183,11 +205,17 @@
                       <img
                         v-if="activeCustomizerSlot.primaryKeystone"
                         :src="getRuneIconUrl(activeCustomizerSlot.primaryKeystone.icon)"
+                        alt=""
+                        width="32"
+                        height="32"
                         class="h-full w-full object-contain select-none pointer-events-none"
                       />
                       <img
                         v-else
                         :src="getRuneIconUrl(activeCustomizerSlot.primaryPath.icon)"
+                        alt=""
+                        width="32"
+                        height="32"
                         class="h-full w-full object-contain select-none pointer-events-none brightness-50"
                       />
                     </div>
@@ -195,20 +223,21 @@
                       <span class="text-base font-semibold text-white block truncate">
                         {{ activeCustomizerSlot.primaryKeystone?.name || 'Keystone Not Selected' }}
                       </span>
-                      <span class="text-base text-slate-500 block truncate leading-none mt-1">
+                      <span class="text-base text-slate-400 block truncate leading-none mt-1">
                         {{ activeCustomizerSlot.primaryPath.name }} +
                         {{ activeCustomizerSlot.secondaryPath?.name || '?' }}
                       </span>
                     </div>
-                  </div>
+                  </button>
 
                   <button
-                    @click.stop="removeRunePage()"
-                    class="text-base text-rose-500 hover:text-rose-400 px-2 py-1 font-mono font-semibold cursor-pointer"
+                    type="button"
+                    @click="removeRunePage()"
+                    class="text-base text-rose-400 hover:text-rose-300 px-2 py-1 font-mono font-semibold cursor-pointer shrink-0"
                   >
                     Reset
                   </button>
-                </div>
+                </template>
               </div>
 
               <!-- Stackable Runes Configuration Bar -->
@@ -220,9 +249,9 @@
                   <span
                     class="text-xs uppercase font-mono font-bold text-amber-400 tracking-wider flex items-center gap-1.5"
                   >
-                    <span>🔮</span> RUNE STACKS CONFIGURATION
+                    <span aria-hidden="true">🔮</span> RUNE STACKS CONFIGURATION
                   </span>
-                  <span class="text-xs text-slate-500 font-mono">
+                  <span class="text-xs text-slate-400 font-mono">
                     {{ equippedStackableRunes.length }} Active Stackable
                     {{ equippedStackableRunes.length === 1 ? 'Rune' : 'Runes' }}
                   </span>
@@ -238,6 +267,8 @@
                       <img
                         :src="`${base}${runeInfo.icon}`"
                         :alt="runeInfo.name"
+                        width="28"
+                        height="28"
                         class="w-7 h-7 rounded-full object-contain shrink-0 border border-amber-500/30 p-0.5 bg-slate-950"
                       />
                       <div class="flex flex-col min-w-0">
@@ -257,12 +288,15 @@
 
                     <div class="flex items-center gap-1 shrink-0">
                       <input
+                        :id="`rune-stack-${runeInfo.key}`"
+                        :name="`rune-stack-${runeInfo.key}`"
                         type="number"
+                        :aria-label="`${runeInfo.name} stacks`"
                         :min="runeInfo.min"
                         :max="runeInfo.max"
                         :value="getCurrentRuneStacks(runeInfo.key)"
                         @input="onRuneStackInput(runeInfo.key, $event)"
-                        class="w-14 h-7 text-center font-mono font-bold text-sm bg-slate-950 text-amber-300 border border-amber-500/40 rounded px-1 focus:outline-none focus:border-amber-400"
+                        class="w-14 h-7 text-center font-mono font-bold text-sm bg-slate-950 text-amber-300 border border-amber-500/40 rounded px-1 focus:border-amber-400"
                       />
                       <span v-if="runeInfo.unit" class="text-xs font-mono text-slate-400">{{
                         runeInfo.unit
@@ -276,52 +310,60 @@
 
           <!-- Items Workbench Grid -->
           <div class="flex flex-col gap-2">
-            <label class="text-base text-slate-400 uppercase tracking-widest font-mono font-bold"
-              >ITEM INVENTORY ({{ activeCustomizerSlot.items.length }} SLOTS)</label
-            >
+            <h2 class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold">
+              ITEM INVENTORY ({{ activeCustomizerSlot.items.length }} SLOTS)
+            </h2>
             <div
               :class="[
-                'grid gap-3',
-                activeCustomizerSlot.items.length === 7 ? 'grid-cols-7' : 'grid-cols-6',
+                'grid gap-2.5 sm:gap-3',
+                activeCustomizerSlot.items.length === 7
+                  ? 'grid-cols-3 sm:grid-cols-4 md:grid-cols-7'
+                  : 'grid-cols-3 sm:grid-cols-6',
               ]"
             >
               <div
                 v-for="(item, idx) in activeCustomizerSlot.items"
                 :key="idx"
-                @click="!item ? openItemPicker(idx) : null"
                 :class="[
                   'relative aspect-square rounded-xl bg-slate-950 flex flex-col items-center justify-center group overflow-hidden select-none border transition-all duration-200',
                   item
                     ? isMasterwork(idx)
                       ? 'border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.5)]'
                       : 'border-slate-900'
-                    : 'border-dashed border-slate-900 hover:border-cyan-500 cursor-pointer',
+                    : 'border-dashed border-slate-800 hover:border-cyan-500',
                 ]"
               >
                 <!-- If item slot is occupied -->
-                <div
-                  v-if="item"
-                  class="w-full h-full flex items-center justify-center relative cursor-pointer"
-                  @click="openItemPicker(idx)"
-                  @mouseenter="showItemTooltip(item)"
-                  @mouseleave="hideItemTooltip"
-                  @mousemove="onMouseMove"
-                >
-                  <img
-                    :src="getItemIconUrl(item)"
-                    :alt="item.name"
-                    class="w-full h-full object-cover shrink-0"
-                  />
+                <template v-if="item">
+                  <button
+                    type="button"
+                    :aria-label="`Change ${item.name} in Slot ${idx + 1}`"
+                    class="w-full h-full flex items-center justify-center relative cursor-pointer p-0"
+                    @click="openItemPicker(idx)"
+                    @mouseenter="showItemTooltip(item)"
+                    @mouseleave="hideItemTooltip"
+                    @mousemove="onMouseMove"
+                  >
+                    <img
+                      :src="getItemIconUrl(item)"
+                      :alt="item.name"
+                      width="64"
+                      height="64"
+                      class="w-full h-full object-cover shrink-0"
+                    />
+                  </button>
 
                   <!-- Stacks Input Badge on tile (Ornn style, top-left, editable number only, Arcane Purple theme) -->
                   <div
                     v-if="isStackableItem(item)"
                     class="absolute top-1 left-1 h-7 min-w-7 px-1 rounded-md font-bold font-mono text-base backdrop-blur-md transition-all z-10 flex items-center justify-center border bg-slate-950/90 text-purple-200 border-purple-400 shadow-[0_2px_8px_rgba(0,0,0,0.8),0_0_10px_rgba(168,85,247,0.4)]"
                     :title="`${getStackLabelForItem(item)}: ${getItemStacks(idx, item)} / ${getMaxStacksForItem(item)}${getStackEffectDescription(item, getItemStacks(idx, item)) ? ' (' + getStackEffectDescription(item, getItemStacks(idx, item)) + ')' : ''}`"
-                    @click.stop
                   >
                     <input
+                      :id="`item-stack-${idx}`"
+                      :name="`item-stack-${idx}`"
                       type="number"
+                      :aria-label="`${item.name} ${getStackLabelForItem(item)}`"
                       :min="0"
                       :max="getMaxStacksForItem(item)"
                       :value="getItemStacks(idx, item)"
@@ -329,38 +371,47 @@
                       @blur="handleItemStackBlur(idx, $event)"
                       @focus="($event.target as HTMLInputElement)?.select()"
                       @keydown.stop
-                      @click.stop
-                      class="min-w-[1.75rem] max-w-[3.25rem] px-0.5 bg-transparent text-center font-bold font-mono text-purple-200 focus:outline-none text-base p-0 cursor-text [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      class="min-w-[1.75rem] max-w-[3.25rem] px-0.5 bg-transparent text-center font-bold font-mono text-purple-200 text-sm sm:text-base p-0 cursor-text [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
 
                   <!-- Ornn Masterwork Badge & Toggle Button -->
                   <button
                     v-if="item.gold.total >= 2200 && !item.name.includes('Ornn')"
-                    @click.stop="toggleMasterwork(idx)"
+                    type="button"
+                    :aria-pressed="isMasterwork(idx)"
+                    @click="toggleMasterwork(idx)"
                     :title="
                       isMasterwork(idx)
                         ? 'Ornn Masterwork Upgrade Active (Click to remove)'
                         : 'Click to add Ornn Masterwork Upgrade'
                     "
                     :class="[
-                      'absolute bottom-1 left-1 h-7 px-2 rounded-md font-bold font-mono text-base backdrop-blur-md transition-all z-10 flex items-center gap-1.5 cursor-pointer border',
+                      'touch-visible absolute bottom-1 left-1 h-7 px-1.5 sm:px-2 rounded-md font-bold font-mono text-xs sm:text-sm backdrop-blur-md transition-all z-10 flex items-center gap-1 cursor-pointer border',
                       isMasterwork(idx)
                         ? 'bg-amber-500/20 text-amber-300 border-amber-400/80 shadow-[0_0_12px_rgba(251,191,36,0.4)] opacity-100 hover:bg-amber-500/30 hover:border-amber-300'
-                        : 'bg-slate-950/80 text-slate-400 border-slate-800 opacity-0 group-hover:opacity-100 hover:border-amber-400/60 hover:text-amber-300 hover:bg-slate-900/90',
+                        : 'bg-slate-950/80 text-slate-300 border-slate-800 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:border-amber-400/60 hover:text-amber-300 hover:bg-slate-900/90',
                     ]"
                   >
-                    <span>🔨</span>
+                    <span aria-hidden="true">🔨</span>
                     <span>Ornn</span>
                   </button>
 
                   <!-- Delete floating button -->
                   <button
-                    @click.stop="handleRemoveItem(idx)"
+                    type="button"
+                    :aria-label="`Remove ${item.name} from Slot ${idx + 1}`"
+                    @click="handleRemoveItem(idx)"
                     title="Remove item"
-                    class="absolute top-1 right-1 h-7 w-7 bg-slate-950/90 border border-rose-900/60 text-rose-400 hover:text-white hover:bg-rose-600 hover:border-rose-500 rounded-full flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 z-10 cursor-pointer shadow-md"
+                    class="touch-visible absolute top-1 right-1 h-7 w-7 bg-slate-950/90 border border-rose-900/60 text-rose-400 hover:text-white hover:bg-rose-600 hover:border-rose-500 rounded-full flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 focus-visible:opacity-100 z-10 cursor-pointer shadow-md"
                   >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg
+                      aria-hidden="true"
+                      class="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
                       <path
                         stroke-linecap="round"
                         stroke-linejoin="round"
@@ -369,16 +420,24 @@
                       />
                     </svg>
                   </button>
-                </div>
+                </template>
 
                 <!-- If slot is empty -->
-                <template v-else>
-                  <span class="text-lg font-bold text-white pointer-events-none">+</span>
+                <button
+                  v-else
+                  type="button"
+                  :aria-label="`Select item for Slot ${idx + 1}`"
+                  @click="openItemPicker(idx)"
+                  class="w-full h-full flex flex-col items-center justify-center cursor-pointer"
+                >
+                  <span aria-hidden="true" class="text-lg font-bold text-white pointer-events-none"
+                    >+</span
+                  >
                   <span
-                    class="text-base font-mono tracking-wider text-slate-400 mt-1 pointer-events-none"
+                    class="text-base font-mono tracking-wider text-slate-300 mt-1 pointer-events-none"
                     >Slot {{ idx + 1 }}</span
                   >
-                </template>
+                </button>
               </div>
             </div>
           </div>
@@ -388,21 +447,23 @@
             v-if="activeChampion"
             class="flex flex-col gap-3 mt-6 border-t border-slate-800/80 pt-6"
           >
-            <label class="text-base text-slate-400 uppercase tracking-widest font-mono font-bold"
-              >Champion Ability Kit</label
-            >
+            <h2 class="text-base text-slate-300 uppercase tracking-widest font-mono font-bold">
+              Champion Ability Kit
+            </h2>
             <div
-              class="bg-slate-950/60 border border-slate-900 rounded-xl p-4 grid grid-cols-1 lg:grid-cols-12 gap-5"
+              class="bg-slate-950/60 border border-slate-900 rounded-xl p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5"
             >
               <!-- LEFT COLUMN: Vertical Spells & Passive List (5 cols) -->
               <div
                 class="lg:col-span-5 flex flex-col gap-3 border-b lg:border-b-0 lg:border-r border-slate-900/80 pb-4 lg:pb-0 lg:pr-5"
               >
                 <!-- Passive Button/Row -->
-                <div
+                <button
+                  type="button"
+                  :aria-pressed="selectedSpellIndex === 'passive'"
                   @click="selectedSpellIndex = 'passive'"
                   :class="[
-                    'group relative p-3 rounded-xl border cursor-pointer transition-all flex items-center gap-3',
+                    'group relative p-3 rounded-xl border cursor-pointer transition-all flex items-center gap-3 text-left w-full',
                     selectedSpellIndex === 'passive'
                       ? 'bg-slate-900/90 border-cyan-500 shadow-md shadow-cyan-500/10'
                       : 'bg-slate-950/40 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/50',
@@ -413,9 +474,13 @@
                   >
                     <img
                       :src="getChampionPassiveUrl(activeCustomizerSlot?.champion)"
+                      alt=""
+                      width="48"
+                      height="48"
                       class="h-full w-full object-cover select-none pointer-events-none"
                     />
                     <span
+                      aria-hidden="true"
                       class="absolute bottom-0 right-0 bg-slate-950/90 text-base text-amber-400 font-bold px-1.5 font-mono rounded-tl border-t border-l border-slate-800 leading-none py-0.5"
                       >P</span
                     >
@@ -423,37 +488,45 @@
 
                   <div class="flex flex-col min-w-0 grow">
                     <div class="flex items-center justify-between gap-1">
-                      <h4 class="text-base font-bold text-white truncate leading-snug">
+                      <h3 class="text-base font-bold text-white truncate leading-snug">
                         {{ activeChampion!.passive.name }}
-                      </h4>
+                      </h3>
                       <span class="text-base font-mono font-bold text-amber-400">P</span>
                     </div>
-                    <span class="text-base text-slate-500 font-mono mt-0.5">Innate Passive</span>
+                    <span class="text-base text-slate-400 font-mono mt-0.5">Innate Passive</span>
                   </div>
-                </div>
+                </button>
 
                 <!-- Spells Buttons/Rows (Q, W, E, R) -->
                 <div
                   v-for="(spell, idx) in activeChampion!.spells"
                   :key="spell.id"
-                  @click="selectedSpellIndex = idx"
                   :class="[
-                    'group relative p-3 rounded-xl border cursor-pointer transition-all flex flex-col gap-2.5',
+                    'group relative p-3 rounded-xl border transition-all flex flex-col gap-2.5',
                     selectedSpellIndex === idx
                       ? 'bg-slate-900/90 border-cyan-500 shadow-md shadow-cyan-500/10'
                       : 'bg-slate-950/40 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/50',
                   ]"
                 >
-                  <div class="flex items-center gap-3">
+                  <button
+                    type="button"
+                    :aria-pressed="selectedSpellIndex === idx"
+                    @click="selectedSpellIndex = idx"
+                    class="flex items-center gap-3 text-left w-full cursor-pointer"
+                  >
                     <!-- Icon + Key Badge -->
                     <div
                       class="relative h-12 w-12 rounded-lg overflow-hidden border border-slate-800 shrink-0"
                     >
                       <img
                         :src="getChampionSpellUrl(activeCustomizerSlot?.champion, idx)"
+                        alt=""
+                        width="48"
+                        height="48"
                         class="h-full w-full object-cover select-none pointer-events-none"
                       />
                       <span
+                        aria-hidden="true"
                         class="absolute bottom-0 right-0 bg-slate-950/90 text-base text-cyan-400 font-bold px-1.5 font-mono rounded-tl border-t border-l border-slate-800 leading-none py-0.5"
                       >
                         {{ ['Q', 'W', 'E', 'R'][idx] }}
@@ -463,9 +536,9 @@
                     <!-- Spell Name, CD & Cost -->
                     <div class="flex flex-col min-w-0 grow">
                       <div class="flex items-center justify-between gap-1">
-                        <h4 class="text-base font-bold text-white truncate leading-snug">
+                        <h3 class="text-base font-bold text-white truncate leading-snug">
                           {{ spell.name }}
-                        </h4>
+                        </h3>
                         <span class="text-base font-mono font-bold text-cyan-400">
                           {{ ['Q', 'W', 'E', 'R'][idx] }}
                         </span>
@@ -473,16 +546,16 @@
 
                       <!-- Cooldown & Cost -->
                       <div
-                        class="flex items-center gap-2 text-base font-mono text-slate-400 mt-0.5"
+                        class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm sm:text-base font-mono text-slate-400 mt-0.5"
                       >
-                        <span
+                        <span class="whitespace-nowrap"
                           >CD:
                           <strong class="text-rose-400 font-semibold"
                             >{{ spell.cooldown?.[getSpellRank(idx) - 1] ?? '?' }}s</strong
                           ></span
                         >
-                        <span class="text-slate-700">•</span>
-                        <span
+                        <span aria-hidden="true" class="text-slate-600">•</span>
+                        <span class="whitespace-nowrap"
                           >Cost:
                           <strong class="text-sky-300 font-semibold">{{
                             spell.cost?.[getSpellRank(idx) - 1] ?? 0
@@ -490,29 +563,35 @@
                         >
                       </div>
                     </div>
-                  </div>
+                  </button>
 
                   <!-- Rank Control Buttons (1-5 for Q/W/E, 1-3 for R) -->
                   <div
-                    class="flex items-center justify-between border-t border-slate-900/80 pt-2 mt-0.5"
-                    @click.stop
+                    class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-900/80 pt-2 mt-0.5"
                   >
                     <span
-                      class="text-base uppercase tracking-wider text-slate-400 font-mono font-bold"
+                      class="text-sm sm:text-base uppercase tracking-wider text-slate-400 font-mono font-bold"
                       >Rank</span
                     >
-                    <div class="flex items-center gap-1.5">
+                    <div
+                      role="group"
+                      :aria-label="`${['Q', 'W', 'E', 'R'][idx]} rank`"
+                      class="flex items-center gap-1.5"
+                    >
                       <button
                         v-for="r in idx === 3 ? 3 : 5"
                         :key="r"
-                        @click.stop="setSpellRank(idx, r)"
+                        type="button"
+                        :aria-label="`Set ${['Q', 'W', 'E', 'R'][idx]} rank to ${r}`"
+                        :aria-pressed="getSpellRank(idx) === r"
+                        @click="setSpellRank(idx, r)"
                         :class="[
-                          'h-6 w-7 rounded text-base font-bold font-mono transition-all flex items-center justify-center cursor-pointer',
+                          'h-8 w-8 rounded text-base font-bold font-mono transition-all flex items-center justify-center cursor-pointer',
                           getSpellRank(idx) === r
                             ? 'bg-cyan-500 text-slate-950 font-black shadow-sm scale-105'
                             : r <= getSpellRank(idx)
                               ? 'bg-slate-800 text-cyan-300 hover:bg-slate-700'
-                              : 'bg-slate-900/80 text-slate-600 hover:bg-slate-800',
+                              : 'bg-slate-900/80 text-slate-400 hover:bg-slate-800',
                         ]"
                       >
                         {{ r }}
@@ -532,12 +611,12 @@
                         class="text-base text-amber-500 font-mono font-bold uppercase tracking-wider"
                         >Passive</span
                       >
-                      <h4 class="text-lg font-bold text-white leading-tight">
+                      <h3 class="text-lg font-bold text-white leading-tight">
                         {{ activeChampion!.passive.name }}
-                      </h4>
+                      </h3>
                     </div>
                     <p
-                      class="text-base text-slate-350 leading-relaxed max-w-2xl font-mono text-justify"
+                      class="text-base text-slate-300 leading-relaxed max-w-2xl font-mono text-justify"
                       v-html="
                         interpolatePassiveDescription(
                           activeChampion!.passive,
@@ -568,14 +647,14 @@
                         >
                           {{ ['Q', 'W', 'E', 'R'][selectedSpellIndex] }}
                         </span>
-                        <h4 class="text-lg font-bold text-white leading-tight">
+                        <h3 class="text-lg font-bold text-white leading-tight">
                           {{ activeChampion!.spells[selectedSpellIndex]?.name }}
-                        </h4>
+                        </h3>
                       </div>
 
                       <!-- Cooldown & Cost Details -->
                       <div
-                        class="flex flex-wrap items-center gap-3 text-base text-slate-450 font-mono"
+                        class="flex flex-wrap items-center gap-3 text-sm sm:text-base text-slate-400 font-mono"
                       >
                         <span v-if="activeChampion!.spells[selectedSpellIndex]?.cooldown">
                           CD:
@@ -628,7 +707,7 @@
                     </div>
 
                     <p
-                      class="text-base text-slate-350 leading-relaxed max-w-2xl font-mono text-justify"
+                      class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl font-mono"
                       v-html="
                         interpolateSpellTooltip(
                           activeChampion!.spells[selectedSpellIndex],
@@ -661,32 +740,37 @@
                 class="w-3 h-3 rounded-full"
                 :class="selectedSlot?.side === 'blue' ? 'bg-sky-400' : 'bg-rose-400'"
               ></span>
-              <h2 class="text-base font-extrabold text-white uppercase tracking-wide">
+              <h1 class="text-base font-extrabold text-white uppercase tracking-wide">
                 Select Champion for
                 {{ selectedSlot?.side === 'blue' ? 'Blue Team' : 'Red Team' }} ({{
                   selectedSlot?.role || 'Slot'
                 }})
-              </h2>
+              </h1>
             </div>
             <p class="text-base text-slate-400">
               Click a portrait to draft. Already picked champions are hidden.
             </p>
           </div>
-          <div class="relative w-full md:w-80">
+          <div class="relative w-full md:w-72 lg:w-80 shrink-0">
             <input
+              id="champion-search-input"
+              name="champion-search"
               v-model="searchQuery"
-              type="text"
+              type="search"
+              aria-label="Search champion"
               placeholder="Search champion..."
-              class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-base text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
+              class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-base text-slate-200 placeholder-slate-400 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
             />
             <button
               v-if="searchQuery"
               @click="searchQuery = ''"
               type="button"
+              aria-label="Clear search"
               class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
               title="Clear search"
             >
               <svg
+                aria-hidden="true"
                 class="w-4 h-4"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -716,10 +800,10 @@
         <!-- Champion Grid -->
         <div
           v-else
-          class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 xl:grid-cols-8 gap-2 auto-rows-max max-h-184 overflow-y-auto p-3 custom-scrollbar rounded-xl bg-slate-950/20"
+          class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 auto-rows-max max-h-184 overflow-y-auto p-2.5 sm:p-3 custom-scrollbar rounded-xl bg-slate-950/20"
         >
           <button
-            v-for="champ in filteredChampions"
+            v-for="(champ, idx) in filteredChampions"
             :key="champ.id"
             type="button"
             :aria-label="champ.name"
@@ -740,11 +824,14 @@
             <img
               :src="getChampionIconUrl(champ)"
               alt=""
+              width="64"
+              height="64"
+              :fetchpriority="idx === 0 ? 'high' : undefined"
+              :loading="idx < 24 ? undefined : 'lazy'"
               :class="[
                 'w-full h-full object-cover select-none transition-all duration-500 group-hover:scale-110',
                 isChampionImplemented(champ.id) ? '' : 'grayscale contrast-125 brightness-90',
               ]"
-              loading="lazy"
             />
             <!-- Name overlay on hover with marquee animation for long names -->
             <div

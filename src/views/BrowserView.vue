@@ -14,7 +14,7 @@
         class="bg-[#131926] border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4"
       >
         <div>
-          <h2 class="text-base font-semibold text-white">Champion Selection</h2>
+          <h1 class="text-base font-semibold text-white">Champion Selection</h1>
           <p class="text-base text-slate-400">
             Click a portrait to draft. Already picked champions are hidden.
           </p>
@@ -22,18 +22,21 @@
         <div class="relative w-full md:w-80">
           <input
             v-model="searchQuery"
-            type="text"
+            type="search"
+            aria-label="Search champion"
             placeholder="Search champion..."
-            class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-base text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
+            class="w-full bg-slate-950 border border-slate-800 rounded-lg pl-4 pr-10 py-2 text-base text-slate-200 placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-all font-mono"
           />
           <button
             v-if="searchQuery"
             @click="searchQuery = ''"
             type="button"
+            aria-label="Clear search"
             class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
             title="Clear search"
           >
             <svg
+              aria-hidden="true"
               class="w-4 h-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -62,12 +65,14 @@
         v-else
         class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 xl:grid-cols-8 gap-2 auto-rows-max max-h-184 overflow-y-auto p-3 custom-scrollbar rounded-xl bg-slate-950/20"
       >
-        <div
-          v-for="champ in filteredChampions"
+        <button
+          v-for="(champ, idx) in filteredChampions"
           :key="champ.id"
+          type="button"
+          :aria-label="champ.name"
           @click="assignChampion(champ)"
           :class="[
-            'group relative z-0 hover:z-10 w-full aspect-square bg-slate-900 border-2 rounded-xl overflow-hidden transition-all duration-200 cursor-pointer',
+            'group relative z-0 hover:z-10 w-full aspect-square p-0 text-left bg-slate-900 border-2 rounded-xl overflow-hidden transition-all duration-200 cursor-pointer',
             isChampionImplemented(champ.id)
               ? 'border-slate-800 hover:scale-105 hover:border-cyan-400 hover:ring-2 hover:ring-cyan-400/40 hover:shadow-xl hover:shadow-cyan-500/25'
               : 'border-slate-800/50 opacity-60 hover:opacity-100 hover:scale-105 hover:border-slate-600 hover:shadow-lg',
@@ -81,15 +86,19 @@
           <!-- Image -->
           <img
             :src="getChampionIconUrl(champ)"
-            :alt="champ.name"
+            alt=""
+            width="64"
+            height="64"
+            :fetchpriority="idx === 0 ? 'high' : undefined"
+            :loading="idx < 24 ? undefined : 'lazy'"
             :class="[
               'w-full h-full object-cover select-none transition-all duration-500 group-hover:scale-110',
               isChampionImplemented(champ.id) ? '' : 'grayscale contrast-125 brightness-90',
             ]"
-            loading="lazy"
           />
           <!-- Name overlay on hover with marquee animation for long names -->
           <div
+            aria-hidden="true"
             class="absolute inset-0 bg-linear-to-t from-black/95 via-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end p-1.5 overflow-hidden pointer-events-none"
           >
             <!-- Short names: centered -->
@@ -112,7 +121,7 @@
               </div>
             </div>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- Empty state -->
