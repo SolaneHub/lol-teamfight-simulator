@@ -91,16 +91,11 @@
       </div>
 
       <!-- Items Lists Grouped by Tier -->
-      <div class="grow overflow-y-auto p-3 sm:p-4 flex flex-col gap-5 sm:gap-6 min-h-0 custom-scrollbar">
+      <div
+        class="grow overflow-y-auto p-3 sm:p-4 flex flex-col gap-5 sm:gap-6 min-h-0 custom-scrollbar"
+      >
         <div
-          v-for="tierName in [
-            'unique',
-            'starter',
-            'boots',
-            'basic',
-            'epic',
-            'legendary',
-          ] as const"
+          v-for="tierName in ['unique', 'starter', 'boots', 'basic', 'epic', 'legendary'] as const"
           :key="tierName"
           v-show="filteredPickerItemsGrouped[tierName].length > 0"
           class="flex flex-col gap-3"

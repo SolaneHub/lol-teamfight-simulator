@@ -10,7 +10,9 @@
       @click="selectPatch(true)"
       :disabled="isPatchLoading || isLoading"
       :class="
-        isLive ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm' : 'text-slate-300 hover:text-white'
+        isLive
+          ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
+          : 'text-slate-300 hover:text-white'
       "
       class="px-2.5 sm:px-4 py-1.5 rounded-md text-sm sm:text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
     >
@@ -22,7 +24,9 @@
       @click="selectPatch(false)"
       :disabled="isPatchLoading || isLoading || !precedingPatch"
       :class="
-        !isLive ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm' : 'text-slate-300 hover:text-white'
+        !isLive
+          ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
+          : 'text-slate-300 hover:text-white'
       "
       class="px-2.5 sm:px-4 py-1.5 rounded-md text-sm sm:text-base font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
     >

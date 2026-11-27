@@ -74,7 +74,9 @@
           </h2>
 
           <!-- Path Selectors as Semantic Buttons -->
-          <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-2.5 justify-center w-full mx-auto">
+          <div
+            class="flex flex-row flex-wrap items-center gap-2 sm:gap-2.5 justify-center w-full mx-auto"
+          >
             <button
               v-for="tree in orderedRunes"
               :key="tree.id"
@@ -163,7 +165,9 @@
           </h2>
 
           <!-- Path Selectors (excludes selected primary path) -->
-          <div class="flex flex-row flex-wrap items-center gap-2 sm:gap-2.5 justify-center w-full mx-auto">
+          <div
+            class="flex flex-row flex-wrap items-center gap-2 sm:gap-2.5 justify-center w-full mx-auto"
+          >
             <template v-for="tree in orderedRunes" :key="tree.id">
               <button
                 v-if="activeCustomizerSlot?.primaryPath?.id !== tree.id"

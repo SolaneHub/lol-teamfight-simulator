@@ -54,7 +54,10 @@
         >
           <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <div class="flex items-center gap-2.5">
-              <span aria-hidden="true" class="h-4 w-4 rounded-full bg-cyan-400 animate-pulse"></span>
+              <span
+                aria-hidden="true"
+                class="h-4 w-4 rounded-full bg-cyan-400 animate-pulse"
+              ></span>
               <h2 class="text-lg font-mono font-bold uppercase tracking-wider text-cyan-400">
                 Blue Squad
               </h2>
@@ -125,7 +128,9 @@
                 <h3 class="text-lg font-bold text-white leading-tight truncate">
                   {{ slot.champion?.name || 'Unassigned' }}
                 </h3>
-                <span class="text-sm sm:text-base font-mono text-cyan-400 font-semibold whitespace-nowrap">
+                <span
+                  class="text-sm sm:text-base font-mono text-cyan-400 font-semibold whitespace-nowrap"
+                >
                   BLUE {{ slot.role }} • Lvl {{ slot.level }}
                 </span>
               </div>
@@ -378,10 +383,15 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-4">
             <!-- Blue Summary -->
             <div class="flex items-center gap-3 min-w-0">
-              <div aria-hidden="true" class="h-4 w-4 rounded-full bg-cyan-400 animate-pulse shrink-0"></div>
+              <div
+                aria-hidden="true"
+                class="h-4 w-4 rounded-full bg-cyan-400 animate-pulse shrink-0"
+              ></div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-cyan-400 font-bold text-base sm:text-lg uppercase">Blue Squad</span>
+                  <span class="text-cyan-400 font-bold text-base sm:text-lg uppercase"
+                    >Blue Squad</span
+                  >
                   <span
                     class="text-xs sm:text-sm bg-cyan-950 text-cyan-300 px-2 py-0.5 rounded-md border border-cyan-800/60 font-bold whitespace-nowrap"
                   >
@@ -446,7 +456,10 @@
 
             <!-- Red Summary -->
             <div class="flex items-center justify-start sm:justify-end gap-3 sm:text-right min-w-0">
-              <div aria-hidden="true" class="h-4 w-4 rounded-full bg-rose-400 animate-pulse shrink-0 sm:order-2"></div>
+              <div
+                aria-hidden="true"
+                class="h-4 w-4 rounded-full bg-rose-400 animate-pulse shrink-0 sm:order-2"
+              ></div>
               <div class="min-w-0 sm:order-1">
                 <div class="flex items-center sm:justify-end gap-2 flex-wrap">
                   <span
@@ -454,9 +467,14 @@
                   >
                     {{ selectedDefenderSlots.length }} Champs
                   </span>
-                  <span class="text-rose-400 font-bold text-base sm:text-lg uppercase sm:order-2 order-1">Red Squad</span>
+                  <span
+                    class="text-rose-400 font-bold text-base sm:text-lg uppercase sm:order-2 order-1"
+                    >Red Squad</span
+                  >
                 </div>
-                <div class="text-sm sm:text-base mt-1 flex flex-wrap sm:justify-end items-center gap-x-2">
+                <div
+                  class="text-sm sm:text-base mt-1 flex flex-wrap sm:justify-end items-center gap-x-2"
+                >
                   <span class="text-slate-300 font-bold whitespace-nowrap"
                     >DPS:
                     <strong class="text-amber-400"
@@ -782,9 +800,7 @@
             class="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/80 flex-wrap text-base"
           >
             <div class="flex items-center gap-2.5 flex-wrap">
-              <label
-                for="calc-timestamp-input"
-                class="text-base font-bold text-slate-300 uppercase"
+              <label for="calc-timestamp-input" class="text-base font-bold text-slate-300 uppercase"
                 >Timestamp:</label
               >
               <input
@@ -876,7 +892,9 @@
           v-if="centerViewTab === 'all' || centerViewTab === 'actions'"
           class="bg-[#131926] border border-slate-800 rounded-2xl p-6 shadow-2xl flex flex-col gap-4 font-mono text-base"
         >
-          <div class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2">
+          <div
+            class="flex items-center justify-between border-b border-slate-800 pb-3 flex-wrap gap-2"
+          >
             <div class="flex items-center gap-2.5 flex-wrap">
               <h2 class="text-base font-bold text-amber-400 uppercase tracking-wider">
                 ⚡ Champion Action Sequence
@@ -1271,7 +1289,10 @@
         >
           <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <div class="flex items-center gap-2.5">
-              <span aria-hidden="true" class="h-4 w-4 rounded-full bg-rose-400 animate-pulse"></span>
+              <span
+                aria-hidden="true"
+                class="h-4 w-4 rounded-full bg-rose-400 animate-pulse"
+              ></span>
               <h2 class="text-lg font-mono font-bold uppercase tracking-wider text-rose-400">
                 Red Squad
               </h2>
@@ -1342,7 +1363,9 @@
                 <h3 class="text-lg font-bold text-white leading-tight truncate">
                   {{ slot.champion?.name || 'Unassigned' }}
                 </h3>
-                <span class="text-sm sm:text-base font-mono text-rose-400 font-semibold whitespace-nowrap">
+                <span
+                  class="text-sm sm:text-base font-mono text-rose-400 font-semibold whitespace-nowrap"
+                >
                   RED {{ slot.role }} • Lvl {{ slot.level }}
                 </span>
               </div>

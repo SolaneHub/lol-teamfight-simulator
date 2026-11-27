@@ -1,5 +1,7 @@
 <template>
-  <div class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 py-4 sm:py-6 px-2.5 sm:px-4 xl:px-3 w-full max-w-none">
+  <div
+    class="flex-1 grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 py-4 sm:py-6 px-2.5 sm:px-4 xl:px-3 w-full max-w-none"
+  >
     <!-- LEFT COLUMN: Blue Team (5 slots) -->
     <div class="xl:col-span-3">
       <TeamDraftPanel side="blue" mode="customizer" />
@@ -33,7 +35,9 @@
             class="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/40 to-transparent"
           ></div>
 
-          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 w-full">
+          <div
+            class="relative z-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 w-full"
+          >
             <!-- Square Portrait -->
             <img
               :src="getChampionIconUrl(activeCustomizerSlot.champion)"
@@ -43,7 +47,9 @@
               class="h-14 w-14 sm:h-16 sm:w-16 rounded-lg border border-slate-700 shadow-md object-cover select-none shrink-0"
             />
             <div class="min-w-0">
-              <h1 class="text-xl sm:text-2xl font-bold text-white tracking-wide leading-none mb-1.5">
+              <h1
+                class="text-xl sm:text-2xl font-bold text-white tracking-wide leading-none mb-1.5"
+              >
                 {{ activeCustomizerSlot.champion?.name }}
               </h1>
               <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
