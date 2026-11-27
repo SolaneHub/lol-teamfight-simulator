@@ -39,8 +39,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
+import { computed } from 'vue'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragonStore = useDDragonStore()

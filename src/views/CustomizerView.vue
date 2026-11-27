@@ -902,30 +902,30 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDraftStore } from '@/stores/draft'
-import { useDDragonStore } from '@/stores/ddragon'
+import { computed, onMounted, ref, watch } from 'vue'
+import ItemSelectorModal from '@/components/customizer/ItemSelectorModal.vue'
+import ItemTooltip from '@/components/customizer/ItemTooltip.vue'
+import RuneBuilderModal from '@/components/customizer/RuneBuilderModal.vue'
+import RuneTooltip from '@/components/customizer/RuneTooltip.vue'
+import StatsTable from '@/components/customizer/StatsTable.vue'
+import TeamDraftPanel from '@/components/draft/TeamDraftPanel.vue'
 import {
-  getChampionPosition,
   calculateStats,
-  getRuneIconUrl,
-  getItemIconUrl,
-  getChampionSplashUrl,
+  formatTooltipTags,
   getChampionIconUrl,
   getChampionPassiveUrl,
+  getChampionPosition,
   getChampionSpellUrl,
-  formatTooltipTags,
+  getChampionSplashUrl,
+  getItemIconUrl,
+  getRuneIconUrl,
   isChampionImplemented,
 } from '@/services'
 import { getEquippedStackableRunes, getRuneStackValue } from '@/services/runes/runeStackService'
+import { useDDragonStore } from '@/stores/ddragon'
+import { useDraftStore } from '@/stores/draft'
 import type { Champion, ChampionPassive, ChampionSpells, Item, Rune, RuneKeystone } from '@/types'
-import TeamDraftPanel from '@/components/draft/TeamDraftPanel.vue'
-import StatsTable from '@/components/customizer/StatsTable.vue'
-import ItemSelectorModal from '@/components/customizer/ItemSelectorModal.vue'
-import RuneBuilderModal from '@/components/customizer/RuneBuilderModal.vue'
-import RuneTooltip from '@/components/customizer/RuneTooltip.vue'
-import ItemTooltip from '@/components/customizer/ItemTooltip.vue'
 
 const draftStore = useDraftStore()
 

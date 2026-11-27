@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { Champion, Item, RuneKeystone, Rune, DraftSlot } from '@/types'
+import type { Champion, DraftSlot, Item, Rune, RuneKeystone } from '@/types'
 
 export const useDraftStore = defineStore('draft', () => {
   const blueDraft = ref<DraftSlot[]>([

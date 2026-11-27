@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
-import { parseStatsFromDescription, parseItemStatsFromDescription } from '../services'
+import { describe, expect, it } from 'vitest'
+import { parseItemStatsFromDescription, parseStatsFromDescription } from '../services'
 
 describe('Item Stat Extraction', () => {
   it('should parse stats correctly and detect any unparsed lines inside <stats> tags', () => {

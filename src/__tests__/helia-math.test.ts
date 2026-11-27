@@ -1,17 +1,24 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { Champion } from '@/types'
 import {
   applyHeliaSynergies,
+  computeChampionPassivePreMitContribution,
+  computeDiademConsonanceHps,
   computeHeliaAnalysis,
+  computeHeliaBuildStats,
   computeHeliaMaxCharges,
   computeHeliaTierList,
+  computeSolsticeSleighHps,
+  computeSonaAccelerandoAh,
   evaluateHeliaChampionFit,
   extractHeliaChampionProfile,
+  getSpellCastTimeSec,
   HELIA_CONVERSION_RATE,
   HELIA_TIERS,
+  resolvePositioningUptimeMult,
 } from '@/engine/heliaMath'
+import type { Champion } from '@/types'
 
 const latestPatch = (
   JSON.parse(fs.readFileSync(path.resolve('public/ddragon/latest.json'), 'utf8')) as {
@@ -207,7 +214,7 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
 
     expect(groups.map((g) => g.tier)).toEqual([...HELIA_TIERS])
     const totalClassified = groups.reduce((acc, g) => acc + g.entries.length, 0)
-    expect(totalClassified).toBe(20) // Strictly the 20 Enchanters & Supports
+    expect(totalClassified).toBe(24) // Strictly the 24 curated Enchanters & Supports
   })
 
   it('uses real level-scaled spell ranks and calculateSpellDamage for Pre-Mit DPS', () => {
@@ -356,5 +363,278 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     const zCountFullBuild = tierFullBuild.find((g) => g.tier === 'Z')?.entries.length ?? 0
     expect(zCountFullBuild).toBeGreaterThan(0)
     expect(zCountFullBuild).toBeLessThan(12)
+  })
+
+  it('applies spellHitRatePct and positioning BEFORE the Soul Charges cap (absorbing overcap waste first)', () => {
+    // Lv 11 => maxSoulCharges = 180 => damageCapThreshold = 600 pre-mitigation damage
+    // With 1000 raw pre-mit damage:
+    // - At 100% hit rate / free_poke: 1000 eff dmg -> 300 raw charges -> capped at 180 (120 wasted)
+    // - At 60% hit rate / free_poke: 600 eff dmg -> 180 raw charges -> STILL 180 stored, 0 wasted!
+    const fullHit = computeHeliaAnalysis({
+      level: 11,
+      preMitigationDamage: 1000,
+      targetResistance: 100,
+      healShieldPowerPct: 0,
+      grievousWoundsPct: 0,
+      preMitigationDps: 200,
+      baseProcCooldownSec: 6,
+      abilityHaste: 0,
+      spellHitRatePct: 100,
+      positioning: 'free_poke',
+    })
+    const sixtyPctHit = computeHeliaAnalysis({
+      level: 11,
+      preMitigationDamage: 1000,
+      targetResistance: 100,
+      healShieldPowerPct: 0,
+      grievousWoundsPct: 0,
+      preMitigationDps: 200,
+      baseProcCooldownSec: 6,
+      abilityHaste: 0,
+      spellHitRatePct: 60,
+      positioning: 'free_poke',
+    })
+
+    expect(fullHit.storedSoulCharges).toBe(180)
+    expect(fullHit.overcapWasteCharges).toBe(120)
+    expect(sixtyPctHit.effectivePreMitigationDamage).toBe(600)
+    expect(sixtyPctHit.storedSoulCharges).toBe(180)
+    expect(sixtyPctHit.overcapWasteCharges).toBe(0)
+    expect(sixtyPctHit.effectiveHeal).toBe(fullHit.effectiveHeal)
+    expect(sixtyPctHit.logEfficiencyPct).toBe(100)
+
+    // Below cap, lowering hit rate or switching to heavy_dive reduces stored charges and slows proc cadence
+    const diveRanged = computeHeliaAnalysis({
+      level: 11,
+      preMitigationDamage: 500,
+      targetResistance: 100,
+      healShieldPowerPct: 0,
+      grievousWoundsPct: 0,
+      preMitigationDps: 150,
+      baseProcCooldownSec: 6,
+      abilityHaste: 0,
+      spellHitRatePct: 80,
+      positioning: 'heavy_dive',
+      attackRange: 550,
+    })
+    const diveMelee = computeHeliaAnalysis({
+      level: 11,
+      preMitigationDamage: 500,
+      targetResistance: 100,
+      healShieldPowerPct: 0,
+      grievousWoundsPct: 0,
+      preMitigationDps: 150,
+      baseProcCooldownSec: 6,
+      abilityHaste: 0,
+      spellHitRatePct: 80,
+      positioning: 'heavy_dive',
+      attackRange: 150,
+    })
+
+    expect(resolvePositioningUptimeMult('heavy_dive', 550)).toBe(0.6)
+    expect(resolvePositioningUptimeMult('heavy_dive', 150)).toBe(0.48)
+    expect(diveRanged.combatReliabilityPct).toBeCloseTo(48, 1) // 0.8 * 0.6 = 48%
+    expect(diveMelee.combatReliabilityPct).toBeCloseTo(38.4, 1) // 0.8 * 0.48 = 38.4%
+    expect(diveRanged.effectiveProcCooldownSec).toBeCloseTo(7.2, 2) // 6s * 1.2
+    expect(diveMelee.effectiveHeal).toBeLessThan(diveRanged.effectiveHeal)
+  })
+
+  it('includes offensive support passives (Milio, Lulu, Sona, Lux, Renata, Orianna, Kayle Lv 11+)', () => {
+    const ranks = { q: 5, w: 3, e: 1, r: 2 }
+
+    const milio = computeChampionPassivePreMitContribution('Milio', 11, 35, 1.2, ranks, 0.55)
+    expect(milio.passiveDps).toBeGreaterThan(20)
+    expect(milio.passiveOnHitMagicDmg).toBe(0)
+
+    const lulu = computeChampionPassivePreMitContribution('Lulu', 11, 35, 1.2, ranks, 0.55)
+    expect(lulu.passiveOnHitMagicDmg).toBeGreaterThan(40)
+
+    const sona = computeChampionPassivePreMitContribution('Sona', 11, 35, 1.2, ranks, 0.55)
+    expect(sona.passiveDps).toBeGreaterThan(20)
+
+    const lux = computeChampionPassivePreMitContribution('Lux', 11, 35, 1.2, ranks, 0.55)
+    expect(lux.passiveDps).toBeGreaterThan(15)
+
+    const renata = computeChampionPassivePreMitContribution('Renata', 11, 35, 1.2, ranks, 0.55)
+    expect(renata.passiveDps).toBeGreaterThan(10)
+
+    const orianna = computeChampionPassivePreMitContribution('Orianna', 11, 35, 1.2, ranks, 0.55)
+    expect(orianna.passiveOnHitMagicDmg).toBeGreaterThan(30)
+
+    const kayleLv6 = computeChampionPassivePreMitContribution('Kayle', 6, 35, 1.2, ranks, 0.7)
+    const kayleLv11 = computeChampionPassivePreMitContribution('Kayle', 11, 35, 1.2, ranks, 0.7)
+    expect(kayleLv6.passiveOnHitMagicDmg).toBe(0)
+    expect(kayleLv11.passiveOnHitMagicDmg).toBeGreaterThan(15)
+
+    // Utility-only passives contribute 0 offensive passive DPS
+    const soraka = computeChampionPassivePreMitContribution('Soraka', 11, 35, 1.2, ranks, 0.55)
+    expect(soraka.passiveDps).toBe(0)
+    expect(soraka.passiveOnHitMagicDmg).toBe(0)
+  })
+
+  it('models AoE multi-target scaling, Sona Accelerando AH, and Senna Q AA cooldown refund', () => {
+    const champs = JSON.parse(fs.readFileSync(champsJsonPath, 'utf8')).data as Record<
+      string,
+      Champion
+    >
+
+    // Sona Accelerando scales Basic AH from 0 (Lv 1) up to +60 (Lv 16+)
+    expect(computeSonaAccelerandoAh(1)).toBe(0)
+    expect(computeSonaAccelerandoAh(11)).toBe(40)
+    expect(computeSonaAccelerandoAh(16)).toBe(60)
+    expect(computeSonaAccelerandoAh(20)).toBe(60)
+
+    // Sona W proc CD at Lv 11 should be noticeably faster than raw Rank 5 W (6.2s) due to Accelerando
+    const sonaLv11 = extractHeliaChampionProfile(champs['Sona']!, 11, 20)
+    expect(sonaLv11.baseProcCooldownSec).toBeLessThan(6.2)
+
+    // Senna Q proc CD should be noticeably faster than raw Rank 5 Q (7.5s) due to AA CD refund
+    const sennaLv11 = extractHeliaChampionProfile(champs['Senna']!, 11, 20)
+    expect(sennaLv11.baseProcCooldownSec).toBeLessThan(5.5)
+
+    // Teamfight AoE scaling increases DPS for AoE supports (Seraphine/Karma) but not single-target Yuumi
+    const seraLane = extractHeliaChampionProfile(champs['Seraphine']!, 11, 20, undefined, 'lane')
+    const seraTf = extractHeliaChampionProfile(champs['Seraphine']!, 11, 20, undefined, 'teamfight')
+    expect(seraTf.estimatedPreMitDps).toBeGreaterThan(seraLane.estimatedPreMitDps)
+
+    const yuumiLane = extractHeliaChampionProfile(champs['Yuumi']!, 11, 20, undefined, 'lane')
+    const yuumiTf = extractHeliaChampionProfile(champs['Yuumi']!, 11, 20, undefined, 'teamfight')
+    expect(yuumiTf.estimatedPreMitDps).toBe(yuumiLane.estimatedPreMitDps)
+
+    // Spell cast times: instant-cast kits (Sona, Orianna) = 0s; standard casters = 0.25s; Senna Q = 0.35s
+    expect(getSpellCastTimeSec('Sona', 0)).toBe(0)
+    expect(getSpellCastTimeSec('Sona', 1)).toBe(0)
+    expect(getSpellCastTimeSec('Orianna', 0)).toBe(0)
+    expect(getSpellCastTimeSec('Karma', 2)).toBe(0)
+    expect(getSpellCastTimeSec('Soraka', 1)).toBe(0.25)
+    expect(getSpellCastTimeSec('Senna', 0)).toBe(0.35)
+    expect(getSpellCastTimeSec('UnknownChamp', 0)).toBe(0.25)
+  })
+
+  it('accurately models Annie, Fiddlesticks, Mel, and Zilean kits and Helia trigger rules', () => {
+    const champs = JSON.parse(fs.readFileSync(champsJsonPath, 'utf8')).data as Record<
+      string,
+      Champion
+    >
+
+    // Annie: native E ally shield (10s CD), Q/W/E reflect poke DPS, instant E cast, AoE W scaling
+    const annie = extractHeliaChampionProfile(champs['Annie']!, 11, 20, undefined, 'lane')
+    const annieTf = extractHeliaChampionProfile(champs['Annie']!, 11, 20, undefined, 'teamfight')
+    expect(annie.canTriggerNatively).toBe(true)
+    expect(annie.procSpellKey).toBe('E')
+    expect(annie.baseProcCooldownSec).toBe(10)
+    expect(annie.estimatedPreMitDps).toBeGreaterThan(75)
+    expect(annieTf.estimatedPreMitDps).toBeGreaterThan(annie.estimatedPreMitDps)
+    expect(getSpellCastTimeSec('Annie', 2)).toBe(0)
+
+    // Mel: native W ally shield (Rebuttal), Searing Brilliance passive, AoE Q/E scaling
+    const melLane = extractHeliaChampionProfile(champs['Mel']!, 11, 20, undefined, 'lane')
+    const melTf = extractHeliaChampionProfile(champs['Mel']!, 11, 20, undefined, 'teamfight')
+    expect(melLane.canTriggerNatively).toBe(true)
+    expect(melLane.procSpellKey).toBe('W')
+    expect(melTf.estimatedPreMitDps).toBeGreaterThan(melLane.estimatedPreMitDps)
+    expect(
+      computeChampionPassivePreMitContribution('Mel', 11, 35, 1.2, { q: 5, w: 3, e: 1, r: 2 }, 0.55)
+        .passiveDps,
+    ).toBeGreaterThan(15)
+
+    // Fiddlesticks: no native heal/shield and no ally buff for Aery -> SKIP even with Aery, active with Diadem
+    const fiddle = extractHeliaChampionProfile(champs['Fiddlesticks']!, 11, 20)
+    expect(fiddle.canTriggerNatively).toBe(false)
+    expect(fiddle.canTriggerWithAery).toBe(false)
+    const fiddleAnalysis = computeHeliaAnalysis({
+      level: 11,
+      preMitigationDamage: fiddle.estimatedCyclePreDamage,
+      targetResistance: 100,
+      healShieldPowerPct: 0,
+      grievousWoundsPct: 0,
+      preMitigationDps: fiddle.estimatedPreMitDps,
+      baseProcCooldownSec: fiddle.baseProcCooldownSec,
+      abilityHaste: 20,
+    })
+    const fiddleWithAery = evaluateHeliaChampionFit(fiddle, fiddleAnalysis, {
+      summonAery: true,
+      moonstoneRenewer: false,
+      diademOfSongs: false,
+      staffOfFlowingWater: false,
+      dawncore: false,
+      ardentCenser: false,
+    })
+    const fiddleWithDiadem = evaluateHeliaChampionFit(fiddle, fiddleAnalysis, {
+      summonAery: false,
+      moonstoneRenewer: false,
+      diademOfSongs: true,
+      staffOfFlowingWater: false,
+      dawncore: false,
+      ardentCenser: false,
+    })
+    expect(fiddleWithAery.verdict).toBe('SKIP')
+    expect(fiddleWithDiadem.score).toBeGreaterThan(fiddleWithAery.score)
+
+    // Zilean: no native heal/shield, but E triggers Summon Aery and W Rewind lowers E proc CD below 15s
+    const zilean = extractHeliaChampionProfile(champs['Zilean']!, 11, 20)
+    expect(zilean.canTriggerNatively).toBe(false)
+    expect(zilean.canTriggerWithAery).toBe(true)
+    expect(zilean.baseProcCooldownSec).toBeLessThan(12)
+    const zileanAnalysis = computeHeliaAnalysis({
+      level: 11,
+      preMitigationDamage: zilean.estimatedCyclePreDamage,
+      targetResistance: 100,
+      healShieldPowerPct: 0,
+      grievousWoundsPct: 0,
+      preMitigationDps: zilean.estimatedPreMitDps,
+      baseProcCooldownSec: zilean.baseProcCooldownSec,
+      abilityHaste: 20,
+    })
+    const zileanNoAery = evaluateHeliaChampionFit(zilean, zileanAnalysis)
+    const zileanWithAery = evaluateHeliaChampionFit(zilean, zileanAnalysis, {
+      summonAery: true,
+      moonstoneRenewer: false,
+      diademOfSongs: false,
+      staffOfFlowingWater: false,
+      dawncore: false,
+      ardentCenser: false,
+    })
+    expect(zileanNoAery.verdict).toBe('SKIP')
+    expect(zileanWithAery.score).toBeGreaterThan(45)
+  })
+
+  it('computes Diadem of Songs Harmony (0.5% bonus mana) and Consonance (0.8% max mana) dynamically', () => {
+    const diademSyn = {
+      supportQuestItem: 'none' as const,
+      summonAery: false,
+      moonstoneRenewer: false,
+      diademOfSongs: true,
+      staffOfFlowingWater: false,
+      dawncore: false,
+      ardentCenser: false,
+    }
+    // Diadem alone: +1000 bonus mana => Harmony = 0.5% * 1000 = +5% HSP => 8% + 5% = 13% HSP
+    const statsBase = computeHeliaBuildStats(diademSyn)
+    expect(statsBase.bonusMana).toBe(1000)
+    expect(statsBase.diademHarmonyHsp).toBe(5)
+    expect(statsBase.bonusHsp).toBe(13)
+
+    // With +250 extra bonus mana (e.g. Manaflow Band): 1250 bonus mana => Harmony = +6.25% => 14.25% HSP
+    const statsExtra = computeHeliaBuildStats(diademSyn, 250)
+    expect(statsExtra.bonusMana).toBe(1250)
+    expect(statsExtra.diademHarmonyHsp).toBeCloseTo(6.25, 2)
+    expect(statsExtra.bonusHsp).toBeCloseTo(14.25, 2)
+
+    // Consonance: 0.8% of max mana (e.g. 1000 base + 1000 Diadem = 2000 max mana => 16 HP/s base * 1.13 HSP = 18.08 HP/s)
+    const consHps = computeDiademConsonanceHps(11, 13, 0, diademSyn, 1000)
+    expect(consHps).toBeCloseTo(2000 * 0.008 * 1.13, 2)
+
+    // Solstice Sleigh: 7% of support Max HP / 30s CD scaled by HSP
+    const sleighSyn = {
+      ...diademSyn,
+      supportQuestItem: 'solstice_sleigh' as const,
+      diademOfSongs: false,
+    }
+    expect(computeSolsticeSleighHps(0, 0, sleighSyn, 2000)).toBeCloseTo((2000 * 0.07) / 30, 2)
+    expect(computeSolsticeSleighHps(20, 0, sleighSyn, 2500)).toBeCloseTo(
+      ((2500 * 0.07) / 30) * 1.2,
+      2,
+    )
   })
 })

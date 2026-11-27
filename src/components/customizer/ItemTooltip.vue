@@ -45,8 +45,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { getItemIconUrl, formatTooltipTags } from '@/services'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { formatTooltipTags, getItemIconUrl } from '@/services'
 import type { Item } from '@/types'
 
 const props = defineProps<{

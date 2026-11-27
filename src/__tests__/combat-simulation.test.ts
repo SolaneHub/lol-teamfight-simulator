@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { runCombatSimulation, type CombatAction } from '../services/combat/combatSimulationService'
-import type { DraftSlot, Champion } from '../types'
+import { describe, expect, it } from 'vitest'
+import { type CombatAction, runCombatSimulation } from '../services/combat/combatSimulationService'
+import type { Champion, DraftSlot } from '../types'
 
 describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   const dariusChamp: Champion = {
@@ -542,8 +542,9 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       shardDefensive: null,
     }
 
-    const { getSpellBaseCooldown, getSpellEffectiveCooldown } =
-      await import('../services/combat/combatSimulationService')
+    const { getSpellBaseCooldown, getSpellEffectiveCooldown } = await import(
+      '../services/combat/combatSimulationService'
+    )
     // Decimate base cooldown at max rank is 5s
     const baseCd = getSpellBaseCooldown(slotWithHaste, 'Q')
     expect(baseCd).toBeGreaterThan(0)

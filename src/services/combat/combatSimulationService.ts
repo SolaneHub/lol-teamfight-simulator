@@ -1,11 +1,11 @@
 import type { DraftSlot } from '@/types'
-import { calculateStats } from '../draft/draftService'
 import { calculateSpellDamage } from '../champions/spellCalculatorService'
+import { calculateStats } from '../draft/draftService'
 import { detectItemPassives } from '../items/itemPassiveService'
 import {
+  calculateElderBurn,
   calculateMonsterBuffStats,
   calculateRedBuffBurn,
-  calculateElderBurn,
   type SideBuffs,
 } from '../monsters/monsterService'
 

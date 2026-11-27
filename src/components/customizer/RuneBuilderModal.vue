@@ -508,26 +508,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDraftStore } from '@/stores/draft'
-import { useDDragonStore } from '@/stores/ddragon'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
-  getChampionPosition,
-  getRuneIconUrl,
-  getChampionSplashUrl,
   getChampionIconUrl,
+  getChampionPosition,
+  getChampionSplashUrl,
+  getRuneIconUrl,
 } from '@/services'
-import type { RuneKeystone, Rune } from '@/types'
+import { useDDragonStore } from '@/stores/ddragon'
+import { useDraftStore } from '@/stores/draft'
+import type { Rune, RuneKeystone } from '@/types'
 import RuneTooltip from './RuneTooltip.vue'
 
 const props = defineProps<{
   isOpen: boolean
 }>()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const emit = defineEmits<(e: 'close') => void>()
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const supportsClosedBy =

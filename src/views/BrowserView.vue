@@ -141,12 +141,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDraftStore } from '@/stores/draft'
-import { useDDragonStore } from '@/stores/ddragon'
+import { computed, ref } from 'vue'
 import TeamDraftPanel from '@/components/draft/TeamDraftPanel.vue'
 import { getChampionIconUrl, isChampionImplemented } from '@/services'
+import { useDDragonStore } from '@/stores/ddragon'
+import { useDraftStore } from '@/stores/draft'
 
 const draftStore = useDraftStore()
 const ddragonStore = useDDragonStore()

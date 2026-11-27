@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'vitest'
-import { calculateStats } from '../services/draft/draftService'
-import { mapItem, getItemIconUrl } from '../services/items/itemService'
-import { getEquippedStackableRunes, getRuneStackValue } from '../services/runes/runeStackService'
+import { describe, expect, it } from 'vitest'
 import { runCombatSimulation } from '../services/combat/combatSimulationService'
-import type { DraftSlot, Champion, Rune } from '../types'
+import { calculateStats } from '../services/draft/draftService'
+import { getItemIconUrl, mapItem } from '../services/items/itemService'
+import { getEquippedStackableRunes, getRuneStackValue } from '../services/runes/runeStackService'
+import type { Champion, DraftSlot, Rune } from '../types'
 
 const mockChampionAP: Champion = {
   id: 'Ahri',

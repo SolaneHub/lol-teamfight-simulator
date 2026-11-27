@@ -143,25 +143,29 @@ export function calculateDragonSoulEffect(
   const bonusHp = attackerStats.bonusHp || 0
 
   switch (soulType) {
-    case 'infernal':
+    case 'infernal': {
       // 80 (+22.5% bonus AD) (+13.5% AP) (+2.75% bonus HP) Adaptive Damage
       const infDmg = Math.round(80 + ad * 0.225 + ap * 0.135 + bonusHp * 0.0275)
       return { name: '🔥 Infernal Soul Explosion', amount: infDmg, type: 'adaptive' as const }
+    }
 
-    case 'mountain':
+    case 'mountain': {
       // 200 (+18% bonus AD) (+13.5% AP) (+13.5% bonus HP) Shield
       const mntShield = Math.round(200 + ad * 0.18 + ap * 0.135 + bonusHp * 0.135)
       return { name: '⛰️ Mountain Soul Shield', amount: mntShield, type: 'shield' }
+    }
 
-    case 'ocean':
+    case 'ocean': {
       // Restores 160 (+36% bonus AD) (+22.5% AP) (+9% bonus HP) Health
       const ocnHeal = Math.round(160 + ad * 0.36 + ap * 0.225 + bonusHp * 0.09)
       return { name: '🌊 Ocean Soul Restoration', amount: ocnHeal, type: 'shield' }
+    }
 
-    case 'hextech':
+    case 'hextech': {
       // 50 (+15% bonus AD) (+10% AP) True Damage chain lightning
       const hexDmg = Math.round(50 + ad * 0.15 + ap * 0.1)
       return { name: '⚡ Hextech Soul Lightning', amount: hexDmg, type: 'true' }
+    }
 
     case 'chemtech':
       // +11% damage while below 50% HP

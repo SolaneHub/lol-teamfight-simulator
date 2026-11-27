@@ -198,6 +198,99 @@
             </button>
           </div>
         </div>
+
+        <!-- Spell Hit Rate (Applied before Soul Charges cap) -->
+        <label class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 text-sm flex-wrap">
+            <span class="text-slate-200 font-medium">Spell Hit Rate</span>
+            <span class="font-mono font-semibold text-cyan-300 tabular-nums">
+              {{ form.spellHitRatePct }}%
+              <span class="text-xs text-slate-400 font-normal">
+                ({{ analysis.effectivePreMitigationDamage.toFixed(0) }} eff. dmg)
+              </span>
+            </span>
+          </div>
+          <input
+            v-model.number="form.spellHitRatePct"
+            type="range"
+            min="20"
+            max="100"
+            step="5"
+            data-testid="helia-hitrate-input"
+            class="accent-cyan-400 w-full cursor-pointer"
+          />
+        </label>
+
+        <!-- Fight Positioning Presets -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2 text-sm flex-wrap">
+            <span class="text-slate-200 font-medium">Fight Positioning</span>
+            <span class="font-mono text-xs text-emerald-300 tabular-nums">
+              {{ form.spellHitRatePct }}% × {{ activePositioningUptimePct }}% =
+              {{ Math.round(analysis.combatReliabilityPct) }}% net
+            </span>
+          </div>
+          <div
+            role="group"
+            aria-label="Teamfight positioning scenario"
+            data-testid="helia-positioning-input"
+            class="grid grid-cols-3 gap-1.5"
+          >
+            <button
+              v-for="preset in positioningPresets"
+              :key="preset.id"
+              type="button"
+              :aria-pressed="form.positioning === preset.id"
+              @click="form.positioning = preset.id"
+              :class="
+                form.positioning === preset.id
+                  ? 'bg-emerald-500/20 border-emerald-400/60 text-white font-semibold'
+                  : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
+              "
+              class="rounded-lg border px-2 py-1.5 text-center cursor-pointer transition-all"
+            >
+              <span class="block text-xs leading-tight">{{ preset.label }}</span>
+              <span class="block text-[11px] font-mono text-slate-400 tabular-nums">
+                {{ getPositioningPresetPct(preset.id) }}%
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fight Size (Multi-target AoE scaling) -->
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between text-sm">
+            <span class="text-slate-200 font-medium">Fight Size (AoE)</span>
+            <span class="font-mono text-xs text-sky-300 tabular-nums">
+              {{ activeFightSizeConfig.avgAoeTargets.toFixed(2) }}× AoE targets
+            </span>
+          </div>
+          <div
+            role="group"
+            aria-label="Fight size for AoE spells"
+            data-testid="helia-fightsize-input"
+            class="grid grid-cols-3 gap-1.5"
+          >
+            <button
+              v-for="preset in fightSizePresets"
+              :key="preset.id"
+              type="button"
+              :aria-pressed="form.fightSize === preset.id"
+              @click="form.fightSize = preset.id"
+              :class="
+                form.fightSize === preset.id
+                  ? 'bg-sky-500/20 border-sky-400/60 text-white font-semibold'
+                  : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
+              "
+              class="rounded-lg border px-2 py-1.5 text-center cursor-pointer transition-all"
+            >
+              <span class="block text-xs leading-tight">{{ preset.label }}</span>
+              <span class="block text-[11px] font-mono text-slate-400 tabular-nums">
+                {{ preset.avgAoeTargets }}×
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Keystone & Support Quest Item -->
@@ -341,7 +434,7 @@
                 : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
             "
             class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
-            title="Consonance 1s heal cadence, +16% HSP, +100% BMR"
+            title="Consonance 1s heal (0.8% max mana), +8% base HSP + Harmony (0.5% bonus mana = +5% from 1000 Mana), +100% BMR"
           >
             <img
               v-if="itemIcons.diadem"
@@ -700,9 +793,14 @@
             <line x1="42" y1="57" x2="446" y2="57" />
             <line x1="42" y1="100" x2="446" y2="100" />
             <line x1="42" y1="143" x2="446" y2="143" />
-            <line x1="143" y1="14" x2="143" y2="186" />
-            <line x1="244" y1="14" x2="244" y2="186" />
-            <line x1="345" y1="14" x2="345" y2="186" />
+            <line
+              v-for="tick in chartLevelGridTicks"
+              :key="tick.level"
+              :x1="tick.x"
+              y1="14"
+              :x2="tick.x"
+              y2="186"
+            />
           </g>
 
           <!-- Axes -->
@@ -809,57 +907,24 @@
             0
           </text>
 
-          <!-- X-axis ticks -->
-          <text x="42" y="200" fill="#94a3b8" font-size="8.5" font-family="monospace">Lv 1</text>
+          <!-- X-axis ticks (aligned with mapLinX(lvl) = 42 + ((lvl - 1) / 19) * 404) -->
           <text
-            x="143"
+            v-for="tick in chartLevelTicks"
+            :key="tick.level"
+            :x="tick.x"
             y="200"
-            text-anchor="middle"
-            fill="#64748b"
-            font-size="8"
+            :text-anchor="tick.anchor"
+            :fill="tick.edge ? '#94a3b8' : '#64748b'"
+            :font-size="tick.edge ? '8.5' : '8'"
             font-family="monospace"
           >
-            Lv 6
-          </text>
-          <text
-            x="244"
-            y="200"
-            text-anchor="middle"
-            fill="#64748b"
-            font-size="8"
-            font-family="monospace"
-          >
-            Lv 11
-          </text>
-          <text
-            x="345"
-            y="200"
-            text-anchor="middle"
-            fill="#64748b"
-            font-size="8"
-            font-family="monospace"
-          >
-            Lv 16
-          </text>
-          <text
-            x="446"
-            y="200"
-            text-anchor="end"
-            fill="#94a3b8"
-            font-size="8.5"
-            font-family="monospace"
-          >
-            Lv 20
+            Lv {{ tick.level }}
           </text>
         </svg>
       </div>
 
       <!-- INTERACTIVE BALANCED CHAMPION LEGEND (Photo + Name + HPS) -->
-      <div
-        data-testid="helia-curve-legend"
-        class="balanced-wrap gap-1.5"
-        @mouseleave="hoveredChampionId = null"
-      >
+      <div data-testid="helia-curve-legend" class="balanced-wrap gap-1.5">
         <button
           v-for="s in sortedCurveSeries"
           :key="s.championId"
@@ -872,6 +937,7 @@
               : undefined
           "
           @mouseenter="hoveredChampionId = s.championId"
+          @mouseleave="hoveredChampionId = null"
           @focus="hoveredChampionId = s.championId"
           @blur="hoveredChampionId = null"
           @click="selectedChampionId = s.championId"
@@ -913,7 +979,8 @@
           </h2>
           <p class="text-sm text-slate-400">
             Live ranking at Lv {{ form.level }} · {{ totalAbilityHaste }} Haste ·
-            {{ buildStats.totalBmrPct }}% Mana Regen · {{ form.targetResistance }} Resists
+            {{ form.targetResistance }} Resists · {{ form.spellHitRatePct }}% Hit ·
+            {{ activePositioningLabel }}
           </p>
         </div>
         <span class="text-xs font-mono text-slate-400 tabular-nums">
@@ -976,7 +1043,6 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { useDDragonStore } from '@/stores/ddragon'
 import {
   applyHeliaSynergies,
   computeHeliaAnalysis,
@@ -986,11 +1052,18 @@ import {
   evaluateHeliaChampionFit,
   extractHeliaChampionProfile,
   filterHeliaSupportChampions,
+  HELIA_FIGHT_SIZE_CONFIGS,
+  HELIA_MAX_LEVEL,
+  HELIA_POSITIONING_CONFIGS,
+  type HeliaFightSizeMode,
   type HeliaInput,
+  type HeliaPositioningMode,
   type HeliaSynergies,
   type HeliaTier,
+  resolvePositioningUptimeMult,
 } from '@/engine/heliaMath'
 import { getChampionIconUrl, getItemIconUrl } from '@/services'
+import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragon = useDDragonStore()
 
@@ -1002,6 +1075,30 @@ const targetPresets = [
   { label: 'Bruiser', resistance: 100 },
   { label: 'Tank', resistance: 220 },
 ] as const
+
+const positioningPresets = [
+  HELIA_POSITIONING_CONFIGS.free_poke,
+  HELIA_POSITIONING_CONFIGS.front_to_back,
+  HELIA_POSITIONING_CONFIGS.heavy_dive,
+] as const
+
+const fightSizePresets = [
+  HELIA_FIGHT_SIZE_CONFIGS.lane,
+  HELIA_FIGHT_SIZE_CONFIGS.skirmish,
+  HELIA_FIGHT_SIZE_CONFIGS.teamfight,
+] as const
+
+const mapChartLevelX = (lvl: number) =>
+  Math.round((42 + ((lvl - 1) / (HELIA_MAX_LEVEL - 1)) * 404) * 100) / 100
+
+const chartLevelTicks = [1, 6, 11, 16, 20].map((level) => ({
+  level,
+  x: mapChartLevelX(level),
+  anchor: level === 1 ? 'start' : level === 20 ? 'end' : 'middle',
+  edge: level === 1 || level === 20,
+}))
+
+const chartLevelGridTicks = chartLevelTicks.filter((t) => !t.edge)
 
 const synergies = reactive<HeliaSynergies>({
   supportQuestItem: 'dream_maker',
@@ -1033,7 +1130,22 @@ const form = reactive<HeliaInput>({
   preMitigationDps: 185,
   baseProcCooldownSec: 10.0,
   abilityHaste: 20, // Echoes of Helia (6620) base 20 AH
+  spellHitRatePct: 80,
+  positioning: 'front_to_back' as HeliaPositioningMode,
+  fightSize: 'skirmish' as HeliaFightSizeMode,
 })
+
+const activePositioningLabel = computed(
+  () => HELIA_POSITIONING_CONFIGS[form.positioning ?? 'free_poke'].label,
+)
+const getPositioningPresetPct = (mode: HeliaPositioningMode) =>
+  Math.round(resolvePositioningUptimeMult(mode, championProfile.value?.attackRange) * 100)
+const activePositioningUptimePct = computed(() =>
+  getPositioningPresetPct(form.positioning ?? 'free_poke'),
+)
+const activeFightSizeConfig = computed(
+  () => HELIA_FIGHT_SIZE_CONFIGS[form.fightSize ?? 'lane'],
+)
 
 const buildStats = computed(() => computeHeliaBuildStats(synergies))
 const totalAbilityHaste = computed(() => form.abilityHaste + buildStats.value.bonusAh)
@@ -1052,11 +1164,26 @@ const selectedChampion = computed(() => championsById.value.get(selectedChampion
 
 const championProfile = computed(() =>
   selectedChampion.value
-    ? extractHeliaChampionProfile(selectedChampion.value, form.level, form.abilityHaste, synergies)
+    ? extractHeliaChampionProfile(
+        selectedChampion.value,
+        form.level,
+        form.abilityHaste,
+        synergies,
+        form.fightSize,
+      )
     : null,
 )
 
-const effectiveInput = computed(() => applyHeliaSynergies(form, synergies, false))
+const effectiveInput = computed(() =>
+  applyHeliaSynergies(
+    {
+      ...form,
+      attackRange: championProfile.value?.attackRange,
+    },
+    synergies,
+    false,
+  ),
+)
 const analysis = computed(() => computeHeliaAnalysis(effectiveInput.value))
 const effectiveTotalHeal = computed(
   () => analysis.value.effectiveHeal * (synergies.moonstoneRenewer ? 1.3 : 1.0),
@@ -1165,11 +1292,17 @@ const supportQuestIconUrl = computed(() => {
 })
 
 watch(
-  [selectedChampion, () => form.level, () => form.abilityHaste, synergies],
+  [selectedChampion, () => form.level, () => form.abilityHaste, () => form.fightSize, synergies],
   ([champ], [prevChamp]) => {
     if (!champ) return
     if (!prevChamp) return
-    const profile = extractHeliaChampionProfile(champ, form.level, form.abilityHaste, synergies)
+    const profile = extractHeliaChampionProfile(
+      champ,
+      form.level,
+      form.abilityHaste,
+      synergies,
+      form.fightSize,
+    )
     form.baseProcCooldownSec = profile.baseProcCooldownSec
     form.preMitigationDps = profile.estimatedPreMitDps
     form.preMitigationDamage = profile.estimatedCyclePreDamage

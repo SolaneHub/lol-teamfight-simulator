@@ -9,8 +9,7 @@ export const parseItemStatsFromDescription = (description: string): ItemStats =>
   const textToParse = statsMatch && statsMatch[1] ? statsMatch[1] : description
 
   const regex = /<attention>\s*([+-\d%.]+)\s*%?<\/attention>\s*([^<]+)/gi
-  let match
-  while ((match = regex.exec(textToParse)) !== null) {
+  for (const match of textToParse.matchAll(regex)) {
     if (!match[1] || !match[2]) continue
     const valStr = match[1].trim()
     const nameStr = match[2].trim().toLowerCase()
@@ -80,8 +79,7 @@ export const parseStatsFromDescription = (description: string) => {
   if (!description) return result
 
   const regex = /(?:<attention>\s*([+-\d%.]+)\s*%?<\/attention>|([+-]\d+(?:\.\d+)?%?))\s*([^<]+)/gi
-  let match
-  while ((match = regex.exec(description)) !== null) {
+  for (const match of description.matchAll(regex)) {
     const valStr = match[1] || match[2]
     const nameStr = match[3]
     if (!valStr || !nameStr) continue

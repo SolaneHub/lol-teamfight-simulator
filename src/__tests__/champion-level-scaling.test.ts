@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 import path from 'path'
+import { describe, expect, it } from 'vitest'
 import { calculateStats } from '../services'
 
 describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {

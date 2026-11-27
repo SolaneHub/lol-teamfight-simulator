@@ -123,6 +123,7 @@
                   "
                 >
                   <svg
+                    aria-hidden="true"
                     class="w-3 h-3 xl:w-3.5 xl:h-3.5"
                     viewBox="0 0 24 24"
                     fill="none"
@@ -196,10 +197,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDraftStore } from '@/stores/draft'
+import { computed } from 'vue'
 import { getChampionPosition, getChampionSplashUrl, isChampionImplemented } from '@/services'
+import { useDraftStore } from '@/stores/draft'
 import type { DraftSlot } from '@/types'
 
 const props = withDefaults(

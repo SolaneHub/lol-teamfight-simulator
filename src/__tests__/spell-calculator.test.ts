@@ -1,6 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { calculateSpellDamage } from '../services/champions/spellCalculatorService'
-import type { Champion, ChampionStats, ChampionPassive } from '../types'
+import type { Champion, ChampionPassive, ChampionStats } from '../types'
 
 describe('Universal Spell Calculator Service', () => {
   const dummyAttacker = {

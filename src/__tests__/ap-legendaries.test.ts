@@ -1,13 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
-  parseItemStatsFromDescription,
-  detectItemPassives,
-  calculateStats,
   calculateItemDamagePassives,
   calculateSpellDamage,
+  calculateStats,
+  detectItemPassives,
+  parseItemStatsFromDescription,
   runCombatSimulation,
 } from '../services'
-import type { DraftSlot, Item, Champion } from '../types'
+import type { Champion, DraftSlot, Item } from '../types'
 
 // Mock base champion (Seraphine)
 const mockMageChampion: Champion = {

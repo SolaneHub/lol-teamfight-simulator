@@ -68,7 +68,7 @@
             <li>
               <router-link
                 to="/"
-                aria-current-value="page"
+                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
@@ -79,7 +79,7 @@
             <li>
               <router-link
                 to="/calculator"
-                aria-current-value="page"
+                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
@@ -92,12 +92,25 @@
                 to="/helia"
                 data-testid="nav-helia"
                 data-accent="emerald"
-                aria-current-value="page"
+                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
                 <span aria-hidden="true">🌿</span>
                 <span>Echoes of Helia Lab</span>
+              </router-link>
+            </li>
+            <li>
+              <router-link
+                to="/bloodletter"
+                data-testid="nav-bloodletter"
+                data-accent="rose"
+                ariaCurrentValue="page"
+                class="site-nav-link"
+                @click="closeCollapsedMenu"
+              >
+                <span aria-hidden="true">🩸</span>
+                <span>Bloodletter's Curse Lab</span>
               </router-link>
             </li>
           </ul>
@@ -119,8 +132,8 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { useDDragonStore } from '@/stores/ddragon'
 import PatchSelector from '@/components/PatchSelector.vue'
+import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragonStore = useDDragonStore()
 

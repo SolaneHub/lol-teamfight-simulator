@@ -1,4 +1,4 @@
-import type { Rune, RuneSlot, RuneKeystone } from '@/types'
+import type { Rune, RuneKeystone, RuneSlot } from '@/types'
 
 export const getRuneIconUrl = (iconPath: string): string => {
   if (!iconPath) return ''

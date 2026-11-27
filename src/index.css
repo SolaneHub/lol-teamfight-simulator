@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /* Custom scrollbar utility for Webkit browsers */
 @utility custom-scrollbar {
@@ -105,8 +105,8 @@ body {
   button,
   select,
   textarea,
-  input:not([type='checkbox'], [type='radio'], [type='range']),
-  [role='button'],
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  [role="button"],
   nav a
 ) {
   min-block-size: var(--target-size);
@@ -248,6 +248,7 @@ li {
   inset: auto;
   /* Absolute fallback offset for browsers without CSS Anchor Positioning */
   inset-block-start: 4rem;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: progressive enhancement fallback */
   inset-block-start: anchor(--menu-button bottom);
   inset-inline-end: 1rem;
   inline-size: min(80dvw, 20rem);
@@ -330,16 +331,21 @@ li {
   color: #ffffff;
 }
 
-.site-nav-link[aria-current='page'] {
+.site-nav-link[aria-current="page"] {
   background-color: rgba(8, 145, 178, 0.22);
   border-color: rgba(34, 211, 238, 0.55);
   color: #ffffff;
   font-weight: 700;
 }
 
-.site-nav-link[data-accent='emerald'][aria-current='page'] {
+.site-nav-link[data-accent="emerald"][aria-current="page"] {
   background-color: rgba(5, 150, 105, 0.24);
   border-color: rgba(52, 211, 153, 0.6);
+}
+
+.site-nav-link[data-accent="rose"][aria-current="page"] {
+  background-color: rgba(225, 29, 72, 0.24);
+  border-color: rgba(251, 113, 133, 0.6);
 }
 
 @media (pointer: coarse) {
@@ -350,7 +356,7 @@ li {
 }
 
 @media (forced-colors: active) {
-  .site-nav-link[aria-current='page'] {
+  .site-nav-link[aria-current="page"] {
     border: 2px solid Highlight;
     text-decoration: underline;
   }
@@ -388,6 +394,7 @@ svg {
 .balanced-wrap {
   display: flex;
   flex-wrap: wrap;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: progressive enhancement fallback */
   flex-wrap: balance;
 }
 
@@ -396,10 +403,10 @@ svg {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    'hero'
-    'sidebar'
-    'chart'
-    'tiers';
+    "hero"
+    "sidebar"
+    "chart"
+    "tiers";
   gap: clamp(0.875rem, 1.8dvw, 1.25rem);
 }
 
@@ -407,9 +414,9 @@ svg {
   .helia-dashboard {
     grid-template-columns: minmax(310px, 360px) minmax(0, 1fr);
     grid-template-areas:
-      'sidebar hero'
-      'sidebar chart'
-      'sidebar tiers';
+      "sidebar hero"
+      "sidebar chart"
+      "sidebar tiers";
     align-items: start;
   }
 }

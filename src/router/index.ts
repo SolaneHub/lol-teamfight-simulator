@@ -3,6 +3,7 @@ import CustomizerView from '../views/CustomizerView.vue'
 
 const CalculatorView = () => import('../views/CalculatorView.vue')
 const HeliaCalculatorView = () => import('../views/HeliaCalculatorView.vue')
+const BloodletterCalculatorView = () => import('../views/BloodletterCalculatorView.vue')
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -28,6 +29,12 @@ const router = createRouter({
       name: 'helia',
       component: HeliaCalculatorView,
       meta: { title: 'Echoes of Helia Lab | LoL Simulator' },
+    },
+    {
+      path: '/bloodletter',
+      name: 'bloodletter',
+      component: BloodletterCalculatorView,
+      meta: { title: "Bloodletter's Curse Lab | LoL Simulator" },
     },
     {
       path: '/:pathMatch(.*)*',

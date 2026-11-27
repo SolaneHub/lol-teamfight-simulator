@@ -1,6 +1,6 @@
 import type { Champion } from '../champions'
 import type { Item } from '../items'
-import type { RuneKeystone, Rune } from '../runes'
+import type { Rune, RuneKeystone } from '../runes'
 
 export interface DraftSlot {
   id: number

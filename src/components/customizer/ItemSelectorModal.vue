@@ -139,11 +139,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useDraftStore } from '@/stores/draft'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { getItemClass, getItemIconUrl, getItemTier } from '@/services'
 import { useDDragonStore } from '@/stores/ddragon'
-import { getItemClass, getItemTier, getItemIconUrl } from '@/services'
+import { useDraftStore } from '@/stores/draft'
 import type { Item } from '@/types'
 
 const props = defineProps<{
@@ -151,9 +151,7 @@ const props = defineProps<{
   slotIdx: number
 }>()
 
-const emit = defineEmits<{
-  (e: 'close'): void
-}>()
+const emit = defineEmits<(e: 'close') => void>()
 
 const draftStore = useDraftStore()
 const ddragonStore = useDDragonStore()

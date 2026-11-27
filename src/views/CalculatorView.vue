@@ -1626,23 +1626,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useDraftStore } from '@/stores/draft'
 import { storeToRefs } from 'pinia'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
+  calculateMonsterBuffStats,
+  calculateStats,
+  detectItemPassives,
+  getChampionDefaultAdaptiveType,
   getChampionIconUrl,
   getItemIconUrl,
-  calculateStats,
-  calculateMonsterBuffStats,
-  getChampionDefaultAdaptiveType,
-  detectItemPassives,
-  runCombatSimulation,
   getSpellEffectiveCooldown,
+  runCombatSimulation,
 } from '@/services'
-import type { DraftSlot } from '@/types'
 import { useCalculatorStore } from '@/stores/calculator'
 import { useDDragonStore } from '@/stores/ddragon'
+import { useDraftStore } from '@/stores/draft'
+import type { DraftSlot } from '@/types'
 
 const router = useRouter()
 const draftStore = useDraftStore()
