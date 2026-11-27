@@ -199,7 +199,17 @@ export interface BloodletterAnalysisResult {
 const round2 = (v: number) => Math.round(v * 100) / 100
 
 /**
- * Integrates average Vile Decay stacks over a fight of duration T given stack application rate r (stacks/sec).
+ * Integrates average Vile Decay stacks BENEFITING damage hits over a fight of duration T
+ * given magic-damage tick rate r (ticks/sec).
+ *
+ * Exact LoL Wiki rule:
+ * "The damage dealt is calculated first, and then the magic reduction debuff is applied afterwards.
+ * This means that every instance of magic damage dealt benefits only from the previous stacks."
+ * - Hit 1 benefits from 0 stacks -> applies stack 1
+ * - Hit 2 benefits from 1 stack  -> applies stack 2
+ * - Hit 3 benefits from 2 stacks -> applies stack 3
+ * - Hit 4 benefits from 3 stacks -> applies stack 4
+ * - Hit 5+ benefits from 4 stacks (30% MR shred)
  */
 export function computeAverageStacksOverFight(
   stackRatePerSec: number,
@@ -207,23 +217,25 @@ export function computeAverageStacksOverFight(
   targetStacks: number = BLOODLETTER_MAX_STACKS,
 ): { timeToFullSec: number; avgStacks: number } {
   const maxS = Math.max(0, Math.min(BLOODLETTER_MAX_STACKS, targetStacks))
-  const dur = Math.max(1, fightDurationSec)
+  const dur = Math.max(0.5, fightDurationSec)
   const rate = Math.max(0.15, stackRatePerSec)
   if (maxS <= 0) return { timeToFullSec: 0, avgStacks: 0 }
 
-  // First hit applies stack 1 immediately on contact; remaining (maxS - 1) stacks ramp at `rate`
-  const timeToFullSec = Math.max(0, (maxS - 1) / rate)
-  if (timeToFullSec <= 0) return { timeToFullSec: 0, avgStacks: maxS }
+  // `maxS` hits are required before subsequent hits benefit from full `maxS` stacks
+  const timeToFullSec = maxS / rate
+  const totalHits = rate * dur
 
   if (dur <= timeToFullSec) {
-    const endStacks = Math.min(maxS, 1 + rate * dur)
+    // Hits 1..k benefit from 0, 1, ..., k-1 stacks => exact mean = max(0, (k - 1) / 2)
     return {
       timeToFullSec: round2(timeToFullSec),
-      avgStacks: round2((1 + endStacks) / 2),
+      avgStacks: round2(Math.max(0, (totalHits - 1) / 2)),
     }
   }
 
-  const rampAvg = (1 + maxS) / 2
+  // First `maxS` hits average (0 + 1 + ... + (maxS - 1)) / maxS = (maxS - 1) / 2 stacks;
+  // remaining time (dur - timeToFullSec) benefits from full `maxS` stacks.
+  const rampAvg = (maxS - 1) / 2
   const avgStacks = (rampAvg * timeToFullSec + maxS * (dur - timeToFullSec)) / dur
   return {
     timeToFullSec: round2(timeToFullSec),

@@ -77,12 +77,20 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
     expect(multiAp.recommendedItem).toBe('BLOODLETTER')
   })
 
-  it('integrates stack ramp time and aligns X-axis chart coordinates exactly', () => {
-    const fastRamp = computeAverageStacksOverFight(3.0, 6, 4) // 3 stacks/sec => 1s to reach 4 stacks
-    const slowRamp = computeAverageStacksOverFight(0.75, 6, 4) // 0.75 stacks/sec => 4s to reach 4 stacks
-    expect(fastRamp.timeToFullSec).toBeCloseTo(1.0, 2)
-    expect(slowRamp.timeToFullSec).toBeCloseTo(4.0, 2)
-    expect(fastRamp.avgStacks).toBeGreaterThan(slowRamp.avgStacks)
+  it('integrates post-damage Vile Decay stack ramp (1st hit = 0 stacks) and aligns X-axis chart coordinates', () => {
+    // 1 hit at 1/s over 1s => 1st hit benefits from 0 stacks
+    const firstHitOnly = computeAverageStacksOverFight(1.0, 1, 4)
+    expect(firstHitOnly.avgStacks).toBe(0)
+
+    // 4 hits at 1/s over 4s => hits benefit from 0, 1, 2, 3 stacks => exact mean = 1.5
+    const fourHits = computeAverageStacksOverFight(1.0, 4, 4)
+    expect(fourHits.timeToFullSec).toBe(4)
+    expect(fourHits.avgStacks).toBeCloseTo(1.5, 2)
+
+    // 8 hits at 2/s over 4s => hits benefit from 0,1,2,3,4,4,4,4 => exact mean = 22/8 = 2.75
+    const eightHits = computeAverageStacksOverFight(2.0, 4, 4)
+    expect(eightHits.timeToFullSec).toBe(2)
+    expect(eightHits.avgStacks).toBeCloseTo(2.75, 2)
 
     expect(mapBloodletterMrToChartX(30)).toBe(42)
     expect(mapBloodletterMrToChartX(260)).toBe(446)
