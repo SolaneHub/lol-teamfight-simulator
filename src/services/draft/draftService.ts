@@ -222,19 +222,27 @@ export const calculateStats = (slot: DraftSlot) => {
     const parsed = parseStatsFromDescription(item.description)
     bonusCrit += s.FlatCritChanceMod ? s.FlatCritChanceMod * 100 : parsed.critChance
     bonusLethality += s.rFlatArmorPenetrationMod ? s.rFlatArmorPenetrationMod : parsed.lethality
-    bonusArmorPen += s.rPercentArmorPenetrationMod
+    const itemArmorPenPct = s.rPercentArmorPenetrationMod
       ? s.rPercentArmorPenetrationMod <= 1
         ? s.rPercentArmorPenetrationMod * 100
         : s.rPercentArmorPenetrationMod
       : parsed.armorPenPercent
+    if (itemArmorPenPct > 0) {
+      // Riot multiplicative stacking: 1 - (1 - a)(1 - b)
+      bonusArmorPen = (1 - (1 - bonusArmorPen / 100) * (1 - itemArmorPenPct / 100)) * 100
+    }
     bonusMagicPenFlat += s.rFlatMagicPenetrationMod
       ? s.rFlatMagicPenetrationMod
       : parsed.magicPenFlat
-    bonusMagicPenPercent += s.rPercentMagicPenetrationMod
+    const itemMagicPenPct = s.rPercentMagicPenetrationMod
       ? s.rPercentMagicPenetrationMod <= 1
         ? s.rPercentMagicPenetrationMod * 100
         : s.rPercentMagicPenetrationMod
       : parsed.magicPenPercent
+    if (itemMagicPenPct > 0) {
+      bonusMagicPenPercent =
+        (1 - (1 - bonusMagicPenPercent / 100) * (1 - itemMagicPenPct / 100)) * 100
+    }
     bonusHaste += parsed.abilityHaste + (isMasterwork && parsed.abilityHaste > 0 ? 10 : 0)
     bonusLifeSteal += s.PercentLifeStealMod ? s.PercentLifeStealMod * 100 : parsed.lifeSteal
     bonusOmnivamp += parsed.omnivamp
@@ -544,15 +552,15 @@ export const calculateStats = (slot: DraftSlot) => {
       bonusLethality += 10
     }
 
-    // 13. Lord Dominik's Regards / Mortal Reminder / Serylda's Grudge baseline Armor Pen checks
-    if (name.includes('lord dominik') || itemId === '3036' || itemId === '223036') {
-      bonusArmorPen = Math.max(bonusArmorPen, 40)
-    }
-    if (name.includes('mortal reminder') || itemId === '3033' || itemId === '223033') {
-      bonusArmorPen = Math.max(bonusArmorPen, 35)
-    }
-    if (name.includes('serylda') || itemId === '6694' || itemId === '226694') {
-      bonusArmorPen = Math.max(bonusArmorPen, 30)
+    // 13. Fallback Armor Pen only when description/stats omitted it (respects real CDragon values)
+    if (bonusArmorPen === 0) {
+      if (name.includes('lord dominik') || itemId === '3036' || itemId === '223036') {
+        bonusArmorPen = 35
+      } else if (name.includes('mortal reminder') || itemId === '3033' || itemId === '223033') {
+        bonusArmorPen = 30
+      } else if (name.includes('serylda') || itemId === '6694' || itemId === '226694') {
+        bonusArmorPen = 30
+      }
     }
 
     // Blackfire Torch AP bonus is applied dynamically in combat (CalculatorView) per target affected

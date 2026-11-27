@@ -1,4 +1,5 @@
 import type { Champion } from '../../types'
+import { computeEffectiveResistance } from '../../engine/mitigation'
 
 export interface SpellDamageInput {
   champion?: Champion | null
@@ -105,27 +106,27 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
     runeMultiplier *= 1 + bonusPct / 100
   }
 
-  // Calculate post-shred effective resists
-  const effArmor = Math.max(
-    0,
-    defArmor *
-      (1 - (defender.blackCleaverStacks || 0) * 0.05) *
-      (1 - (attacker.armorPen || 0) / 100) -
-      (attacker.lethality || 0),
-  )
+  // Calculate post-shred effective resists using exact Riot 4-step mitigation order
+  const armorMit = computeEffectiveResistance(defArmor, {
+    percentShreds:
+      (defender.blackCleaverStacks || 0) > 0 ? [(defender.blackCleaverStacks || 0) * 0.05] : [],
+    percentPens: (attacker.armorPen || 0) > 0 ? [(attacker.armorPen || 0) / 100] : [],
+    flatPen: attacker.lethality || 0,
+  })
+  const effArmor = armorMit.effectiveResistance
   const horizonMult = options?.hasHorizonFocus ? 1.1 : 1.0
   const bloodsongMult = options?.hasBloodsong ? 1.1 : 1.0
-  const physMult = (100 / (100 + effArmor)) * runeMultiplier * horizonMult * bloodsongMult
+  const physMult = armorMit.damageMultiplier * runeMultiplier * horizonMult * bloodsongMult
 
-  const effMr = Math.max(
-    0,
-    defMr *
-      (1 - (defender.vileDecayStacks || 0) * 0.075) *
-      (1 - (attacker.magicPenPercent || 0) / 100) -
-      (attacker.magicPenFlat || 0),
-  )
+  const mrMit = computeEffectiveResistance(defMr, {
+    percentShreds:
+      (defender.vileDecayStacks || 0) > 0 ? [(defender.vileDecayStacks || 0) * 0.075] : [],
+    percentPens: (attacker.magicPenPercent || 0) > 0 ? [(attacker.magicPenPercent || 0) / 100] : [],
+    flatPen: attacker.magicPenFlat || 0,
+  })
+  const effMr = mrMit.effectiveResistance
   const magicMult =
-    (100 / (100 + effMr)) *
+    mrMit.damageMultiplier *
     (options?.hasAbyssalMask ? 1.12 : 1.0) *
     runeMultiplier *
     horizonMult *

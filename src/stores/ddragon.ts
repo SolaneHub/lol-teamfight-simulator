@@ -16,6 +16,29 @@ export const useDDragonStore = defineStore('ddragon', () => {
   const error = ref<string | null>(null)
 
   const fetchAvailablePatches = async (): Promise<string[]> => {
+    // Offline-first: read local frozen patch from public/ddragon/latest.json
+    try {
+      const localRes = await fetch(`${import.meta.env.BASE_URL}ddragon/latest.json`)
+      const contentType = localRes.headers.get('content-type') || ''
+      if (localRes.ok && !contentType.includes('text/html')) {
+        const localJson = (await localRes.json()) as { patch?: string }
+        if (localJson?.patch && /^\d+\.\d+\.\d+$/.test(localJson.patch)) {
+          latestPatchVersion.value = localJson.patch
+          availablePatches.value = ['latest']
+          if (
+            currentPatch.value === 'latest' ||
+            !availablePatches.value.includes(currentPatch.value)
+          ) {
+            currentPatch.value = 'latest'
+            localStorage.setItem('selectedPatch', currentPatch.value)
+          }
+          return availablePatches.value
+        }
+      }
+    } catch {
+      // Fall through to remote Riot API
+    }
+
     try {
       const res = await fetch('https://ddragon.leagueoflegends.com/api/versions.json')
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)

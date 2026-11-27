@@ -33,3 +33,62 @@
     transform: scale(1);
   }
 }
+
+/* High-contrast keyboard focus indicator (WCAG 2.4.7 / 1.4.11) */
+:where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+/* Prevent inline-element baseline gaps on replaced/chart elements */
+svg {
+  display: block;
+}
+
+/* Balanced wrapped rows for pill/chip legends (progressive enhancement) */
+.balanced-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  flex-wrap: balance;
+}
+
+/* Named CSS Grid workbench shell for Echoes of Helia Lab */
+.helia-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'hero'
+    'sidebar'
+    'chart'
+    'tiers';
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .helia-dashboard {
+    grid-template-columns: minmax(320px, 360px) minmax(0, 1fr);
+    grid-template-areas:
+      'sidebar hero'
+      'sidebar chart'
+      'sidebar tiers';
+    align-items: start;
+  }
+}
+
+.helia-area-hero {
+  grid-area: hero;
+  min-inline-size: 0;
+}
+.helia-area-sidebar {
+  grid-area: sidebar;
+  container: helia-sidebar / inline-size;
+  min-inline-size: 0;
+}
+.helia-area-chart {
+  grid-area: chart;
+  min-inline-size: 0;
+}
+.helia-area-tiers {
+  grid-area: tiers;
+  min-inline-size: 0;
+}

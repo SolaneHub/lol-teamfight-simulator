@@ -39,7 +39,21 @@ export const runeService = {
       let perksData: unknown = null
       let perkstylesData: unknown = null
 
-      if (patch) {
+      // Offline-first: prefer local frozen CDragon rune files
+      try {
+        const [perksRes, stylesRes] = await Promise.all([
+          fetch(`${import.meta.env.BASE_URL}cdragon/runes/perks.json`),
+          fetch(`${import.meta.env.BASE_URL}cdragon/runes/perkstyles.json`),
+        ])
+        if (perksRes.ok && stylesRes.ok) {
+          perksData = await perksRes.json()
+          perkstylesData = await stylesRes.json()
+        }
+      } catch {
+        // Fallback to remote CDragon CDN
+      }
+
+      if ((!perksData || !perkstylesData) && patch) {
         try {
           const cdragonPatch = patch.split('.').slice(0, 2).join('.')
           const [perksRes, stylesRes] = await Promise.all([
@@ -55,17 +69,8 @@ export const runeService = {
             perkstylesData = await stylesRes.json()
           }
         } catch {
-          // Gracefully fallback to local JSON assets if remote CDragon CDN is unreachable
+          // Remote CDN unavailable
         }
-      }
-
-      if (!perksData || !perkstylesData) {
-        const [perksRes, stylesRes] = await Promise.all([
-          fetch(`${import.meta.env.BASE_URL}cdragon/runes/perks.json`),
-          fetch(`${import.meta.env.BASE_URL}cdragon/runes/perkstyles.json`),
-        ])
-        perksData = await perksRes.json()
-        perkstylesData = await stylesRes.json()
       }
 
       const perksMap = new Map<number, Record<string, unknown>>()

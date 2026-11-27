@@ -696,47 +696,23 @@ describe('AP Legendary Items Full Implementation', () => {
     })
   })
 
-  describe('Draft Store itemStacks clamping & reactive state', () => {
-    it('should clamp item stacks to 10 for Dark Seal, 25 for Mejai, and 10 for Rod of Ages', async () => {
-      const { setActivePinia, createPinia } = await import('pinia')
-      const { useDraftStore } = await import('../stores/draft')
-      setActivePinia(createPinia())
-      const store = useDraftStore()
-
-      // Set active customizer slot
-      store.activeCustomizerSlot = store.blueDraft[0]
-
+  describe('calculateStats itemStacks clamping', () => {
+    it('should clamp item stacks to 10 for Dark Seal, 25 for Mejai, and 10 for Rod of Ages', () => {
       const darkSeal = makeItem('Dark Seal', '1082', 'Glory', { FlatMagicDamageMod: 15 })
       const mejai = makeItem("Mejai's Soulstealer", '3041', 'Glory', { FlatMagicDamageMod: 20 })
       const roa = makeItem('Rod of Ages', '6657', 'Timeless', { FlatMagicDamageMod: 50 })
 
-      store.selectItemForSlot(0, darkSeal)
-      store.selectItemForSlot(1, mejai)
-      store.selectItemForSlot(2, roa)
+      const statsOver = calculateStats(
+        createTestSlot(1, 'blue', mockMageChampion, [darkSeal, mejai, roa], 10, [100, 999, 50]),
+      )
+      // Max stacks: Dark Seal 10*4=40 + 15, Mejai 25*5=125 + 20, RoA 10*3=30 + 50 => 280 AP
+      expect(statsOver?.ap.total).toBe(280)
 
-      // Initial defaults
-      expect(store.activeCustomizerSlot?.itemStacks?.[0]).toBe(10)
-      expect(store.activeCustomizerSlot?.itemStacks?.[1]).toBe(25)
-      expect(store.activeCustomizerSlot?.itemStacks?.[2]).toBe(10)
-
-      // Clamping limits
-      store.setItemStack(0, 100) // Dark Seal limit is 10
-      expect(store.activeCustomizerSlot?.itemStacks?.[0]).toBe(10)
-
-      store.setItemStack(0, 6)
-      expect(store.activeCustomizerSlot?.itemStacks?.[0]).toBe(6)
-
-      store.setItemStack(1, 999) // Mejai limit is 25
-      expect(store.activeCustomizerSlot?.itemStacks?.[1]).toBe(25)
-
-      store.setItemStack(1, 14)
-      expect(store.activeCustomizerSlot?.itemStacks?.[1]).toBe(14)
-
-      store.setItemStack(2, 50) // Rod of Ages limit is 10
-      expect(store.activeCustomizerSlot?.itemStacks?.[2]).toBe(10)
-
-      store.setItemStack(2, 0)
-      expect(store.activeCustomizerSlot?.itemStacks?.[2]).toBe(0)
+      const statsCustom = calculateStats(
+        createTestSlot(1, 'blue', mockMageChampion, [darkSeal, mejai, roa], 10, [6, 14, 0]),
+      )
+      // 15+24 + 20+70 + 50+0 = 179 AP
+      expect(statsCustom?.ap.total).toBe(179)
     })
   })
 })

@@ -52,6 +52,21 @@
               <span>Damage Calculator</span>
             </button>
           </router-link>
+          <router-link to="/helia" v-slot="{ isActive, navigate }">
+            <button
+              data-testid="nav-helia"
+              @click="navigate"
+              :class="
+                isActive
+                  ? 'bg-emerald-600 text-white shadow-sm font-bold'
+                  : 'text-slate-400 hover:text-slate-200'
+              "
+              class="px-5 py-1.5 rounded-md text-base font-semibold transition-all cursor-pointer flex items-center gap-2"
+            >
+              <span>🌿</span>
+              <span>Echoes of Helia Lab</span>
+            </button>
+          </router-link>
         </div>
       </div>
 

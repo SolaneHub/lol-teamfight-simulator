@@ -38,15 +38,3 @@ export interface DraftSlot {
   statShards?: (string | null)[]
   runes?: (Rune | null)[]
 }
-
-export interface SummonerSlot {
-  id: string
-  champion: Champion | null
-  level: number
-  items: (Item | null)[]
-  primaryPath: RuneKeystone | null
-  primaryRunes: (Rune | null)[]
-  secondaryPath: RuneKeystone | null
-  secondaryRunes: (Rune | null)[]
-  shards: (string | null)[]
-}

@@ -79,11 +79,11 @@ export const parseStatsFromDescription = (description: string) => {
   }
   if (!description) return result
 
-  const regex = /<attention>\s*([+-\d%.]+)\s*%?<\/attention>\s*([^<]+)/gi
+  const regex = /(?:<attention>\s*([+-\d%.]+)\s*%?<\/attention>|([+-]\d+(?:\.\d+)?%?))\s*([^<]+)/gi
   let match
   while ((match = regex.exec(description)) !== null) {
-    const valStr = match[1]
-    const nameStr = match[2]
+    const valStr = match[1] || match[2]
+    const nameStr = match[3]
     if (!valStr || !nameStr) continue
 
     const name = nameStr.trim().toLowerCase()
@@ -237,26 +237,26 @@ export const itemClassMap: Record<string, string[]> = {
   'Fated Ashes': ['Mage'],
   'Bandleglass Mirror': ['Support'],
   'Vampiric Scepter': ['Fighter', 'Marksman'],
-  Sheen: ['Fighter', 'Marskman', 'Mage', 'Tank'],
+  Sheen: ['Fighter', 'Marksman', 'Mage', 'Tank'],
   "Bami's Cinder": ['Tank'],
   "Giant's Belt": ['Mage', 'Tank', 'Support'],
   'Serrated Dirk': ['Marksman', 'Assassin'],
   "Warden's Mail": ['Tank', 'Support'],
-  "Caulfield's Warhammer": ['Fighter', 'Marskman', 'Assassin'],
+  "Caulfield's Warhammer": ['Fighter', 'Marksman', 'Assassin'],
   'Hextech Alternator': ['Mage'],
   'Blightning Jewel': ['Mage'],
   'Steel Sigil': ['Fighter', 'Marksman', 'Assassin'],
   Phage: ['Fighter'],
   Tunneler: ['Fighter', 'Assassin', 'Tank'],
   'Lost Chapter': ['Mage'],
-  Zeal: ['Marskman'],
-  'Hearthbound Axe': ['Fighter', 'Marskman'],
+  Zeal: ['Marksman'],
+  'Hearthbound Axe': ['Fighter', 'Marksman'],
   Tiamat: ['Fighter', 'Assassin', 'Tank'],
   "Spectre's Cowl": ['Tank'],
   'Catalyst of Aeons': ['Mage', 'Tank'],
   'Haunting Guise': ['Mage'],
-  Noonquiver: ['Marskman'],
-  Hexdrinker: ['Fighter', 'Marskman', 'Assassin'],
+  Noonquiver: ['Marksman'],
+  Hexdrinker: ['Fighter', 'Marksman', 'Assassin'],
   'Quicksilver Sash': ['Marksman'],
   'The Brutalizer': ['Assassin'],
   'Last Whisper': ['Marksman', 'Assassin'],
@@ -556,8 +556,8 @@ export const itemService = {
       }
 
       const upgradedItemIds = [
-        3040, 3042, 3121, 3002, 6701, 3010, 3013, 3866, 3867, 3168, 3170, 3171, 3172, 3173, 3174,
-        3175,
+        2530, 3040, 3042, 3121, 3002, 6701, 3010, 3013, 3866, 3867, 3168, 3170, 3171, 3172, 3173,
+        3174, 3175,
       ]
 
       const filteredItems = (itemData as Record<string, unknown>[]).filter((item) => {

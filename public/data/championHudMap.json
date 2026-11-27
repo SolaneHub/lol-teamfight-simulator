@@ -668,10 +668,10 @@
   "locke": {
     "passive": "locke_passive.locke.png",
     "spells": [
-      "locke_q.locke.png",
-      "locke_w.locke.png",
       "locke_e.locke.png",
-      "locke_r.locke.png"
+      "locke_q.locke.png",
+      "locke_e.locke.png",
+      "locke_w.locke.png"
     ]
   },
   "lucian": {
@@ -1100,10 +1100,10 @@
   "shyvana": {
     "passive": "shyvana_passive.shyvana_rework.png",
     "spells": [
-      "shyvana_q1.shyvana_rework.png",
-      "shyvana_w1.shyvana_rework.png",
       "shyvana_e.shyvana_rework.png",
-      "shyvana_r.shyvana_rework.png"
+      "shyvana_q1.shyvana_rework.png",
+      "shyvana_r.shyvana_rework.png",
+      "shyvana_w1.shyvana_rework.png"
     ]
   },
   "singed": {
@@ -1332,7 +1332,7 @@
     ]
   },
   "veigar": {
-    "passive": "veigarbalefulstrike.png",
+    "passive": "veigar_entropy.png",
     "spells": [
       "veigarbalefulstrike.png",
       "veigardarkmatter.png",
