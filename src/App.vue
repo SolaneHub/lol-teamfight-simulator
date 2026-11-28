@@ -126,6 +126,19 @@
                 <span>Armor Pen Study</span>
               </router-link>
             </li>
+            <li>
+              <router-link
+                to="/adc-first-item"
+                data-testid="nav-adc-first-item"
+                data-accent="violet"
+                ariaCurrentValue="page"
+                class="site-nav-link"
+                @click="closeCollapsedMenu"
+              >
+                <span aria-hidden="true">🏹</span>
+                <span>Kraken &amp; BotRK</span>
+              </router-link>
+            </li>
           </ul>
         </nav>
 

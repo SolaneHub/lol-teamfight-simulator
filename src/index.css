@@ -353,6 +353,11 @@ li {
   border-color: rgba(251, 191, 36, 0.6);
 }
 
+.site-nav-link[data-accent="violet"][aria-current="page"] {
+  background-color: rgba(124, 58, 237, 0.26);
+  border-color: rgba(167, 139, 250, 0.6);
+}
+
 @media (pointer: coarse) {
   .site-header .menu-button,
   .site-nav-link {
