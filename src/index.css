@@ -348,6 +348,11 @@ li {
   border-color: rgba(251, 113, 133, 0.6);
 }
 
+.site-nav-link[data-accent="amber"][aria-current="page"] {
+  background-color: rgba(217, 119, 6, 0.24);
+  border-color: rgba(251, 191, 36, 0.6);
+}
+
 @media (pointer: coarse) {
   .site-header .menu-button,
   .site-nav-link {

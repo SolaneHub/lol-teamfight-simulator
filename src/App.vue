@@ -110,7 +110,20 @@
                 @click="closeCollapsedMenu"
               >
                 <span aria-hidden="true">🩸</span>
-                <span>Bloodletter's Curse Lab</span>
+                <span>Magic Pen Study</span>
+              </router-link>
+            </li>
+            <li>
+              <router-link
+                to="/armor-pen"
+                data-testid="nav-armor-pen"
+                data-accent="amber"
+                ariaCurrentValue="page"
+                class="site-nav-link"
+                @click="closeCollapsedMenu"
+              >
+                <span aria-hidden="true">🎯</span>
+                <span>Armor Pen Study</span>
               </router-link>
             </li>
           </ul>
