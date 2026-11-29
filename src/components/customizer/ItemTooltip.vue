@@ -57,8 +57,8 @@ const props = defineProps<{
 
 const tooltipRef = ref<HTMLElement | null>(null)
 
-const windowWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1200)
-const windowHeight = ref(typeof window !== 'undefined' ? window.innerHeight : 800)
+const windowWidth = ref(typeof globalThis === 'undefined' ? 1200 : globalThis.innerWidth)
+const windowHeight = ref(typeof globalThis === 'undefined' ? 800 : globalThis.innerHeight)
 
 const handleResize = () => {
   windowWidth.value = window.innerWidth

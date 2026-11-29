@@ -70,59 +70,75 @@ export const createDefaultCalculatorState = (): PersistedCalculatorState => ({
 
 export const parsePersistedCalculatorState = (raw: string | null): PersistedCalculatorState => {
   const defaults = createDefaultCalculatorState()
-  if (!raw) return defaults
+  if (!raw) {
+    return defaults
+  }
   try {
     const parsed = JSON.parse(raw) as Partial<PersistedCalculatorState> | null
-    if (!parsed || typeof parsed !== 'object') return defaults
+    if (!parsed || typeof parsed !== 'object') {
+      return defaults
+    }
     if (parsed.schemaVersion !== undefined && parsed.schemaVersion !== CALCULATOR_SCHEMA_VERSION) {
       return defaults
     }
     const sanitizeSideBuffs = (rawBuffs: unknown): SideBuffState => {
       const def = createDefaultSideBuffs()
-      if (!rawBuffs || typeof rawBuffs !== 'object') return def
+      if (!rawBuffs || typeof rawBuffs !== 'object') {
+        return def
+      }
       const b = rawBuffs as Record<string, unknown>
 
       return {
-        red: typeof b.red === 'boolean' ? b.red : def.red,
-        blue: typeof b.blue === 'boolean' ? b.blue : def.blue,
-        baron: typeof b.baron === 'boolean' ? b.baron : def.baron,
-        elder: typeof b.elder === 'boolean' ? b.elder : def.elder,
-        infernal: typeof b.infernal === 'number' ? b.infernal : def.infernal,
-        mountain: typeof b.mountain === 'number' ? b.mountain : def.mountain,
-        ocean: typeof b.ocean === 'number' ? b.ocean : def.ocean,
-        cloud: typeof b.cloud === 'number' ? b.cloud : def.cloud,
-        hextech: typeof b.hextech === 'number' ? b.hextech : def.hextech,
-        chemtech: typeof b.chemtech === 'number' ? b.chemtech : def.chemtech,
-        soul: typeof b.soul === 'string' ? b.soul : def.soul,
+        red: typeof b['red'] === 'boolean' ? b['red'] : def.red,
+        blue: typeof b['blue'] === 'boolean' ? b['blue'] : def.blue,
+        baron: typeof b['baron'] === 'boolean' ? b['baron'] : def.baron,
+        elder: typeof b['elder'] === 'boolean' ? b['elder'] : def.elder,
+        infernal: typeof b['infernal'] === 'number' ? b['infernal'] : def.infernal,
+        mountain: typeof b['mountain'] === 'number' ? b['mountain'] : def.mountain,
+        ocean: typeof b['ocean'] === 'number' ? b['ocean'] : def.ocean,
+        cloud: typeof b['cloud'] === 'number' ? b['cloud'] : def.cloud,
+        hextech: typeof b['hextech'] === 'number' ? b['hextech'] : def.hextech,
+        chemtech: typeof b['chemtech'] === 'number' ? b['chemtech'] : def.chemtech,
+        soul: typeof b['soul'] === 'string' ? b['soul'] : def.soul,
       }
     }
 
     const sanitizeSlotIds = (ids: unknown, fallback: number[]): number[] => {
-      if (!Array.isArray(ids)) return fallback
+      if (!Array.isArray(ids)) {
+        return fallback
+      }
       const valid = ids.filter((id): id is number => typeof id === 'number' && id >= 1 && id <= 10)
       return valid.length > 0 ? valid : fallback
     }
 
     const validActions = new Set(['Q', 'W', 'E', 'R', 'P', 'AA'])
     const sanitizeActions = (rawActions: unknown): TeamfightAction[] => {
-      if (!Array.isArray(rawActions)) return defaults.teamfightActions
+      if (!Array.isArray(rawActions)) {
+        return defaults.teamfightActions
+      }
       const result: TeamfightAction[] = []
       for (const item of rawActions) {
-        if (!item || typeof item !== 'object') continue
+        if (!item || typeof item !== 'object') {
+          continue
+        }
         const a = item as Record<string, unknown>
-        if (typeof a.actorSlotId !== 'number' || a.actorSlotId < 1 || a.actorSlotId > 10) continue
-        if (typeof a.action !== 'string' || !validActions.has(a.action)) continue
-        const targets = Array.isArray(a.targetSlotIds)
-          ? a.targetSlotIds.filter(
+        if (typeof a['actorSlotId'] !== 'number' || a['actorSlotId'] < 1 || a['actorSlotId'] > 10) {
+          continue
+        }
+        if (typeof a['action'] !== 'string' || !validActions.has(a['action'])) {
+          continue
+        }
+        const targets = Array.isArray(a['targetSlotIds'])
+          ? a['targetSlotIds'].filter(
               (id): id is number => typeof id === 'number' && id >= 1 && id <= 10,
             )
           : []
         result.push({
-          id: typeof a.id === 'string' && a.id ? a.id : `act-${result.length + 1}`,
-          actorSlotId: a.actorSlotId,
-          action: a.action as TeamfightAction['action'],
+          id: typeof a['id'] === 'string' && a['id'] ? a['id'] : `act-${result.length + 1}`,
+          actorSlotId: a['actorSlotId'],
+          action: a['action'] as TeamfightAction['action'],
           targetSlotIds: targets,
-          ...(typeof a.timestamp === 'number' ? { timestamp: a.timestamp } : {}),
+          ...(typeof a['timestamp'] === 'number' ? { timestamp: a['timestamp'] } : {}),
         })
       }
       return result
@@ -167,13 +183,17 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
   }
 }
 
+const ACTION_ID_RE = /^act-(\d+)$/u
+
 const getInitialActionSeq = (actions: TeamfightAction[]): number => {
   let maxSeq = 0
   for (const action of actions) {
-    const match = /^act-(\d+)$/.exec(action.id)
+    const match = ACTION_ID_RE.exec(action.id)
     if (match?.[1]) {
       const seq = Number.parseInt(match[1], 10)
-      if (seq > maxSeq) maxSeq = seq
+      if (seq > maxSeq) {
+        maxSeq = seq
+      }
     }
   }
   return maxSeq
@@ -236,7 +256,9 @@ export const useCalculatorStore = defineStore('calculator', () => {
       defenderBuffs,
     ],
     () => {
-      if (persistTimer !== null) clearTimeout(persistTimer)
+      if (persistTimer !== null) {
+        clearTimeout(persistTimer)
+      }
       persistTimer = setTimeout(() => {
         persistTimer = null
         persistState()
@@ -261,7 +283,7 @@ export const useCalculatorStore = defineStore('calculator', () => {
       actorSlotId,
       action,
       targetSlotIds: targetSlotIds.length > 0 ? targetSlotIds : fallbackTargets,
-      timestamp,
+      ...(timestamp === undefined ? {} : { timestamp }),
     })
   }
 

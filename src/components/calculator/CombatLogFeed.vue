@@ -233,6 +233,8 @@
 <script setup lang="ts">
 import { getBadgeDisplay } from '@/utils/calculatorDisplay'
 
+const eventFilter = defineModel<'all' | 'blue' | 'red' | 'dot'>('eventFilter', { required: true })
+
 defineProps<{
   centerViewTab: 'all' | 'actions' | 'log'
   // biome-ignore lint/suspicious/noExplicitAny: combat event shape
@@ -241,6 +243,4 @@ defineProps<{
   combatResults: any
   actionCreatorTime: number
 }>()
-
-const eventFilter = defineModel<'all' | 'blue' | 'red' | 'dot'>('eventFilter', { required: true })
 </script>

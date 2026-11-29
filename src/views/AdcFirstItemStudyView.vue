@@ -50,7 +50,7 @@
         </div>
 
         <!-- Comparison Mode: 1st Item vs Kraken+BotRK Dual Core -->
-        <div role="group" aria-label="Comparison mode" class="grid grid-cols-2 gap-1.5">
+        <fieldset aria-label="Comparison mode" class="grid grid-cols-2 gap-1.5 border-0 p-0 m-0">
           <button
             type="button"
             :aria-pressed="form.mode === 'single_item'"
@@ -79,10 +79,10 @@
             <span class="block text-xs leading-snug">Kraken + BotRK?</span>
             <span class="block text-xs font-mono text-slate-400 leading-tight">2-Item Core Test</span>
           </button>
-        </div>
+        </fieldset>
 
         <!-- Quick Game-Stage Presets -->
-        <div role="group" aria-label="Build stage preset" class="grid grid-cols-3 gap-1.5">
+        <fieldset aria-label="Build stage preset" class="grid grid-cols-3 gap-1.5 border-0 p-0 m-0">
           <button
             v-for="stage in BUILD_STAGE_PRESETS"
             :key="stage.id"
@@ -99,7 +99,7 @@
             <span class="block text-xs leading-snug">{{ stage.label }}</span>
             <span class="block text-xs font-mono text-slate-400 leading-tight">{{ stage.sub }}</span>
           </button>
-        </div>
+        </fieldset>
       </div>
 
       <!-- Target & Armor Pen Parameters -->
@@ -153,7 +153,7 @@
               Eff. Armor: {{ analysis.effectiveArmor.toFixed(0) }}
             </span>
           </div>
-          <div role="group" aria-label="Paired armor penetration" class="grid grid-cols-3 gap-1.5">
+          <fieldset aria-label="Paired armor penetration" class="grid grid-cols-3 gap-1.5 border-0 p-0 m-0">
             <button
               v-for="pen in ARMOR_PEN_OPTIONS"
               :key="pen.pct"
@@ -169,7 +169,7 @@
             >
               <span class="block text-xs font-mono leading-snug">{{ pen.label }}</span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Base AD Before This Item -->
@@ -879,41 +879,41 @@ const selectMatrixScenario = (maxHp: number, armor: number) => {
 
 const itemLabel = (item: AdcFirstItemId): string => {
   if (form.mode === 'two_item_core') {
-    if (item === 'YUN_TAL') return 'Yun Tal + Infinity Edge'
-    if (item === 'KRAKEN') return 'Kraken + BotRK'
+    if (item === 'YUN_TAL') { return 'Yun Tal + Infinity Edge' }
+    if (item === 'KRAKEN') { return 'Kraken + BotRK' }
     return 'BotRK + Infinity Edge'
   }
-  if (item === 'YUN_TAL') return 'Yun Tal Wildarrows'
-  if (item === 'KRAKEN') return 'Kraken Slayer'
+  if (item === 'YUN_TAL') { return 'Yun Tal Wildarrows' }
+  if (item === 'KRAKEN') { return 'Kraken Slayer' }
   return 'Blade of the Ruined King'
 }
 
 const shortItemLabel = (item: AdcFirstItemId): string => {
   if (form.mode === 'two_item_core') {
-    if (item === 'YUN_TAL') return 'YT + IE'
-    if (item === 'KRAKEN') return 'Kr + BotRK'
+    if (item === 'YUN_TAL') { return 'YT + IE' }
+    if (item === 'KRAKEN') { return 'Kr + BotRK' }
     return 'BotRK + IE'
   }
-  if (item === 'YUN_TAL') return 'Yun Tal'
-  if (item === 'KRAKEN') return 'Kraken'
+  if (item === 'YUN_TAL') { return 'Yun Tal' }
+  if (item === 'KRAKEN') { return 'Kraken' }
   return 'BotRK'
 }
 
 const itemBadgeClass = (item: AdcFirstItemId): string => {
-  if (item === 'YUN_TAL') return 'bg-violet-500/20 text-violet-200 ring-violet-400/50'
-  if (item === 'KRAKEN') return 'bg-sky-500/20 text-sky-200 ring-sky-400/50'
+  if (item === 'YUN_TAL') { return 'bg-violet-500/20 text-violet-200 ring-violet-400/50' }
+  if (item === 'KRAKEN') { return 'bg-sky-500/20 text-sky-200 ring-sky-400/50' }
   return 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/50'
 }
 
 const matrixCellClass = (item: AdcFirstItemId): string => {
-  if (item === 'YUN_TAL') return 'bg-violet-500/15 border-violet-400/45 text-violet-200'
-  if (item === 'KRAKEN') return 'bg-sky-500/15 border-sky-400/45 text-sky-200'
+  if (item === 'YUN_TAL') { return 'bg-violet-500/15 border-violet-400/45 text-violet-200' }
+  if (item === 'KRAKEN') { return 'bg-sky-500/15 border-sky-400/45 text-sky-200' }
   return 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
 }
 
 const findItemIcon = (id: string, nameSubstr: string): string => {
   const byId = ddragon.allItems.find((i) => String(i.id) === id)
-  if (byId) return getItemIconUrl(byId)
+  if (byId) { return getItemIconUrl(byId) }
   const lower = nameSubstr.toLowerCase()
   const byName = ddragon.allItems.find((i) => i.name.toLowerCase().includes(lower))
   return byName ? getItemIconUrl(byName) : ''

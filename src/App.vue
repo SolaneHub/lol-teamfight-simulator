@@ -169,7 +169,7 @@ let rafId: number | null = null
 let pendingSyncRafId: number | null = null
 
 const scheduleSyncNavLayout = () => {
-  if (pendingSyncRafId !== null) return
+  if (pendingSyncRafId !== null) { return }
   pendingSyncRafId = requestAnimationFrame(() => {
     pendingSyncRafId = null
     syncNavLayout()
@@ -180,7 +180,7 @@ const closeCollapsedMenu = () => {
   const menu = menuEl.value
   if (!isWide.value && menu && typeof menu.hidePopover === 'function') {
     try {
-      if (menu.matches(':popover-open')) menu.hidePopover()
+      if (menu.matches(':popover-open')) { menu.hidePopover() }
     } catch {
       // Ignore if popover is not open or unsupported
     }
@@ -191,7 +191,7 @@ const syncNavLayout = () => {
   const header = headerEl.value
   const inner = innerEl.value
   const menu = menuEl.value
-  if (!header || !inner || !menu) return
+  if (!((header && inner ) && menu)) { return }
 
   const currentWidth = header.clientWidth
   // When collapsed, only remeasure if the header actually grew to avoid thrashing on shrink
@@ -227,7 +227,7 @@ const syncNavLayout = () => {
     }
   }
 
-  if (rafId !== null) cancelAnimationFrame(rafId)
+  if (rafId !== null) { cancelAnimationFrame(rafId) }
   rafId = requestAnimationFrame(() => {
     rafId = null
     isMeasuring.value = false
@@ -248,8 +248,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  if (rafId !== null) cancelAnimationFrame(rafId)
-  if (pendingSyncRafId !== null) cancelAnimationFrame(pendingSyncRafId)
+  if (rafId !== null) { cancelAnimationFrame(rafId) }
+  if (pendingSyncRafId !== null) { cancelAnimationFrame(pendingSyncRafId) }
   resizeObserver?.disconnect()
 })
 </script>

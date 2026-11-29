@@ -12,7 +12,9 @@ const hasStorage = (): boolean => {
 }
 
 export const readStorage = (key: string): string | null => {
-  if (!hasStorage()) return null
+  if (!hasStorage()) {
+    return null
+  }
   try {
     return localStorage.getItem(key)
   } catch {
@@ -21,7 +23,9 @@ export const readStorage = (key: string): string | null => {
 }
 
 export const writeStorage = (key: string, value: string): void => {
-  if (!hasStorage()) return
+  if (!hasStorage()) {
+    return
+  }
   try {
     localStorage.setItem(key, value)
   } catch {

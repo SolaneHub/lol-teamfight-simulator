@@ -58,9 +58,9 @@ const router = createRouter({
 })
 
 router.afterEach((to) => {
-  if (typeof document !== 'undefined' && typeof to.meta.title === 'string') {
-    document.title = to.meta.title
+  if (typeof document !== 'undefined' && typeof to.meta['title'] === 'string') {
+    document.title = to.meta['title']
   }
 })
 
-export default router
+export { router }

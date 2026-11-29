@@ -1,8 +1,7 @@
 <template>
-  <div
-    role="group"
+  <fieldset
     aria-label="Patch version"
-    class="flex bg-slate-900 p-1 rounded-lg border border-slate-800"
+    class="flex bg-slate-900 p-1 rounded-lg border border-slate-800 m-0"
   >
     <button
       type="button"
@@ -35,7 +34,7 @@
         ({{ precedingPatch }})
       </span>
     </button>
-  </div>
+  </fieldset>
 </template>
 
 <script setup lang="ts">
@@ -47,13 +46,13 @@ const ddragonStore = useDDragonStore()
 const { currentPatch, availablePatches, isLoading, isPatchLoading } = storeToRefs(ddragonStore)
 
 const fullPrecedingPatch = computed(() => {
-  if (availablePatches.value.length <= 1) return ''
+  if (availablePatches.value.length <= 1) { return '' }
   return availablePatches.value[1] || ''
 })
 
 const isLive = computed(() => currentPatch.value === 'latest')
 const precedingPatch = computed(() => {
-  if (!fullPrecedingPatch.value) return ''
+  if (!fullPrecedingPatch.value) { return '' }
   return fullPrecedingPatch.value.split('.').slice(0, 2).join('.')
 })
 

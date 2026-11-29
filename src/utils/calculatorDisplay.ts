@@ -262,7 +262,8 @@ const DOT_RULES: readonly { types: readonly string[]; names: readonly string[]; 
   },
 ]
 
-const stripBadgePrefix = (text: string): string => text.replace(/^[^\w\s+()%-&]+/, '').trim()
+const BADGE_PREFIX_RE = /^[^\w\s+()%-&]+/
+const stripBadgePrefix = (text: string): string => text.replace(BADGE_PREFIX_RE, '').trim()
 
 export const getBadgeDisplay = (badgeText: string): { label: string; iconUrl?: string } => {
   const clean = badgeText.trim()

@@ -159,14 +159,12 @@ import { calculateStats } from '@/engine/formulas/draftService'
 import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
 import { calculateMonsterBuffStats } from '@/engine/formulas/monsterService'
 import { useCalculatorStore } from '@/stores/calculator'
-import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import type { DraftSlot } from '@/types'
 
 const router = useRouter()
 const draftStore = useDraftStore()
 const calculatorStore = useCalculatorStore()
-const _ddragonStore = useDDragonStore()
 
 const { blueDraft, redDraft } = storeToRefs(draftStore)
 const { selectCustomizerSlot } = draftStore
@@ -193,16 +191,21 @@ const presetOptions = [
 ] as const
 
 const isPresetActive = (presetId: string) => {
-  if (presetId === '1v1')
+  if (presetId === '1v1') {
     return selectedAttackerSlotIds.value.length === 1 && selectedDefenderSlotIds.value.length === 1
-  if (presetId === '1v2')
+  }
+  if (presetId === '1v2') {
     return selectedAttackerSlotIds.value.length === 1 && selectedDefenderSlotIds.value.length === 2
-  if (presetId === '2v2')
+  }
+  if (presetId === '2v2') {
     return selectedAttackerSlotIds.value.length === 2 && selectedDefenderSlotIds.value.length === 2
-  if (presetId === '3v3')
+  }
+  if (presetId === '3v3') {
     return selectedAttackerSlotIds.value.length === 3 && selectedDefenderSlotIds.value.length === 3
-  if (presetId === '5v5')
+  }
+  if (presetId === '5v5') {
     return selectedAttackerSlotIds.value.length === 5 && selectedDefenderSlotIds.value.length === 5
+  }
   return false
 }
 
@@ -210,13 +213,9 @@ const isPresetActive = (presetId: string) => {
 const centerViewTab = ref<'all' | 'actions' | 'log'>('all')
 
 // Slot helpers
-const selectedAttackerSlots = computed<DraftSlot[]>(() => {
-  return blueDraft.value.filter((s) => selectedAttackerSlotIds.value.includes(s.id))
-})
+const selectedAttackerSlots = computed<DraftSlot[]>(() => blueDraft.value.filter((s) => selectedAttackerSlotIds.value.includes(s.id)))
 
-const selectedDefenderSlots = computed<DraftSlot[]>(() => {
-  return redDraft.value.filter((s) => selectedDefenderSlotIds.value.includes(s.id))
-})
+const selectedDefenderSlots = computed<DraftSlot[]>(() => redDraft.value.filter((s) => selectedDefenderSlotIds.value.includes(s.id)))
 
 const toggleAttackerSlot = (slotId: number) => {
   const idx = selectedAttackerSlotIds.value.indexOf(slotId)
@@ -240,13 +239,9 @@ const toggleDefenderSlot = (slotId: number) => {
   }
 }
 
-const getSlotById = (slotId: number): DraftSlot | undefined => {
-  return [...blueDraft.value, ...redDraft.value].find((s) => s.id === slotId)
-}
+const getSlotById = (slotId: number): DraftSlot | undefined => [...blueDraft.value, ...redDraft.value].find((s) => s.id === slotId)
 
-const getTargetSlots = (targetIds: number[]): DraftSlot[] => {
-  return targetIds.map((id) => getSlotById(id)).filter(Boolean) as DraftSlot[]
-}
+const getTargetSlots = (targetIds: number[]): DraftSlot[] => (targetIds.map((id) => getSlotById(id)).filter(Boolean) as DraftSlot[])
 
 // Action Creator State
 const actionCreatorActorId = ref<number>(1)
@@ -260,7 +255,7 @@ const selectedActorStats = computed(() =>
 )
 
 const getSpellCd = (spellKey: 'Q' | 'W' | 'E' | 'R') => {
-  if (!selectedActorSlot.value) return 8
+  if (!selectedActorSlot.value) { return 8 }
   const ah = selectedActorStats.value?.abilityHaste ?? 0
   return getSpellEffectiveCooldown(selectedActorSlot.value, spellKey, ah)
 }
@@ -270,20 +265,20 @@ const getSpellBadgeInfo = (act: 'Q' | 'W' | 'E' | 'R' | 'AA' | 'P') => {
     const as = selectedActorStats.value?.as || 0.65
     return `${(1 / as).toFixed(1)}s AS`
   }
-  if (act === 'P') return 'Innate'
+  if (act === 'P') { return 'Innate' }
   const cd = getSpellCd(act)
   return `${cd}s CD`
 }
 
 const getShortAbilityName = (act: 'P' | 'Q' | 'W' | 'E' | 'R' | 'AA') => {
-  if (act === 'P') return 'Passive'
-  if (act === 'AA') return 'Attack'
-  if (act === 'R') return 'Ultimate'
+  if (act === 'P') { return 'Passive' }
+  if (act === 'AA') { return 'Attack' }
+  if (act === 'R') { return 'Ultimate' }
   return `Spell ${act}`
 }
 
 const getAbilityFullTooltip = (act: 'P' | 'Q' | 'W' | 'E' | 'R' | 'AA') => {
-  if (!selectedActorSlot.value?.champion) return ''
+  if (!selectedActorSlot.value?.champion) { return '' }
   const cName = selectedActorSlot.value.champion.name
   if (act === 'P') {
     const pName = selectedActorSlot.value.champion.passive?.name || 'Passive'
@@ -304,20 +299,20 @@ const lastCastTimeForSelectedSpell = computed(() => {
   const acts = teamfightActions.value.filter(
     (a) => a.actorSlotId === actionCreatorActorId.value && a.action === actionCreatorSpell.value,
   )
-  if (acts.length === 0) return -1
+  if (acts.length === 0) { return -1 }
   return Math.max(...acts.map((a) => a.timestamp ?? 0))
 })
 
 const nextReadyTimeForSelectedSpell = computed(() => {
-  if (['AA', 'P'].includes(actionCreatorSpell.value)) return 0
-  if (lastCastTimeForSelectedSpell.value < 0) return 0
+  if (['AA', 'P'].includes(actionCreatorSpell.value)) { return 0 }
+  if (lastCastTimeForSelectedSpell.value < 0) { return 0 }
   const cd = getSpellCd(actionCreatorSpell.value as 'Q' | 'W' | 'E' | 'R')
   return Math.round((lastCastTimeForSelectedSpell.value + cd) * 10) / 10
 })
 
 const isSelectedSpellOnCooldown = computed(() => {
-  if (['AA', 'P'].includes(actionCreatorSpell.value)) return false
-  if (lastCastTimeForSelectedSpell.value < 0) return false
+  if (['AA', 'P'].includes(actionCreatorSpell.value)) { return false }
+  if (lastCastTimeForSelectedSpell.value < 0) { return false }
   return actionCreatorTime.value < nextReadyTimeForSelectedSpell.value - 0.05
 })
 
@@ -358,7 +353,7 @@ watch(
     const isBlue = newActorId <= 5
     const oppSlots = isBlue ? selectedDefenderSlots.value : selectedAttackerSlots.value
     const firstId = oppSlots[0]?.id
-    actionCreatorTargetIds.value = firstId !== undefined ? [firstId] : []
+    actionCreatorTargetIds.value = firstId === undefined ? [] : [firstId]
     if (actionCreatorSpell.value === 'P') {
       actionCreatorSpell.value = 'Q'
     }
@@ -366,17 +361,15 @@ watch(
   { immediate: true },
 )
 
-const isAllTargetsSelected = computed(() => {
-  return (
+const isAllTargetsSelected = computed(() => (
     availableTargets.value.length > 0 &&
     availableTargets.value.every((s) => actionCreatorTargetIds.value.includes(s.id))
-  )
-})
+  ))
 
 const toggleSelectAllTargets = () => {
   if (isAllTargetsSelected.value) {
     const firstId = availableTargets.value[0]?.id
-    actionCreatorTargetIds.value = firstId !== undefined ? [firstId] : []
+    actionCreatorTargetIds.value = firstId === undefined ? [] : [firstId]
   } else {
     actionCreatorTargetIds.value = availableTargets.value.map((s) => s.id)
   }
@@ -399,10 +392,10 @@ const clearActionsAndResetTime = () => {
 }
 
 const moveActionUp = (index: number) => {
-  if (index <= 0) return
+  if (index <= 0) { return }
   const current = teamfightActions.value[index]
   const prev = teamfightActions.value[index - 1]
-  if (!current || !prev) return
+  if (!(current && prev)) { return }
   if (
     current.timestamp !== undefined &&
     prev.timestamp !== undefined &&
@@ -416,10 +409,10 @@ const moveActionUp = (index: number) => {
 }
 
 const moveActionDown = (index: number) => {
-  if (index >= teamfightActions.value.length - 1) return
+  if (index >= teamfightActions.value.length - 1) { return }
   const current = teamfightActions.value[index]
   const next = teamfightActions.value[index + 1]
-  if (!current || !next) return
+  if (!(current && next)) { return }
   if (
     current.timestamp !== undefined &&
     next.timestamp !== undefined &&
@@ -434,15 +427,15 @@ const moveActionDown = (index: number) => {
 
 const openWorkbenchForSlot = (slotId: number) => {
   const slot = [...blueDraft.value, ...redDraft.value].find((s) => s.id === slotId)
-  if (slot) selectCustomizerSlot(slot)
+  if (slot) { selectCustomizerSlot(slot) }
   router.push('/')
 }
 
 // Stats helper
 const getCalculatedStatsForSlot = (slot: DraftSlot) => {
-  if (!slot?.champion) return null
+  if (!slot?.champion) { return null }
   const base = calculateStats(slot)
-  if (!base) return null
+  if (!base) { return null }
   const isAttacker = blueDraft.value.some((b) => b.id === slot.id)
   const mStats = calculateMonsterBuffStats(isAttacker ? attackerBuffs.value : defenderBuffs.value)
 
@@ -453,14 +446,14 @@ const getCalculatedStatsForSlot = (slot: DraftSlot) => {
 
   if (itemPassives.hasBlackfireTorch) {
     let maxTargetsHit = 0
-    teamfightActions.value.forEach((actStep) => {
+    for (const actStep of teamfightActions.value) {
       if (actStep.actorSlotId === slot.id && ['Q', 'W', 'E', 'R', 'P'].includes(actStep.action)) {
         const count = Math.min(5, Math.max(1, actStep.targetSlotIds.length))
         if (count > maxTargetsHit) {
           maxTargetsHit = count
         }
       }
-    })
+    }
     if (maxTargetsHit > 0) {
       const extraApPct = maxTargetsHit * 0.04
       // Stacks additively with other sources of % AP (Rabadon, Infernal Might)
@@ -514,21 +507,21 @@ const combatResults = computed(() => {
 
 const blueDamageSharePct = computed(() => {
   const total = combatResults.value.blueTeamTotalDamage + combatResults.value.redTeamTotalDamage
-  if (total <= 0) return 50
+  if (total <= 0) { return 50 }
   return Math.round((combatResults.value.blueTeamTotalDamage / total) * 100)
 })
 
 // Last Combat Event Time & Action for smart combo queuing
 const lastCombatEventTime = computed(() => {
   const evts = combatResults.value?.events || []
-  if (evts.length === 0) return 0
+  if (evts.length === 0) { return 0 }
   const maxTime = Math.max(...evts.map((e) => e.timestamp))
   return Math.round(maxTime * 10) / 10
 })
 
 const lastCombatEventAction = computed(() => {
   const evts = combatResults.value?.events || []
-  if (evts.length === 0) return ''
+  if (evts.length === 0) { return '' }
   const maxTime = lastCombatEventTime.value
   const lastEvt = evts.findLast((e) => Math.abs(e.timestamp - maxTime) < 0.05)
   return lastEvt?.action || ''
@@ -545,9 +538,9 @@ const eventFilter = ref<'all' | 'blue' | 'red' | 'dot'>('all')
 
 const filteredEvents = computed(() => {
   const evts = combatResults.value.events
-  if (eventFilter.value === 'blue') return evts.filter((e) => e.actorSide === 'blue')
-  if (eventFilter.value === 'red') return evts.filter((e) => e.actorSide === 'red')
-  if (eventFilter.value === 'dot') return evts.filter((e) => e.isDot)
+  if (eventFilter.value === 'blue') { return evts.filter((e) => e.actorSide === 'blue') }
+  if (eventFilter.value === 'red') { return evts.filter((e) => e.actorSide === 'red') }
+  if (eventFilter.value === 'dot') { return evts.filter((e) => e.isDot) }
   return evts
 })
 

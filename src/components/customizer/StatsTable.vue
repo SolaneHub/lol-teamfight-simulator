@@ -9,9 +9,7 @@
       </h2>
     </slot>
 
-    <div
-      tabindex="0"
-      role="region"
+    <section
       aria-labelledby="stats-table-heading"
       class="stats-table-wrapper bg-slate-950 border border-slate-900 rounded-xl custom-scrollbar"
     >
@@ -361,7 +359,7 @@
           </tr>
         </tbody>
       </table>
-    </div>
+    </section>
   </div>
 </template>
 

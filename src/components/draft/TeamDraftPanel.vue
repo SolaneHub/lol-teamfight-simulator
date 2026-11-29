@@ -219,9 +219,7 @@ const draftStore = useDraftStore()
 const { blueDraft, redDraft, selectedSlotId } = storeToRefs(draftStore)
 const { unassignSlot, selectCustomizerSlot } = draftStore
 
-const slots = computed(() => {
-  return props.side === 'blue' ? blueDraft.value : redDraft.value
-})
+const slots = computed(() => props.side === 'blue' ? blueDraft.value : redDraft.value)
 
 const onSlotClick = (slot: DraftSlot) => {
   selectCustomizerSlot(slot)
@@ -240,14 +238,13 @@ const getSlotClass = (slot: DraftSlot) => {
           ? 'border-sky-400 ring-2 ring-sky-400/50 shadow-xl shadow-sky-500/25'
           : 'border-rose-400 ring-2 ring-rose-400/50 shadow-xl shadow-rose-500/25'
       }`
-    } else {
+    }
       return `${baseClasses} ${alignment} bg-slate-900 border-slate-800 shadow-md shadow-black/30 hover:scale-[1.02] ${
         props.side === 'blue'
           ? 'hover:border-sky-400 hover:ring-2 hover:ring-sky-400/30 hover:shadow-xl hover:shadow-sky-500/20'
           : 'hover:border-rose-400 hover:ring-2 hover:ring-rose-400/30 hover:shadow-xl hover:shadow-rose-500/20'
       }`
-    }
-  } else {
+  }
     // Empty slot
     if (isSelected) {
       return `${baseClasses} ${alignment} scale-[1.02] ${
@@ -255,13 +252,11 @@ const getSlotClass = (slot: DraftSlot) => {
           ? 'bg-sky-950/40 border-sky-400 ring-2 ring-sky-400/50 shadow-xl shadow-sky-500/25'
           : 'bg-rose-950/40 border-rose-400 ring-2 ring-rose-400/50 shadow-xl shadow-rose-500/25'
       }`
-    } else {
+    }
       return `${baseClasses} ${alignment} bg-[#131926] border-slate-800 shadow-md shadow-black/30 hover:scale-[1.02] ${
         props.side === 'blue'
           ? 'hover:border-sky-400 hover:ring-2 hover:ring-sky-400/30 hover:shadow-xl hover:shadow-sky-500/20 hover:bg-sky-950/20'
           : 'hover:border-rose-400 hover:ring-2 hover:ring-rose-400/30 hover:shadow-xl hover:shadow-rose-500/20 hover:bg-rose-950/20'
       }`
-    }
-  }
 }
 </script>

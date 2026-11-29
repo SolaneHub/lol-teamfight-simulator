@@ -50,11 +50,10 @@
           <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
             Your Playstyle / Archetype
           </span>
-          <div
-            role="group"
+          <fieldset
             aria-label="AP champion archetype"
             data-testid="bloodletter-role-input"
-            class="flex flex-col gap-2"
+            class="flex flex-col gap-2 border-0 p-0 m-0"
           >
             <button
               v-for="role in rolePresets"
@@ -79,7 +78,7 @@
                 {{ role.examples }}
               </span>
             </button>
-          </div>
+          </fieldset>
         </div>
       </div>
 
@@ -115,11 +114,10 @@
               {{ form.alliedApSources + 1 }} AP total
             </span>
           </div>
-          <div
-            role="group"
+          <fieldset
             aria-label="Number of allied AP teammates"
             data-testid="bloodletter-allies-input"
-            class="grid grid-cols-4 gap-1.5"
+            class="grid grid-cols-4 gap-1.5 border-0 p-0 m-0"
           >
             <button
               v-for="count in [0, 1, 2, 3]"
@@ -138,7 +136,7 @@
                 {{ count === 0 ? 'Solo' : `+${count} AP` }}
               </span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Fight Duration -->
@@ -149,11 +147,10 @@
               {{ form.fightDurationSec }}s · {{ analysis.timeToFullStacksSec.toFixed(1) }}s ramp
             </span>
           </div>
-          <div
-            role="group"
+          <fieldset
             aria-label="Fight duration pattern"
             data-testid="bloodletter-duration-input"
-            class="grid grid-cols-3 gap-1.5"
+            class="grid grid-cols-3 gap-1.5 border-0 p-0 m-0"
           >
             <button
               v-for="preset in fightPresets"
@@ -173,7 +170,7 @@
                 {{ preset.sec }}s
               </span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Enemy MR Slider + Presets -->
@@ -199,7 +196,7 @@
             data-testid="bloodletter-mr-input"
             class="accent-rose-400 w-full cursor-pointer"
           />
-          <div role="group" aria-label="Enemy magic resist preset" class="grid grid-cols-2 gap-1.5">
+          <fieldset aria-label="Enemy magic resist preset" class="grid grid-cols-2 gap-1.5 border-0 p-0 m-0">
             <button
               v-for="col in PEN_MATRIX_MR_COLUMNS"
               :key="col.mr"
@@ -216,7 +213,7 @@
               <span class="text-xs leading-snug">{{ col.label }}</span>
               <span class="text-xs font-mono text-slate-400 tabular-nums">{{ col.mr }} MR</span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Flat Magic Pen Presets -->
@@ -227,7 +224,7 @@
               {{ form.flatMagicPen }} Flat Pen
             </span>
           </div>
-          <div role="group" aria-label="Flat magic pen preset" class="grid grid-cols-3 gap-1.5">
+          <fieldset aria-label="Flat magic pen preset" class="grid grid-cols-3 gap-1.5 border-0 p-0 m-0">
             <button
               v-for="preset in flatPenPresets"
               :key="preset.label"
@@ -246,7 +243,7 @@
                 {{ preset.pen }}
               </span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Spell Hit Rate -->
@@ -886,32 +883,32 @@ const selectMatrixScenario = (alliedAp: number, mr: number) => {
 }
 
 const itemLabel = (item: BloodletterRecommendedItem): string => {
-  if (item === 'BLOODLETTER') return "Bloodletter's Curse"
-  if (item === 'CRYPTBLOOM') return 'Cryptbloom'
+  if (item === 'BLOODLETTER') { return "Bloodletter's Curse" }
+  if (item === 'CRYPTBLOOM') { return 'Cryptbloom' }
   return 'Void Staff'
 }
 
 const shortItemLabel = (item: BloodletterRecommendedItem): string => {
-  if (item === 'BLOODLETTER') return 'Bloodletter'
-  if (item === 'CRYPTBLOOM') return 'Cryptbloom'
+  if (item === 'BLOODLETTER') { return 'Bloodletter' }
+  if (item === 'CRYPTBLOOM') { return 'Cryptbloom' }
   return 'Void Staff'
 }
 
 const itemBadgeClass = (item: BloodletterRecommendedItem): string => {
-  if (item === 'BLOODLETTER') return 'bg-rose-500/20 text-rose-200 ring-rose-400/50'
-  if (item === 'CRYPTBLOOM') return 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/50'
+  if (item === 'BLOODLETTER') { return 'bg-rose-500/20 text-rose-200 ring-rose-400/50' }
+  if (item === 'CRYPTBLOOM') { return 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/50' }
   return 'bg-purple-500/20 text-purple-200 ring-purple-400/50'
 }
 
 const matrixCellClass = (item: BloodletterRecommendedItem): string => {
-  if (item === 'BLOODLETTER') return 'bg-rose-500/15 border-rose-400/45 text-rose-200'
-  if (item === 'CRYPTBLOOM') return 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
+  if (item === 'BLOODLETTER') { return 'bg-rose-500/15 border-rose-400/45 text-rose-200' }
+  if (item === 'CRYPTBLOOM') { return 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200' }
   return 'bg-purple-500/15 border-purple-400/45 text-purple-200'
 }
 
 const findItemIcon = (id: string, nameSubstr: string): string => {
   const byId = ddragon.allItems.find((i) => String(i.id) === id)
-  if (byId) return getItemIconUrl(byId)
+  if (byId) { return getItemIconUrl(byId) }
   const lower = nameSubstr.toLowerCase()
   const byName = ddragon.allItems.find((i) => i.name.toLowerCase().includes(lower))
   return byName ? getItemIconUrl(byName) : ''

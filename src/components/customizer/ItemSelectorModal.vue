@@ -171,12 +171,12 @@ const isOutsideDialog = (e: PointerEvent, dialog: HTMLDialogElement) => {
 }
 
 const onPointerDown = (e: PointerEvent) => {
-  if (supportsClosedBy || !dialogRef.value) return
+  if (supportsClosedBy || !dialogRef.value) { return }
   pressedOutside = isOutsideDialog(e, dialogRef.value)
 }
 
 const onPointerUp = (e: PointerEvent) => {
-  if (supportsClosedBy || !dialogRef.value) return
+  if (supportsClosedBy || !dialogRef.value) { return }
   if (pressedOutside && isOutsideDialog(e, dialogRef.value)) {
     dialogRef.value.close()
   }
@@ -185,7 +185,7 @@ const onPointerUp = (e: PointerEvent) => {
 
 const syncDialogState = (open: boolean) => {
   const dialog = dialogRef.value
-  if (!dialog) return
+  if (!dialog) { return }
   if (open && !dialog.open) {
     dialog.showModal()
   } else if (!open && dialog.open) {
@@ -276,8 +276,8 @@ const isWorldAtlasOrUpgrade = (item: Item): boolean => {
 const purchasableItems = computed(() => {
   const seenNames = new Set<string>()
   return allItems.value.filter((item) => {
-    if (item.id.length !== 4) return false
-    if (item.name.startsWith("Guardian's ")) return false
+    if (item.id.length !== 4) { return false }
+    if (item.name.startsWith("Guardian's ")) { return false }
 
     const nameLower = item.name.toLowerCase()
     if (
@@ -292,8 +292,9 @@ const purchasableItems = computed(() => {
       nameLower.includes('control ward') ||
       nameLower.includes('elixir') ||
       nameLower.includes('augment level')
-    )
+    ) {
       return false
+    }
 
     const cats = item.tags || []
     if (
@@ -305,33 +306,29 @@ const purchasableItems = computed(() => {
       return false
     }
 
-    if (activeCustomizerSlot.value && activeCustomizerSlot.value.role !== 'Support') {
-      if (isWorldAtlasOrUpgrade(item)) {
+    if (activeCustomizerSlot.value && activeCustomizerSlot.value.role !== 'Support' && isWorldAtlasOrUpgrade(item)) {
         return false
       }
-    }
 
     const isTearUpgrade = ['3040', '3042', '3121'].includes(item.id)
     const isPurchasable = item.gold.purchasable || isTearUpgrade
-    if (!isPurchasable || item.gold.total <= 0) return false
-    const isOnSR = item.iconPath ? true : item.maps?.['11'] === true || isTearUpgrade
-    if (!isOnSR) return false
-    if (item.requiredAlly === 'Ornn') return false
-    if (item.requiredChampion && activeCustomizerSlot.value) {
-      if (item.requiredChampion !== activeCustomizerSlot.value.champion?.name) {
+    if (!isPurchasable || item.gold.total <= 0) { return false }
+    const isOnSr = item.iconPath ? true : item.maps?.['11'] === true || isTearUpgrade
+    if (!isOnSr) { return false }
+    if (item.requiredAlly === 'Ornn') { return false }
+    if (item.requiredChampion && activeCustomizerSlot.value && item.requiredChampion !== activeCustomizerSlot.value.champion?.name) {
         return false
       }
-    }
     const isInStore = item.inStore !== false || isTearUpgrade
-    if (!isInStore) return false
-    if (seenNames.has(item.name)) return false
+    if (!isInStore) { return false }
+    if (seenNames.has(item.name)) { return false }
     seenNames.add(item.name)
     return true
   })
 })
 
 const filteredPickerItems = computed(() => {
-  if (!activeCustomizerSlot.value) return []
+  if (!activeCustomizerSlot.value) { return [] }
 
   let list = [...purchasableItems.value]
 
@@ -390,7 +387,7 @@ const filteredPickerItems = computed(() => {
   }
 
   // 3. Search query
-  if (!itemSearchQuery.value.trim()) return list
+  if (!itemSearchQuery.value.trim()) { return list }
   const q = itemSearchQuery.value.toLowerCase().trim()
   return list.filter((item) => {
     const matchesName = item.name.toLowerCase().includes(q)
@@ -413,10 +410,10 @@ const filteredPickerItemsGrouped = computed(() => {
     legendary: [] as Item[],
   }
 
-  filteredPickerItems.value.forEach((item) => {
+  for (const item of filteredPickerItems.value) {
     const tier = getItemTier(item)
     groups[tier].push(item)
-  })
+  }
 
   // Sort each section from cheapest to most expensive
   for (const tier of Object.keys(groups) as (keyof typeof groups)[]) {

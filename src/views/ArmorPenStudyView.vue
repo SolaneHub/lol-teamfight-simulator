@@ -78,7 +78,7 @@
               {{ Math.min(100, form.existingCritPct + 25) }}% after item
             </span>
           </div>
-          <div role="group" aria-label="Existing crit chance" class="grid grid-cols-4 gap-1.5">
+          <fieldset aria-label="Existing crit chance" class="grid grid-cols-4 gap-1.5 border-0 p-0 m-0">
             <button
               v-for="crit in [0, 25, 50, 75]"
               :key="crit"
@@ -94,7 +94,7 @@
             >
               <span class="block text-sm font-mono leading-snug">{{ crit }}%</span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Enemy Armor Slider + Presets -->
@@ -120,7 +120,7 @@
             data-testid="armor-pen-armor-input"
             class="accent-orange-400 w-full cursor-pointer"
           />
-          <div role="group" aria-label="Enemy armor preset" class="grid grid-cols-2 gap-1.5">
+          <fieldset aria-label="Enemy armor preset" class="grid grid-cols-2 gap-1.5 border-0 p-0 m-0">
             <button
               v-for="col in ARMOR_MATRIX_COLUMNS"
               :key="col.armor"
@@ -137,7 +137,7 @@
               <span class="text-xs leading-snug">{{ col.label }}</span>
               <span class="text-xs font-mono text-slate-400 tabular-nums">{{ col.armor }}</span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Enemy Bonus HP (Drives LDR Giant Slayer) -->
@@ -753,7 +753,6 @@
 import { computed, reactive } from 'vue'
 import { getItemIconUrl } from '@/data/itemService'
 import {
-  ARMOR_MATRIX_BONUS_HP_ROWS,
   ARMOR_MATRIX_COLUMNS,
   ARMOR_PEN_MAX_ARMOR,
   ARMOR_PEN_MIN_ARMOR,
@@ -776,9 +775,6 @@ const chartArmorTicks = [40, 100, 165, 235, 300].map((armor) => ({
 }))
 const chartArmorGridTicks = chartArmorTicks.filter((t) => !t.edge)
 
-// Reference ARMOR_MATRIX_BONUS_HP_ROWS so the matrix row count stays coupled to the engine
-const matrixRowCount = ARMOR_MATRIX_BONUS_HP_ROWS.length
-
 const form = reactive<ArmorPenInput>({
   currentAd: 220,
   existingCritPct: 50,
@@ -793,10 +789,7 @@ const form = reactive<ArmorPenInput>({
 
 const analysis = computed(() => computeArmorPenAnalysis(form))
 const curves = computed(() => computeArmorPenComparisonCurves(form))
-const decisionMatrix = computed(() => {
-  void matrixRowCount
-  return computeArmorPenDecisionMatrix(form)
-})
+const decisionMatrix = computed(() => computeArmorPenDecisionMatrix(form))
 
 const selectMatrixScenario = (bonusHp: number, armor: number) => {
   form.targetBonusHp = bonusHp
@@ -804,32 +797,32 @@ const selectMatrixScenario = (bonusHp: number, armor: number) => {
 }
 
 const itemLabel = (item: ArmorPenRecommendedItem): string => {
-  if (item === 'LDR') return "Lord Dominik's Regards"
-  if (item === 'COLLECTOR') return 'The Collector'
+  if (item === 'LDR') { return "Lord Dominik's Regards" }
+  if (item === 'COLLECTOR') { return 'The Collector' }
   return 'Mortal Reminder'
 }
 
 const shortItemLabel = (item: ArmorPenRecommendedItem): string => {
-  if (item === 'LDR') return 'LDR'
-  if (item === 'COLLECTOR') return 'Collector'
+  if (item === 'LDR') { return 'LDR' }
+  if (item === 'COLLECTOR') { return 'Collector' }
   return 'Mortal'
 }
 
 const itemBadgeClass = (item: ArmorPenRecommendedItem): string => {
-  if (item === 'LDR') return 'bg-sky-500/20 text-sky-200 ring-sky-400/50'
-  if (item === 'COLLECTOR') return 'bg-amber-500/20 text-amber-200 ring-amber-400/50'
+  if (item === 'LDR') { return 'bg-sky-500/20 text-sky-200 ring-sky-400/50' }
+  if (item === 'COLLECTOR') { return 'bg-amber-500/20 text-amber-200 ring-amber-400/50' }
   return 'bg-emerald-500/20 text-emerald-200 ring-emerald-400/50'
 }
 
 const matrixCellClass = (item: ArmorPenRecommendedItem): string => {
-  if (item === 'LDR') return 'bg-sky-500/15 border-sky-400/45 text-sky-200'
-  if (item === 'COLLECTOR') return 'bg-amber-500/15 border-amber-400/45 text-amber-200'
+  if (item === 'LDR') { return 'bg-sky-500/15 border-sky-400/45 text-sky-200' }
+  if (item === 'COLLECTOR') { return 'bg-amber-500/15 border-amber-400/45 text-amber-200' }
   return 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
 }
 
 const findItemIcon = (id: string, nameSubstr: string): string => {
   const byId = ddragon.allItems.find((i) => String(i.id) === id)
-  if (byId) return getItemIconUrl(byId)
+  if (byId) { return getItemIconUrl(byId) }
   const lower = nameSubstr.toLowerCase()
   const byName = ddragon.allItems.find((i) => i.name.toLowerCase().includes(lower))
   return byName ? getItemIconUrl(byName) : ''

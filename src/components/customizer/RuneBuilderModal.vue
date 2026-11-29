@@ -534,12 +534,12 @@ const isOutsideDialog = (e: PointerEvent, dialog: HTMLDialogElement) => {
 }
 
 const onPointerDown = (e: PointerEvent) => {
-  if (supportsClosedBy || !dialogRef.value) return
+  if (supportsClosedBy || !dialogRef.value) { return }
   pressedOutside = isOutsideDialog(e, dialogRef.value)
 }
 
 const onPointerUp = (e: PointerEvent) => {
-  if (supportsClosedBy || !dialogRef.value) return
+  if (supportsClosedBy || !dialogRef.value) { return }
   if (pressedOutside && isOutsideDialog(e, dialogRef.value)) {
     dialogRef.value.close()
   }
@@ -548,7 +548,7 @@ const onPointerUp = (e: PointerEvent) => {
 
 const syncDialogState = (open: boolean) => {
   const dialog = dialogRef.value
-  if (!dialog) return
+  if (!dialog) { return }
   if (open && !dialog.open) {
     dialog.showModal()
   } else if (!open && dialog.open) {
@@ -659,7 +659,7 @@ const onMouseMove = (e: MouseEvent) => {
 }
 
 const showRuneTooltip = (rune: Rune | RuneKeystone | string | null, category: string) => {
-  if (!rune) return
+  if (!rune) { return }
   if (typeof rune === 'string' && shardInfoMap[rune]) {
     hoveredRune.value = shardInfoMap[rune]
     return
@@ -668,7 +668,7 @@ const showRuneTooltip = (rune: Rune | RuneKeystone | string | null, category: st
     hoveredRune.value = {
       ...rune,
       category:
-        category || ((rune as unknown as Record<string, unknown>).category as string) || 'Rune',
+        category || ((rune as unknown as Record<string, unknown>)['category'] as string) || 'Rune',
     }
   }
 }
@@ -683,16 +683,16 @@ const orderedRunes = computed(() => {
 })
 
 const isPrimaryRuneSelected = (slotIdx: number, runeId: number): boolean => {
-  if (!activeCustomizerSlot.value) return false
-  if (slotIdx === 0) return activeCustomizerSlot.value.primaryKeystone?.id === runeId
-  if (slotIdx === 1) return activeCustomizerSlot.value.primaryRune1?.id === runeId
-  if (slotIdx === 2) return activeCustomizerSlot.value.primaryRune2?.id === runeId
-  if (slotIdx === 3) return activeCustomizerSlot.value.primaryRune3?.id === runeId
+  if (!activeCustomizerSlot.value) { return false }
+  if (slotIdx === 0) { return activeCustomizerSlot.value.primaryKeystone?.id === runeId }
+  if (slotIdx === 1) { return activeCustomizerSlot.value.primaryRune1?.id === runeId }
+  if (slotIdx === 2) { return activeCustomizerSlot.value.primaryRune2?.id === runeId }
+  if (slotIdx === 3) { return activeCustomizerSlot.value.primaryRune3?.id === runeId }
   return false
 }
 
 const isSecondaryRuneSelected = (runeId: number): boolean => {
-  if (!activeCustomizerSlot.value) return false
+  if (!activeCustomizerSlot.value) { return false }
   return (
     activeCustomizerSlot.value.secondaryRune1?.id === runeId ||
     activeCustomizerSlot.value.secondaryRune2?.id === runeId
@@ -769,7 +769,7 @@ const pathThemes: Record<number, PathTheme> = {
 }
 
 const getPathTheme = (pathId?: number): PathTheme => {
-  if (!pathId || !pathThemes[pathId]) {
+  if (!(pathId && pathThemes[pathId])) {
     return {
       border: 'border-slate-800',
       text: 'text-slate-400',

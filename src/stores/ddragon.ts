@@ -6,6 +6,8 @@ import { runeService } from '@/data/runeService'
 import type { Champion, Item, RuneKeystone } from '@/types'
 import { readStorage, writeStorage } from './persistence'
 
+const PATCH_VERSION_RE = /^\d+\.\d+\.\d+$/u
+
 export const useDDragonStore = defineStore('ddragon', () => {
   const allChampions = ref<Champion[]>([])
   const allItems = ref<Item[]>([])
@@ -25,7 +27,7 @@ export const useDDragonStore = defineStore('ddragon', () => {
       const contentType = localRes.headers.get('content-type') || ''
       if (localRes.ok && !contentType.includes('text/html')) {
         const localJson = (await localRes.json()) as { patch?: string }
-        if (localJson?.patch && /^\d+\.\d+\.\d+$/.test(localJson.patch)) {
+        if (localJson.patch && PATCH_VERSION_RE.test(localJson.patch)) {
           latestPatchVersion.value = localJson.patch
           availablePatches.value = ['latest']
           if (
@@ -44,11 +46,13 @@ export const useDDragonStore = defineStore('ddragon', () => {
 
     try {
       const res = await fetch('https://ddragon.leagueoflegends.com/api/versions.json')
-      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`)
+      if (!res.ok) {
+        throw new Error(`HTTP error! status: ${res.status}`)
+      }
       const versions: string[] = await res.json()
 
       // Filter out PBE/special builds (only standard X.Y.Z version strings)
-      const validVersions = versions.filter((v) => /^\d+\.\d+\.\d+$/.test(v))
+      const validVersions = versions.filter((v) => PATCH_VERSION_RE.test(v))
       if (validVersions.length > 0 && validVersions[0]) {
         latestPatchVersion.value = validVersions[0]
       }
@@ -62,8 +66,7 @@ export const useDDragonStore = defineStore('ddragon', () => {
         writeStorage('selectedPatch', currentPatch.value)
       }
       return topPatches
-    } catch (err) {
-      console.warn('Failed to fetch Riot patch versions, using fallback patches:', err)
+    } catch {
       availablePatches.value = ['latest']
       return availablePatches.value
     }
@@ -96,8 +99,8 @@ export const useDDragonStore = defineStore('ddragon', () => {
       if (loadedData) {
         spellFormulasData.value = loadedData
       }
-    } catch (err) {
-      console.warn('Failed to load spell formulas:', err)
+    } catch {
+      // Optional spellFormulas.json failed to load; continue with fallback formulas
     }
   }
 
@@ -127,14 +130,15 @@ export const useDDragonStore = defineStore('ddragon', () => {
       allRunes.value = runes
     } catch (err: unknown) {
       error.value = (err as Error).message || 'Failed to load DDragon assets'
-      console.error('DDragon loader error:', err)
     } finally {
       isLoading.value = false
     }
   }
 
   const setPatch = async (newPatch: string) => {
-    if (newPatch === currentPatch.value && allChampions.value.length > 0) return
+    if (newPatch === currentPatch.value && allChampions.value.length > 0) {
+      return
+    }
     currentPatch.value = newPatch
     writeStorage('selectedPatch', newPatch)
     isPatchLoading.value = true

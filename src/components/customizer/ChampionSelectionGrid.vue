@@ -158,13 +158,11 @@ const { allChampions, isLoading: isLoadingChampions } = storeToRefs(ddragonStore
 
 const searchQuery = ref('')
 
-const selectedSlot = computed(() => {
-  return (
+const selectedSlot = computed(() => (
     activeCustomizerSlot.value ||
     [...blueDraft.value, ...redDraft.value].find((s) => s.id === selectedSlotId.value) ||
     blueDraft.value[0]
-  )
-})
+  ))
 
 const filteredChampions = computed(() => {
   const pickedIds = new Set([
@@ -174,7 +172,7 @@ const filteredChampions = computed(() => {
 
   const list = allChampions.value.filter((c) => !pickedIds.has(c.id))
 
-  if (!searchQuery.value.trim()) return list
+  if (!searchQuery.value.trim()) { return list }
   const q = searchQuery.value.toLowerCase().trim()
   return list.filter((c) => c.name.toLowerCase().includes(q))
 })

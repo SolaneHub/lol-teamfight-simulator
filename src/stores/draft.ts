@@ -13,7 +13,7 @@ function createEmptyDraftSlot(
     role,
     champion: null,
     level: 1,
-    items: Array(role === 'Bot' ? 7 : 6).fill(null),
+    items: new Array(role === 'Bot' ? 7 : 6).fill(null),
     primaryPath: null,
     primaryKeystone: null,
     primaryRune1: null,
@@ -77,7 +77,9 @@ export const useDraftStore = defineStore('draft', () => {
       blueDraft.value.some((s) => s.champion?.id === champ.id) ||
       redDraft.value.some((s) => s.champion?.id === champ.id)
 
-    if (isAlreadySelected) return
+    if (isAlreadySelected) {
+      return
+    }
 
     const blueSlot = blueDraft.value.find((s) => s.id === selectedSlotId.value)
     if (blueSlot) {
@@ -96,8 +98,8 @@ export const useDraftStore = defineStore('draft', () => {
   const unassignSlot = (slot: DraftSlot) => {
     slot.champion = null
     slot.level = 1
-    slot.items = Array(slot.role === 'Bot' ? 7 : 6).fill(null)
-    slot.masterworkItems = Array(slot.role === 'Bot' ? 7 : 6).fill(false)
+    slot.items = new Array(slot.role === 'Bot' ? 7 : 6).fill(null)
+    slot.masterworkItems = new Array(slot.role === 'Bot' ? 7 : 6).fill(false)
     slot.primaryPath = null
     slot.primaryKeystone = null
     slot.primaryRune1 = null
@@ -125,11 +127,11 @@ export const useDraftStore = defineStore('draft', () => {
   }
 
   const resetDraft = () => {
-    blueDraft.value.forEach((slot) => {
+    for (const slot of blueDraft.value) {
       slot.champion = null
       slot.level = 1
-      slot.items = Array(slot.role === 'Bot' ? 7 : 6).fill(null)
-      slot.masterworkItems = Array(slot.role === 'Bot' ? 7 : 6).fill(false)
+      slot.items = new Array(slot.role === 'Bot' ? 7 : 6).fill(null)
+      slot.masterworkItems = new Array(slot.role === 'Bot' ? 7 : 6).fill(false)
       slot.primaryPath = null
       slot.primaryKeystone = null
       slot.primaryRune1 = null
@@ -141,13 +143,13 @@ export const useDraftStore = defineStore('draft', () => {
       slot.shardOffensive = null
       slot.shardFlex = null
       slot.shardDefensive = null
-    })
+    }
 
-    redDraft.value.forEach((slot) => {
+    for (const slot of redDraft.value) {
       slot.champion = null
       slot.level = 1
-      slot.items = Array(slot.role === 'Bot' ? 7 : 6).fill(null)
-      slot.masterworkItems = Array(slot.role === 'Bot' ? 7 : 6).fill(false)
+      slot.items = new Array(slot.role === 'Bot' ? 7 : 6).fill(null)
+      slot.masterworkItems = new Array(slot.role === 'Bot' ? 7 : 6).fill(false)
       slot.primaryPath = null
       slot.primaryKeystone = null
       slot.primaryRune1 = null
@@ -159,16 +161,18 @@ export const useDraftStore = defineStore('draft', () => {
       slot.shardOffensive = null
       slot.shardFlex = null
       slot.shardDefensive = null
-    })
+    }
 
     selectedSlotId.value = 1
     activeCustomizerSlot.value = null
   }
 
   const toggleMasterwork = (itemIndex: number) => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     if (!activeCustomizerSlot.value.masterworkItems) {
-      activeCustomizerSlot.value.masterworkItems = Array(
+      activeCustomizerSlot.value.masterworkItems = new Array(
         activeCustomizerSlot.value.items.length,
       ).fill(false)
     }
@@ -177,7 +181,9 @@ export const useDraftStore = defineStore('draft', () => {
   }
 
   const setSpellRank = (spellIdx: number, rank: number) => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     if (!activeCustomizerSlot.value.spellRanks) {
       activeCustomizerSlot.value.spellRanks = { q: 1, w: 1, e: 1, r: 1 }
     }
@@ -188,7 +194,9 @@ export const useDraftStore = defineStore('draft', () => {
 
   // Rune Builder Operations
   const selectPrimaryPath = (tree: RuneKeystone) => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     activeCustomizerSlot.value.primaryPath = tree
     activeCustomizerSlot.value.primaryKeystone = null
     activeCustomizerSlot.value.primaryRune1 = null
@@ -203,22 +211,33 @@ export const useDraftStore = defineStore('draft', () => {
   }
 
   const selectSecondaryPath = (tree: RuneKeystone) => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     activeCustomizerSlot.value.secondaryPath = tree
     activeCustomizerSlot.value.secondaryRune1 = null
     activeCustomizerSlot.value.secondaryRune2 = null
   }
 
   const selectPrimaryRune = (slotIdx: number, rune: Rune) => {
-    if (!activeCustomizerSlot.value) return
-    if (slotIdx === 0) activeCustomizerSlot.value.primaryKeystone = rune
-    else if (slotIdx === 1) activeCustomizerSlot.value.primaryRune1 = rune
-    else if (slotIdx === 2) activeCustomizerSlot.value.primaryRune2 = rune
-    else if (slotIdx === 3) activeCustomizerSlot.value.primaryRune3 = rune
+    if (!activeCustomizerSlot.value) {
+      return
+    }
+    if (slotIdx === 0) {
+      activeCustomizerSlot.value.primaryKeystone = rune
+    } else if (slotIdx === 1) {
+      activeCustomizerSlot.value.primaryRune1 = rune
+    } else if (slotIdx === 2) {
+      activeCustomizerSlot.value.primaryRune2 = rune
+    } else if (slotIdx === 3) {
+      activeCustomizerSlot.value.primaryRune3 = rune
+    }
   }
 
   const toggleSecondaryRune = (rune: Rune, rowRunes?: Rune[]) => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     const slot = activeCustomizerSlot.value
     if (slot.secondaryRune1?.id === rune.id) {
       slot.secondaryRune1 = null
@@ -230,7 +249,7 @@ export const useDraftStore = defineStore('draft', () => {
     }
 
     let currentLineRunes: Rune[] = rowRunes || []
-    if (!currentLineRunes.length && slot.secondaryPath?.slots) {
+    if (currentLineRunes.length === 0 && slot.secondaryPath?.slots) {
       const parentSlot = slot.secondaryPath.slots.find((s) => s.runes.some((r) => r.id === rune.id))
       if (parentSlot) {
         currentLineRunes = parentSlot.runes
@@ -246,7 +265,7 @@ export const useDraftStore = defineStore('draft', () => {
       slot.secondaryRune2 = rune
     } else if (!slot.secondaryRune1) {
       slot.secondaryRune1 = rune
-    } else if (!slot.secondaryRune2) {
+    } else if (slot.secondaryRune2) {
       slot.secondaryRune2 = rune
     } else {
       slot.secondaryRune2 = rune
@@ -254,7 +273,9 @@ export const useDraftStore = defineStore('draft', () => {
   }
 
   const removeRunePage = () => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     activeCustomizerSlot.value.primaryPath = null
     activeCustomizerSlot.value.primaryKeystone = null
     activeCustomizerSlot.value.primaryRune1 = null
@@ -287,11 +308,13 @@ export const useDraftStore = defineStore('draft', () => {
   }
 
   const setItemStack = (itemIndex: number, stacks: number) => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     if (!activeCustomizerSlot.value.itemStacks) {
-      activeCustomizerSlot.value.itemStacks = Array(activeCustomizerSlot.value.items.length).fill(
-        undefined,
-      )
+      activeCustomizerSlot.value.itemStacks = new Array(
+        activeCustomizerSlot.value.items.length,
+      ).fill(undefined)
     }
     const item = activeCustomizerSlot.value.items[itemIndex]
     const name = item?.name.toLowerCase() || ''
@@ -327,36 +350,51 @@ export const useDraftStore = defineStore('draft', () => {
       itemId === '3119'
 
     let maxStacks = 0
-    if (isHeartsteel) maxStacks = 2000
-    else if (isTear) maxStacks = 360
-    else if (isHubris) maxStacks = 50
-    else if (isMejai) maxStacks = 25
-    else if (isDarkSeal || isRoA) maxStacks = 10
-    else if (isShojin) maxStacks = 4
+    if (isHeartsteel) {
+      maxStacks = 2000
+    } else if (isTear) {
+      maxStacks = 360
+    } else if (isHubris) {
+      maxStacks = 50
+    } else if (isMejai) {
+      maxStacks = 25
+    } else if (isDarkSeal || isRoA) {
+      maxStacks = 10
+    } else if (isShojin) {
+      maxStacks = 4
+    }
 
     const clamped = Math.min(maxStacks, Math.max(0, Number.isNaN(stacks) ? 0 : stacks))
     activeCustomizerSlot.value.itemStacks[itemIndex] = clamped
   }
 
   const setRuneStack = (runeKey: string, stacks: number) => {
-    if (!activeCustomizerSlot.value) return
+    if (!activeCustomizerSlot.value) {
+      return
+    }
     if (!activeCustomizerSlot.value.runeStacks) {
       activeCustomizerSlot.value.runeStacks = {}
     }
     const val = Math.max(0, Number.isNaN(stacks) ? 0 : stacks)
     activeCustomizerSlot.value.runeStacks[runeKey] = val
-    if (runeKey === 'conqueror') activeCustomizerSlot.value.conquerorStacks = val
-    if (runeKey === 'lethalTempo') activeCustomizerSlot.value.lethalTempoStacks = val
-    if (runeKey === 'darkHarvest') activeCustomizerSlot.value.darkHarvestStacks = val
+    if (runeKey === 'conqueror') {
+      activeCustomizerSlot.value.conquerorStacks = val
+    }
+    if (runeKey === 'lethalTempo') {
+      activeCustomizerSlot.value.lethalTempoStacks = val
+    }
+    if (runeKey === 'darkHarvest') {
+      activeCustomizerSlot.value.darkHarvestStacks = val
+    }
   }
 
   const selectItemForSlot = (idx: number, item: Item) => {
     if (activeCustomizerSlot.value) {
       activeCustomizerSlot.value.items[idx] = item
       if (!activeCustomizerSlot.value.itemStacks) {
-        activeCustomizerSlot.value.itemStacks = Array(activeCustomizerSlot.value.items.length).fill(
-          undefined,
-        )
+        activeCustomizerSlot.value.itemStacks = new Array(
+          activeCustomizerSlot.value.items.length,
+        ).fill(undefined)
       }
       const name = item.name.toLowerCase()
       const itemId = String(item.id || '')

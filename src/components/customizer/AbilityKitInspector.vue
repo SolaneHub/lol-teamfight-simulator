@@ -128,10 +128,9 @@
                     <span class="text-xs uppercase tracking-wider text-slate-400 font-bold"
                       >Rank</span
                     >
-                    <div
-                      role="group"
+                    <fieldset
                       :aria-label="`${['Q', 'W', 'E', 'R'][idx]} rank`"
-                      class="flex items-center gap-1.5"
+                      class="flex items-center gap-1.5 border-0 p-0 m-0"
                     >
                       <button
                         v-for="r in idx === 3 ? 3 : 5"
@@ -151,7 +150,7 @@
                       >
                         {{ r }}
                       </button>
-                    </div>
+                    </fieldset>
                   </div>
                 </div>
               </div>
@@ -316,7 +315,7 @@ watch(
 
 
 const getSpellRank = (spellIdx: number): number => {
-  if (!activeCustomizerSlot.value) return 1
+  if (!activeCustomizerSlot.value) { return 1 }
   if (!activeCustomizerSlot.value.spellRanks) {
     activeCustomizerSlot.value.spellRanks = { q: 1, w: 1, e: 1, r: 1 }
   }
@@ -327,7 +326,7 @@ const getSpellRank = (spellIdx: number): number => {
 }
 
 const getSpellHaste = (spellIdx: number): number => {
-  if (!activeCustomizerStats.value) return 0
+  if (!activeCustomizerStats.value) { return 0 }
   const baseHaste = activeCustomizerStats.value.abilityHaste.total || 0
   const basicHaste = activeCustomizerStats.value.abilityHaste.basicAbilityHaste || 0
   if (spellIdx === 3) {
@@ -343,11 +342,16 @@ const getSpellHaste = (spellIdx: number): number => {
   return baseHaste + basicHaste
 }
 
+const HOT_KEY_RE = /(^|_)hot($|_)/u
+const SPELL_LOC_PREFIX_RE = /^\{\{\s*Spell_/iu
+const CALC_PREFIX_RE = /^calc_/u
+const EF_INDEX_RE = /^[ef]([0-9]+)$/iu
+
 const getStatValue = (
   stats: ReturnType<typeof calculateStats> | null | undefined,
   statKey: string,
 ): number => {
-  if (!stats) return 0
+  if (!stats) { return 0 }
   switch (statKey) {
     case 'totalAp':
       return stats.ap?.total || 0
@@ -439,7 +443,7 @@ const isShieldOrHealFormula = (
     return false
   }
 
-  const escapedKey = keyName.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')
+  const escapedKey = keyName.replace(/[-/\\^$*+?.()|[\]{}]/gu, '\\$&')
   const tagShieldRegex = new RegExp(
     `<shield>[^<]*?\\{\\{\\s*${escapedKey}\\s*\\}\\}[^<]*?<\\/shield>`,
     'i',
@@ -448,13 +452,13 @@ const isShieldOrHealFormula = (
     `<(healing|heal)>[^<]*?\\{\\{\\s*${escapedKey}\\s*\\}\\}[^<]*?<\\/(healing|heal)>`,
     'i',
   )
-  if (tagShieldRegex.test(rawTooltip)) return 'shield'
-  if (tagHealingRegex.test(rawTooltip)) return 'heal'
+  if (tagShieldRegex.test(rawTooltip)) { return 'shield' }
+  if (tagHealingRegex.test(rawTooltip)) { return 'heal' }
 
-  if (k.includes('shield') || k.includes('shielding')) return 'shield'
-  const withoutHealth = k.replace(/health/g, '')
-  if (withoutHealth.includes('heal') || withoutHealth.includes('healing')) return 'heal'
-  if (/(^|_)hot($|_)/.test(k) || k.startsWith('totalhot') || k.includes('hotheal')) return 'heal'
+  if (k.includes('shield') || k.includes('shielding')) { return 'shield' }
+  const withoutHealth = k.replace(/health/gu, '')
+  if (withoutHealth.includes('heal') || withoutHealth.includes('healing')) { return 'heal' }
+  if (HOT_KEY_RE.test(k) || k.startsWith('totalhot') || k.includes('hotheal')) { return 'heal' }
 
   return false
 }
@@ -465,16 +469,16 @@ const interpolateSpellTooltip = (
   stats: ReturnType<typeof calculateStats> | null | undefined,
   champId: string,
 ): string => {
-  if (!spell) return ''
+  if (!spell) { return '' }
   const sp = spell as ChampionSpells
   const rawTooltip = sp.tooltip || sp.description || ''
   let tooltip = rawTooltip
 
   // Fallback to description if tooltip is a raw nested localization key
-  if (/^\{\{\s*Spell_/i.test(tooltip.trim())) {
+  if (SPELL_LOC_PREFIX_RE.test(tooltip.trim())) {
     tooltip = sp.description || tooltip
   }
-  tooltip = tooltip.replace(/\{\{\s*Spell_[^}]+\}\}/gi, '')
+  tooltip = tooltip.replace(/\{\{\s*Spell_[^}]+\}\}/giu, '')
 
   // Format all Riot HTML tags with vibrant Tailwind classes
   tooltip = formatTooltipTags(tooltip)
@@ -491,11 +495,11 @@ const interpolateSpellTooltip = (
   > | null
 
   // Find all {{ placeholder }} occurrences in the tooltip
-  const placeholdersInTooltip = Array.from(tooltip.matchAll(/\{\{\s*([^}]+?)\s*\}\}/g))
+  const placeholdersInTooltip = Array.from(tooltip.matchAll(/\{\{\s*([^}]+?)\s*\}\}/gu))
 
   for (const match of placeholdersInTooltip) {
     const rawPlaceholder = match[1]?.trim()
-    if (!rawPlaceholder) continue
+    if (!rawPlaceholder) { continue }
 
     // Skip known empty system placeholders
     if (
@@ -516,10 +520,10 @@ const interpolateSpellTooltip = (
     if (cleanName.includes('*')) {
       const parts = cleanName.split('*')
       cleanName = parts[0]?.trim() || cleanName
-      const multVal = parseFloat(parts[1]?.trim() || '1')
+      const multVal = Number.parseFloat(parts[1]?.trim() || '1')
       if (!Number.isNaN(multVal)) {
         multiplier = multVal
-        if (multVal < 0) isNegativeMultiplier = true
+        if (multVal < 0) { isNegativeMultiplier = true }
       }
     }
 
@@ -544,7 +548,7 @@ const interpolateSpellTooltip = (
         cleanName,
         cleanName.toLowerCase(),
         `calc_${cleanName.toLowerCase()}`,
-        cleanName.toLowerCase().replace(/^calc_/, ''),
+        cleanName.toLowerCase().replace(CALC_PREFIX_RE, ''),
       ]
 
       let matchedKey = Object.keys(spellConfig).find(
@@ -553,9 +557,9 @@ const interpolateSpellTooltip = (
 
       // Positional fallback: e1 / f1 maps to 1st calc, e2 / f2 maps to 2nd calc in spellConfig
       if (!matchedKey) {
-        const efMatch = cleanName.match(/^[ef]([0-9]+)$/i)
+        const efMatch = cleanName.match(EF_INDEX_RE)
         if (efMatch) {
-          const posIdx = parseInt(efMatch[1] || '1', 10) - 1
+          const posIdx = Number.parseInt(efMatch[1] || '1', 10) - 1
           const keys = Object.keys(spellConfig)
           if (keys[posIdx]) {
             matchedKey = keys[posIdx]
@@ -572,14 +576,14 @@ const interpolateSpellTooltip = (
       if (matchedKey && spellConfig[matchedKey]) {
         const config = spellConfig[matchedKey]
         if (typeof config === 'string' || typeof config === 'number') {
-          const num = parseFloat(config.toString())
+          const num = Number.parseFloat(config.toString())
           const effM = calcEffectiveMultiplier(num)
           let val = Math.round(num * effM * (effectType ? hspMult : 1) * 100) / 100
-          if (isNegativeMultiplier) val = Math.abs(val)
+          if (isNegativeMultiplier) { val = Math.abs(val) }
           replacementValue = val.toString()
         } else if (config && typeof config === 'object') {
-          const baseArr = ((config as Record<string, unknown>).base as number[]) || []
-          const baseRaw = baseArr[rank - 1] ?? baseArr[baseArr.length - 1] ?? 0
+          const baseArr = ((config as Record<string, unknown>)['base'] as number[]) || []
+          const baseRaw = baseArr[rank - 1] ?? baseArr.at(-1) ?? 0
           const effM = calcEffectiveMultiplier(baseRaw)
 
           const keyLower = cleanName.toLowerCase()
@@ -594,24 +598,24 @@ const interpolateSpellTooltip = (
           let base = baseRaw * effM
           let suffix = ''
           if (isRatio && Math.abs(baseRaw) < 1.0 && Math.abs(effM) === 1) {
-            base = base * 100
+            base *= 100
             suffix = '%'
           }
           base = Math.round(base)
-          if (isNegativeMultiplier) base = Math.abs(base)
+          if (isNegativeMultiplier) { base = Math.abs(base) }
 
           const scalings =
-            ((config as Record<string, unknown>).scalings as Array<{
+            ((config as Record<string, unknown>)['scalings'] as Array<{
               ratio: number | number[]
               stat: string
             }>) || []
-          const dmgType = ((config as Record<string, unknown>).type as string) || ''
+          const dmgType = ((config as Record<string, unknown>)['type'] as string) || ''
 
           let colorClass = 'text-slate-200'
-          if (dmgType === 'magic') colorClass = 'text-cyan-400'
-          else if (dmgType === 'physical') colorClass = 'text-orange-400'
-          else if (dmgType === 'true') colorClass = 'text-white font-bold'
-          else if (dmgType === 'cc' || dmgType === 'status') colorClass = 'text-purple-400'
+          if (dmgType === 'magic') { colorClass = 'text-cyan-400' }
+          else if (dmgType === 'physical') { colorClass = 'text-orange-400' }
+          else if (dmgType === 'true') { colorClass = 'text-white font-bold' }
+          else if (dmgType === 'cc' || dmgType === 'status') { colorClass = 'text-purple-400' }
 
           if (effectType === 'shield') {
             colorClass = 'text-slate-100 font-semibold'
@@ -633,7 +637,7 @@ const interpolateSpellTooltip = (
 
             for (const scale of scalings) {
               const rawRatio = Array.isArray(scale.ratio)
-                ? (scale.ratio[rank - 1] ?? scale.ratio[scale.ratio.length - 1] ?? 0)
+                ? (scale.ratio[rank - 1] ?? scale.ratio.at(-1) ?? 0)
                 : (scale.ratio ?? 0)
               const ratioVal = rawRatio * effM
 
@@ -642,15 +646,15 @@ const interpolateSpellTooltip = (
 
               let statLabel = getStatLabel(scale.stat)
               const statColor = getStatColorClass(scale.stat)
-              let ratioPct = Math.round(ratioVal * 10000) / 100
-              if (isNegativeMultiplier) ratioPct = Math.abs(ratioPct)
+              let ratioPct = Math.round(ratioVal * 10_000) / 100
+              if (isNegativeMultiplier) { ratioPct = Math.abs(ratioPct) }
 
               if (
                 (scale.stat === 'bonusHp' || scale.stat === 'totalHp') &&
                 ratioVal > 0 &&
                 ratioVal < 0.005
               ) {
-                ratioPct = Math.round(ratioVal * 1000000) / 100
+                ratioPct = Math.round(ratioVal * 1_000_000) / 100
                 statLabel = `per 100 ${statLabel}`
               }
 
@@ -662,7 +666,7 @@ const interpolateSpellTooltip = (
             let totalValue = Math.round(
               rawTotal * (isRatio && Math.abs(baseRaw) < 1.0 && Math.abs(effM) === 1 ? 100 : 1),
             )
-            if (isNegativeMultiplier) totalValue = Math.abs(totalValue)
+            if (isNegativeMultiplier) { totalValue = Math.abs(totalValue) }
 
             const primaryStatColor = scalings[0] ? getStatColorClass(scalings[0].stat) : colorClass
             let detailsText =
@@ -688,46 +692,46 @@ const interpolateSpellTooltip = (
     // 2. Fallback: DDragon Native effect / vars / effectBurn vectors
     if (!replacementValue) {
       const rawSp = sp as unknown as Record<string, unknown>
-      const efMatch = cleanName.match(/^[ef]([0-9]+)$/i)
+      const efMatch = cleanName.match(EF_INDEX_RE)
       if (efMatch) {
-        const effIndex = parseInt(efMatch[1] || '0', 10)
+        const effIndex = Number.parseInt(efMatch[1] || '0', 10)
         const effArr = sp.effect ? sp.effect[effIndex] : null
-        const effectBurn = rawSp.effectBurn as string[] | undefined
+        const effectBurn = rawSp['effectBurn'] as string[] | undefined
 
         if (Array.isArray(effArr) && effArr.length > 0) {
           const rawVal = effArr[rank - 1] ?? effArr[0] ?? 0
           const effM = calcEffectiveMultiplier(rawVal)
           let val = Math.round(rawVal * effM * 100) / 100
-          if (isNegativeMultiplier) val = Math.abs(val)
+          if (isNegativeMultiplier) { val = Math.abs(val) }
           replacementValue = `<span class="text-cyan-400 font-semibold">${val}</span>`
         } else if (effectBurn?.[effIndex]) {
           const burnParts = effectBurn[effIndex].split('/')
           const burnVal = burnParts[rank - 1] ?? burnParts[0] ?? effectBurn[effIndex]
-          const numVal = parseFloat(burnVal)
-          if (!Number.isNaN(numVal)) {
+          const numVal = Number.parseFloat(burnVal)
+          if (Number.isNaN(numVal)) {
+            replacementValue = `<span class="text-cyan-400 font-semibold">${burnVal}</span>`
+          } else {
             const effM = calcEffectiveMultiplier(numVal)
             let val = Math.round(numVal * effM * 100) / 100
-            if (isNegativeMultiplier) val = Math.abs(val)
+            if (isNegativeMultiplier) { val = Math.abs(val) }
             replacementValue = `<span class="text-cyan-400 font-semibold">${val}</span>`
-          } else {
-            replacementValue = `<span class="text-cyan-400 font-semibold">${burnVal}</span>`
           }
         }
       }
 
       if (!replacementValue && sp.vars) {
         const varMatch = sp.vars.find(
-          (v) => typeof v.key === 'string' && v.key.toLowerCase() === cleanName.toLowerCase(),
+          (v) => typeof v['key'] === 'string' && v['key'].toLowerCase() === cleanName.toLowerCase(),
         )
         if (varMatch) {
           let stat = 'totalAp'
-          if (varMatch.link === 'bonusattackdamage') stat = 'bonusAd'
-          else if (varMatch.link === 'attackdamage') stat = 'totalAd'
-          else if (varMatch.link === 'bonushealth') stat = 'bonusHp'
+          if (varMatch['link'] === 'bonusattackdamage') { stat = 'bonusAd' }
+          else if (varMatch['link'] === 'attackdamage') { stat = 'totalAd' }
+          else if (varMatch['link'] === 'bonushealth') { stat = 'bonusHp' }
 
-          const rawCoeff = Array.isArray(varMatch.coeff)
-            ? (varMatch.coeff[rank - 1] ?? varMatch.coeff[0] ?? 0)
-            : (varMatch.coeff ?? 0)
+          const rawCoeff = Array.isArray(varMatch['coeff'])
+            ? (varMatch['coeff'][rank - 1] ?? varMatch['coeff'][0] ?? 0)
+            : (varMatch['coeff'] ?? 0)
           const ratioVal = rawCoeff * multiplier
 
           const baseArr = sp.effect ? sp.effect[1] : null
@@ -745,7 +749,7 @@ const interpolateSpellTooltip = (
           let base = baseRaw * multiplier
           let suffix = ''
           if (isRatio && Math.abs(baseRaw) < 1.0 && Math.abs(multiplier) === 1) {
-            base = base * 100
+            base *= 100
             suffix = '%'
           }
           base = Math.round(base)
@@ -760,7 +764,7 @@ const interpolateSpellTooltip = (
           )
           const statLabel = getStatLabel(stat)
           const statColor = getStatColorClass(stat)
-          const ratioPct = Math.round(ratioVal * 10000) / 100
+          const ratioPct = Math.round(ratioVal * 10_000) / 100
 
           let detailsText = base > 0 ? `<span class="${statColor}">${base}${suffix}</span>` : ''
           if (ratioPct > 0) {
@@ -775,8 +779,8 @@ const interpolateSpellTooltip = (
           }
 
           let colorClass = 'text-cyan-400 font-semibold'
-          if (effectType === 'shield') colorClass = 'text-slate-100 font-semibold'
-          else if (effectType === 'heal') colorClass = 'text-emerald-400 font-semibold'
+          if (effectType === 'shield') { colorClass = 'text-slate-100 font-semibold' }
+          else if (effectType === 'heal') { colorClass = 'text-emerald-400 font-semibold' }
 
           replacementValue = `<span class="${colorClass}">${totalVal}${suffix}</span>`
           if (detailsText) {
@@ -787,8 +791,8 @@ const interpolateSpellTooltip = (
 
       // 3. Fallback to first effectBurn array value if still not replaced
       if (!replacementValue) {
-        const rawSp = sp as unknown as Record<string, unknown>
-        const effectBurn = rawSp.effectBurn as string[] | undefined
+        const fallbackSp = sp as unknown as Record<string, unknown>
+        const effectBurn = fallbackSp['effectBurn'] as string[] | undefined
         if (effectBurn?.[1]) {
           const burnParts = effectBurn[1].split('/')
           const burnVal = burnParts[rank - 1] ?? burnParts[0] ?? effectBurn[1]
@@ -804,15 +808,15 @@ const interpolateSpellTooltip = (
 
   // Clean up remaining empty system placeholders
   tooltip = tooltip.replace(
-    /\{\{\s*(spellmodifierdescriptionappend|specialabilityoverride|spellmodifierdescription)\s*\}\}/gi,
+    /\{\{\s*(spellmodifierdescriptionappend|specialabilityoverride|spellmodifierdescription)\s*\}\}/giu,
     '',
   )
 
   // Final safety fallback: try extracting from effectBurn before stripping
-  tooltip = tooltip.replace(/\{\{\s*([ef])([0-9]+)\s*\}\}/gi, (_match, _p1, p2) => {
+  tooltip = tooltip.replace(/\{\{\s*([ef])([0-9]+)\s*\}\}/giu, (_match, _p1, p2) => {
     const rawSp = sp as unknown as Record<string, unknown>
-    const effectBurn = rawSp.effectBurn as string[] | undefined
-    const idx = parseInt(p2, 10)
+    const effectBurn = rawSp['effectBurn'] as string[] | undefined
+    const idx = Number.parseInt(p2, 10)
     if (effectBurn?.[idx]) {
       const parts = effectBurn[idx].split('/')
       return `<span class="text-cyan-400 font-semibold">${parts[rank - 1] ?? parts[0]}</span>`
@@ -824,9 +828,9 @@ const interpolateSpellTooltip = (
 }
 
 const getExtrapolatedValueAtLevel = (arr: number[], targetLvl: number): number => {
-  if (!arr || arr.length === 0) return 0
-  if (targetLvl <= arr.length) return arr[targetLvl - 1] ?? arr[arr.length - 1] ?? 0
-  if (arr.length === 1) return arr[0] ?? 0
+  if (!arr || arr.length === 0) { return 0 }
+  if (targetLvl <= arr.length) { return arr[targetLvl - 1] ?? arr.at(-1) ?? 0 }
+  if (arr.length === 1) { return arr[0] ?? 0 }
 
   // If array covers standard levels 1-18 and champion reaches lvl 19 or 20 (Top Lane Quest)
   if (arr.length === 18 && targetLvl > 18) {
@@ -841,9 +845,10 @@ const getExtrapolatedValueAtLevel = (arr: number[], targetLvl: number): number =
     return last
   }
 
-  return arr[arr.length - 1] ?? 0
+  return arr.at(-1) ?? 0
 }
 
+// biome-ignore lint/complexity/useMaxParams: positional API signature
 const interpolatePassiveDescription = (
   passive: ChampionPassive | Record<string, unknown>,
   lvl: number,
@@ -851,19 +856,19 @@ const interpolatePassiveDescription = (
   champId: string,
   role?: string,
 ): string => {
-  if (!passive) return ''
+  if (!passive) { return '' }
   let text = (passive as { description?: string })?.description || ''
 
   // Format all Riot HTML tags with vibrant Tailwind classes
   text = formatTooltipTags(text)
 
   const champFormulas = spellFormulasData.value[champId]
-  if (champFormulas?.passive) {
-    const passiveConfig = champFormulas.passive as Record<string, unknown>
+  if (champFormulas?.['passive']) {
+    const passiveConfig = champFormulas['passive'] as Record<string, unknown>
     const statItems: string[] = []
 
     for (const [key, config] of Object.entries(passiveConfig)) {
-      if (key.startsWith('{')) continue
+      if (key.startsWith('{')) { continue }
 
       const cleanKey =
         (key.startsWith('P') || key.startsWith('p')) &&
@@ -872,17 +877,17 @@ const interpolatePassiveDescription = (
         key[1] === key[1].toUpperCase()
           ? key.substring(1)
           : key
-      const label = cleanKey.replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
+      const label = cleanKey.replace(/_/gu, ' ').replace(/([a-z])([A-Z])/gu, '$1 $2')
 
       if (config && typeof config === 'object') {
-        const baseArr = ((config as Record<string, unknown>).base as number[]) || []
+        const baseArr = ((config as Record<string, unknown>)['base'] as number[]) || []
         const base = getExtrapolatedValueAtLevel(baseArr, lvl)
         const scalings =
-          ((config as Record<string, unknown>).scalings as Array<{
+          ((config as Record<string, unknown>)['scalings'] as Array<{
             ratio: number | number[]
             stat: string
           }>) || []
-        const dmgType = ((config as Record<string, unknown>).type as string) || ''
+        const dmgType = ((config as Record<string, unknown>)['type'] as string) || ''
 
         let scalingBonus = 0
         const scalingDetails: string[] = []
@@ -903,7 +908,7 @@ const interpolatePassiveDescription = (
             ratioVal > 0 &&
             ratioVal < 0.05
           ) {
-            ratioPct = Math.round(ratioVal * 10000) / 100
+            ratioPct = Math.round(ratioVal * 10_000) / 100
             statLabel = `per 100 ${statLabel}`
           }
 
@@ -927,32 +932,32 @@ const interpolatePassiveDescription = (
 
         const rawVal =
           (base + scalingBonus) *
-          (!isCooldown &&
-          !isRatio &&
-          !keyLower.includes('damage') &&
-          !keyLower.includes('timer') &&
-          !keyLower.includes('vamp') &&
-          !keyLower.includes('delay') &&
-          !keyLower.includes('cooldown') &&
+          (!((((((isCooldown ||
+          isRatio ) ||
+          keyLower.includes('damage') ) ||
+          keyLower.includes('timer') ) ||
+          keyLower.includes('vamp') ) ||
+          keyLower.includes('delay') ) ||
+          keyLower.includes('cooldown') ) &&
           (keyLower.includes('shield') ||
-            keyLower.replace(/health/g, '').includes('heal') ||
-            keyLower.replace(/health/g, '').includes('healing') ||
+            keyLower.replace(/health/gu, '').includes('heal') ||
+            keyLower.replace(/health/gu, '').includes('healing') ||
             keyLower.startsWith('totalhot')) &&
           (stats?.healShieldPower?.total || 0) > 0
             ? 1 + (stats?.healShieldPower?.total || 0) / 100
             : 1)
 
         const isPassiveShieldOrHeal =
-          !isCooldown &&
-          !isRatio &&
-          !keyLower.includes('damage') &&
-          !keyLower.includes('timer') &&
-          !keyLower.includes('vamp') &&
-          !keyLower.includes('delay') &&
-          !keyLower.includes('cooldown') &&
+          !((((((isCooldown ||
+          isRatio ) ||
+          keyLower.includes('damage') ) ||
+          keyLower.includes('timer') ) ||
+          keyLower.includes('vamp') ) ||
+          keyLower.includes('delay') ) ||
+          keyLower.includes('cooldown') ) &&
           (keyLower.includes('shield') ||
-            keyLower.replace(/health/g, '').includes('heal') ||
-            keyLower.replace(/health/g, '').includes('healing') ||
+            keyLower.replace(/health/gu, '').includes('heal') ||
+            keyLower.replace(/health/gu, '').includes('healing') ||
             keyLower.startsWith('totalhot'))
 
         const hsp = stats?.healShieldPower?.total || 0
@@ -966,7 +971,7 @@ const interpolatePassiveDescription = (
         if (isRatio) {
           unitSuffix = '%'
           if (displayVal <= 1.05 && displayVal > 0) {
-            displayVal = displayVal * 100
+            displayVal *= 100
           }
         } else if (isCooldown) {
           unitSuffix = 's'
@@ -974,7 +979,7 @@ const interpolatePassiveDescription = (
 
         // Keep up to 2 decimal places for cooldowns/durations and small numbers (e.g. Annie stun 1.25s / 1.5s / 1.75s)
         const formatNumber = (num: number, isPct: boolean): number => {
-          if (isPct) return Math.round(num * 100) / 100
+          if (isPct) { return Math.round(num * 100) / 100 }
           return Math.round(num * 100) / 100
         }
 
@@ -985,9 +990,9 @@ const interpolatePassiveDescription = (
         )
 
         let colorClass = 'text-cyan-400'
-        if (dmgType === 'physical') colorClass = 'text-orange-400'
-        else if (dmgType === 'true') colorClass = 'text-white font-bold'
-        else if (dmgType === 'cc' || dmgType === 'status') colorClass = 'text-purple-400'
+        if (dmgType === 'physical') { colorClass = 'text-orange-400' }
+        else if (dmgType === 'true') { colorClass = 'text-white font-bold' }
+        else if (dmgType === 'cc' || dmgType === 'status') { colorClass = 'text-purple-400' }
 
         if (isPassiveShieldOrHeal && keyLower.includes('shield')) {
           colorClass = 'text-slate-100 font-semibold'

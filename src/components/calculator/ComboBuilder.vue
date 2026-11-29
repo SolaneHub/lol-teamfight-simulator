@@ -349,11 +349,17 @@
 import { getChampionIconUrl } from '@/data/championService'
 import type { DraftSlot } from '@/types'
 
+const actionCreatorActorId = defineModel<number>('actorId', { required: true })
+const actionCreatorSpell = defineModel<'Q' | 'W' | 'E' | 'R' | 'P' | 'AA'>('spell', { required: true })
+const actionCreatorTime = defineModel<number>('time', { required: true })
+const actionCreatorTargetIds = defineModel<number[]>('targetIds', { required: true })
+defineModel<boolean>('enforceCooldowns', { required: true })
+
 defineProps<{
   selectedAttackerSlots: DraftSlot[]
   selectedDefenderSlots: DraftSlot[]
   availableTargets: DraftSlot[]
-  selectedActorSlot?: DraftSlot
+  selectedActorSlot?: DraftSlot | undefined
   // biome-ignore lint/suspicious/noExplicitAny: calculated stats shape
   selectedActorStats?: any
   teamfightActionsCount: number
@@ -367,12 +373,6 @@ defineProps<{
   getAbilityFullTooltip: (act: 'P' | 'Q' | 'W' | 'E' | 'R' | 'AA') => string
   getSpellBadgeInfo: (act: 'P' | 'Q' | 'W' | 'E' | 'R' | 'AA') => string
 }>()
-
-const actionCreatorActorId = defineModel<number>('actorId', { required: true })
-const actionCreatorSpell = defineModel<'Q' | 'W' | 'E' | 'R' | 'P' | 'AA'>('spell', { required: true })
-const actionCreatorTime = defineModel<number>('time', { required: true })
-const actionCreatorTargetIds = defineModel<number[]>('targetIds', { required: true })
-const _enforceCooldowns = defineModel<boolean>('enforceCooldowns', { required: true })
 
 const emit = defineEmits<{
   selectSpell: [act: 'Q' | 'W' | 'E' | 'R' | 'AA' | 'P']

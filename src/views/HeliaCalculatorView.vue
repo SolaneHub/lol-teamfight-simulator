@@ -172,11 +172,10 @@
               {{ form.targetResistance }} Resists
             </span>
           </div>
-          <div
-            role="group"
+          <fieldset
             aria-label="Enemy target resistance preset"
             data-testid="helia-resist-input"
-            class="grid grid-cols-3 gap-1.5"
+            class="grid grid-cols-3 gap-1.5 border-0 p-0 m-0"
           >
             <button
               v-for="preset in targetPresets"
@@ -196,7 +195,7 @@
                 {{ preset.resistance }}
               </span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Spell Hit Rate (Applied before Soul Charges cap) -->
@@ -230,11 +229,10 @@
               {{ Math.round(analysis.combatReliabilityPct) }}% net
             </span>
           </div>
-          <div
-            role="group"
+          <fieldset
             aria-label="Teamfight positioning scenario"
             data-testid="helia-positioning-input"
-            class="grid grid-cols-3 gap-1.5"
+            class="grid grid-cols-3 gap-1.5 border-0 p-0 m-0"
           >
             <button
               v-for="preset in positioningPresets"
@@ -254,7 +252,7 @@
                 {{ getPositioningPresetPct(preset.id) }}%
               </span>
             </button>
-          </div>
+          </fieldset>
         </div>
 
         <!-- Fight Size (Multi-target AoE scaling) -->
@@ -265,11 +263,10 @@
               {{ activeFightSizeConfig.avgAoeTargets.toFixed(2) }}× AoE targets
             </span>
           </div>
-          <div
-            role="group"
+          <fieldset
             aria-label="Fight size for AoE spells"
             data-testid="helia-fightsize-input"
-            class="grid grid-cols-3 gap-1.5"
+            class="grid grid-cols-3 gap-1.5 border-0 p-0 m-0"
           >
             <button
               v-for="preset in fightSizePresets"
@@ -289,7 +286,7 @@
                 {{ preset.avgAoeTargets }}×
               </span>
             </button>
-          </div>
+          </fieldset>
         </div>
       </div>
 
@@ -1115,10 +1112,10 @@ const synergies = reactive<HeliaSynergies>({
 const toggleKeystone = (keystone: 'aery' | 'comet', checked: boolean) => {
   if (keystone === 'aery') {
     synergies.summonAery = checked
-    if (checked) synergies.arcaneComet = false
+    if (checked) { synergies.arcaneComet = false }
   } else {
     synergies.arcaneComet = checked
-    if (checked) synergies.summonAery = false
+    if (checked) { synergies.summonAery = false }
   }
 }
 
@@ -1179,7 +1176,9 @@ const effectiveInput = computed(() =>
   applyHeliaSynergies(
     {
       ...form,
-      attackRange: championProfile.value?.attackRange,
+      ...(championProfile.value?.attackRange === undefined
+        ? {}
+        : { attackRange: championProfile.value.attackRange }),
     },
     synergies,
     false,
@@ -1220,7 +1219,7 @@ const activeSeries = computed(
 )
 
 const activeChartPoint = computed(() => {
-  if (!activeSeries.value) return { x: 42, y: 186 }
+  if (!activeSeries.value) { return { x: 42, y: 186 } }
   return activeSeries.value.currentLinPt
 })
 
@@ -1253,12 +1252,14 @@ const tierBadgeClass = (tier: HeliaTier): string => {
       return 'bg-slate-700/40 text-slate-300'
     case 'G':
       return 'bg-rose-950/60 text-rose-400'
+    default:
+      return 'bg-slate-700/40 text-slate-300'
   }
 }
 
 const findItemIcon = (id: string, nameSubstr: string): string => {
   const byId = ddragon.allItems.find((i) => String(i.id) === id)
-  if (byId) return getItemIconUrl(byId)
+  if (byId) { return getItemIconUrl(byId) }
   const lower = nameSubstr.toLowerCase()
   const byName = ddragon.allItems.find((i) => i.name.toLowerCase().includes(lower))
   return byName ? getItemIconUrl(byName) : ''
@@ -1295,8 +1296,8 @@ const supportQuestIconUrl = computed(() => {
 watch(
   [selectedChampion, () => form.level, () => form.abilityHaste, () => form.fightSize, synergies],
   ([champ], [prevChamp]) => {
-    if (!champ) return
-    if (!prevChamp) return
+    if (!champ) { return }
+    if (!prevChamp) { return }
     const profile = extractHeliaChampionProfile(
       champ,
       form.level,

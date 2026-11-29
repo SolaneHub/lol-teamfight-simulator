@@ -379,75 +379,28 @@ const isCurrentSlotMelee = computed(() => {
 })
 
 const equippedStackableRunes = computed(() => {
-  if (!activeCustomizerSlot.value) return []
+  if (!activeCustomizerSlot.value) { return [] }
   return getEquippedStackableRunes(activeCustomizerSlot.value)
 })
 
 const getCurrentRuneStacks = (runeKey: string): number => {
-  if (!activeCustomizerSlot.value) return 0
+  if (!activeCustomizerSlot.value) { return 0 }
   return getRuneStackValue(activeCustomizerSlot.value, runeKey)
 }
 
 const onRuneStackInput = (runeKey: string, evt: Event) => {
   const target = evt.target as HTMLInputElement
-  const val = parseInt(target.value, 10)
+  const val = Number.parseInt(target.value, 10)
   setRuneStack(runeKey, Number.isNaN(val) ? 0 : val)
 }
 
-const _shardInfoMap: Record<string, { name: string; icon: string; category: string; desc: string }> =
-  {
-    adaptive: {
-      name: 'Adaptive Force Shard',
-      icon: 'v1/perk-images/StatMods/StatModsAdaptiveForceIcon.png',
-      category: 'Stat Shard',
-      desc: 'Grants +9 Adaptive Force (5.4 AD or 9 AP based on your champion).',
-    },
-    as: {
-      name: 'Attack Speed Shard',
-      icon: 'v1/perk-images/StatMods/StatModsAttackSpeedIcon.png',
-      category: 'Stat Shard',
-      desc: 'Grants +10% Attack Speed.',
-    },
-    haste: {
-      name: 'Ability Haste Shard',
-      icon: 'v1/perk-images/StatMods/StatModsCDRScalingIcon.png',
-      category: 'Stat Shard',
-      desc: 'Grants +8 Ability Haste.',
-    },
-    ms: {
-      name: 'Movement Speed Shard',
-      icon: 'v1/perk-images/StatMods/StatModsMovementSpeedIcon.png',
-      category: 'Stat Shard',
-      desc: 'Grants +2% Movement Speed.',
-    },
-    scaling_hp: {
-      name: 'Scaling Health Shard',
-      icon: 'v1/perk-images/StatMods/StatModsHealthScalingIcon.png',
-      category: 'Stat Shard',
-      desc: 'Grants +10 - 180 Health (based on champion level).',
-    },
-    flat_hp: {
-      name: 'Flat Health Shard',
-      icon: 'v1/perk-images/StatMods/StatModsHealthScalingIcon.png',
-      category: 'Stat Shard',
-      desc: 'Grants +65 Health.',
-    },
-    tenacity: {
-      name: 'Tenacity Shard',
-      icon: 'v1/perk-images/StatMods/StatModsTenacityIcon.png',
-      category: 'Stat Shard',
-      desc: 'Grants +10% Tenacity and Slow Resist.',
-    },
-  }
-
-
 const isMasterwork = (idx: number): boolean => {
-  if (!activeCustomizerSlot.value?.masterworkItems) return false
-  return !!activeCustomizerSlot.value.masterworkItems[idx]
+  if (!activeCustomizerSlot.value?.masterworkItems) { return false }
+  return Boolean(activeCustomizerSlot.value.masterworkItems[idx])
 }
 
 const isStackableItem = (item: Item | null): boolean => {
-  if (!item) return false
+  if (!item) { return false }
   const name = item.name.toLowerCase()
   const itemId = String(item.id || '')
   return (
@@ -485,7 +438,7 @@ const isStackableItem = (item: Item | null): boolean => {
 }
 
 const getMaxStacksForItem = (item: Item | null): number => {
-  if (!item) return 0
+  if (!item) { return 0 }
   const name = item.name.toLowerCase()
   const itemId = String(item.id || '')
   if (
@@ -538,7 +491,7 @@ const getMaxStacksForItem = (item: Item | null): number => {
 }
 
 const getDefaultStacksForItem = (item: Item | null): number => {
-  if (!item) return 0
+  if (!item) { return 0 }
   const name = item.name.toLowerCase()
   const itemId = String(item.id || '')
   if (
@@ -561,7 +514,7 @@ const getDefaultStacksForItem = (item: Item | null): number => {
 }
 
 const getStackLabelForItem = (item: Item | null): string => {
-  if (!item) return 'Stacks'
+  if (!item) { return 'Stacks' }
   const name = item.name.toLowerCase()
   const itemId = String(item.id || '')
   if (
@@ -616,7 +569,7 @@ const getStackLabelForItem = (item: Item | null): string => {
 }
 
 const getStackEffectDescription = (item: Item | null, stacks: number): string => {
-  if (!item) return ''
+  if (!item) { return '' }
   const name = item.name.toLowerCase()
   const itemId = String(item.id || '')
   if (
@@ -672,23 +625,23 @@ const getStackEffectDescription = (item: Item | null, stacks: number): string =>
 }
 
 const getItemStacks = (idx: number, item: Item): number => {
-  if (!activeCustomizerSlot.value) return 0
+  if (!activeCustomizerSlot.value) { return 0 }
   const current = activeCustomizerSlot.value.itemStacks?.[idx]
-  if (current !== undefined) return current
+  if (current !== undefined) { return current }
   return getDefaultStacksForItem(item)
 }
 
 const handleItemStackInput = (idx: number, event: Event) => {
   const target = event.target as HTMLInputElement
   const item = activeCustomizerSlot.value?.items[idx]
-  if (!item) return
+  if (!item) { return }
   const max = getMaxStacksForItem(item)
   if (target.value === '') {
     setItemStack(idx, 0)
     return
   }
-  let val = parseInt(target.value, 10)
-  if (Number.isNaN(val)) val = 0
+  let val = Number.parseInt(target.value, 10)
+  if (Number.isNaN(val)) { val = 0 }
   if (val > max) {
     val = max
     target.value = String(max)
@@ -702,7 +655,7 @@ const handleItemStackInput = (idx: number, event: Event) => {
 const handleItemStackBlur = (idx: number, event: Event) => {
   const target = event.target as HTMLInputElement
   const item = activeCustomizerSlot.value?.items[idx]
-  if (!item) return
+  if (!item) { return }
   const current = getItemStacks(idx, item)
   target.value = String(current)
 }

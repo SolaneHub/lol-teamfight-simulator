@@ -247,7 +247,7 @@ const onMouseMove = (e: MouseEvent) => {
 }
 
 const showRuneTooltip = (rune: Rune | RuneKeystone | string | null, category: string) => {
-  if (!rune) return
+  if (!rune) { return }
   if (typeof rune === 'string') {
     const info = shardInfoMap[rune]
     if (info) {
@@ -256,32 +256,29 @@ const showRuneTooltip = (rune: Rune | RuneKeystone | string | null, category: st
   } else {
     hoveredRune.value = { ...rune, category }
   }
-  window.addEventListener('mousemove', onMouseMove)
+  globalThis.addEventListener('mousemove', onMouseMove)
 }
 
 const hideRuneTooltip = () => {
   hoveredRune.value = null
-  window.removeEventListener('mousemove', onMouseMove)
+  globalThis.removeEventListener('mousemove', onMouseMove)
 }
 
 const showItemTooltip = (item: Item | null) => {
-  if (!item) return
+  if (!item) { return }
   hoveredItem.value = item
-  window.addEventListener('mousemove', onMouseMove)
+  globalThis.addEventListener('mousemove', onMouseMove)
 }
 
 const hideItemTooltip = () => {
   hoveredItem.value = null
-  window.removeEventListener('mousemove', onMouseMove)
+  globalThis.removeEventListener('mousemove', onMouseMove)
 }
 
 const activeCustomizerStats = computed(() => {
-  if (!activeCustomizerSlot.value) return null
+  if (!activeCustomizerSlot.value) { return null }
   return calculateStats(activeCustomizerSlot.value)
 })
-
-const _activeLevel = computed(() => activeCustomizerSlot.value?.level ?? 1)
-const _activeChampion = computed(() => activeCustomizerSlot.value?.champion || null)
 
 const isItemPickerOpen = ref(false)
 const itemPickerSlotIndex = ref(0)
