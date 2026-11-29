@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-11-29
+
+### Changed / Refactored
+- **Maximum TypeScript 6 Strictness**: Enabled `strict`, `checkJs`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedSideEffectImports`, `erasableSyntaxOnly`, and `verbatimModuleSyntax` across `tsconfig.app.json`, `tsconfig.node.json`, and the new `tsconfig.tests.json` (wired into `tsconfig.json`).
+- **Biome `preset: "all"` & Domain Rules**: Upgraded `biome.json` to `preset: "all"` with full `vue`, `project`, `types`, `tailwind`, `test`, and `playwright` domains plus automatic import organization.
+- **Core, Store & UI Hardening**: Aligned `src/data/`, `src/engine/`, `src/stores/`, `src/router/`, `src/components/`, and `src/views/` with strict TypeScript 6 and Biome rules (named `router` export, optional `attackerBuffs`/`defenderBuffs` in `CombatSimulationInput`, hoisted Unicode regexes, JSON import attributes, explicit block braces, and semantic `<fieldset>` rank controls in `AbilityKitInspector.vue`).
+
+### Tooling & Testing
+- **Node 24 Pinning**: Added `.node-version` (`24`) for consistent local and toolchain runtime selection.
+- **Test Suite Alignment & Rename**: Renamed `tests/data/champion-stats.test.ts` to `tests/data/item-stats.test.ts` and updated all unit, integration, harness, CI, and Playwright E2E suites plus `playwright.config.ts` to pass `vue-tsc --build` and zero-warning Biome CI.
+
 ## [1.6.0] - 2026-11-29
 
 ### Added
