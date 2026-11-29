@@ -105,38 +105,55 @@ export const STACKABLE_RUNES: Record<string, Omit<StackableRuneInfo, 'key'>> = {
 }
 
 export function detectRuneKey(rune: Rune | null | undefined): string | null {
-  if (!rune) return null
+  if (!rune) {
+    return null
+  }
   const name = (rune.name || '').toLowerCase()
   const key = (rune.key || '').toLowerCase()
   const id = rune.id
 
-  if (name.includes('dark harvest') || key.includes('darkharvest') || id === 8128)
+  if (name.includes('dark harvest') || key.includes('darkharvest') || id === 8128) {
     return 'darkHarvest'
-  if (name.includes('grasp of the undying') || key.includes('graspoftheundying') || id === 8437)
+  }
+  if (name.includes('grasp of the undying') || key.includes('graspoftheundying') || id === 8437) {
     return 'grasp'
-  if (name.includes('conqueror') || id === 8010) return 'conqueror'
-  if (name.includes('lethal tempo') || id === 8008) return 'lethalTempo'
-  if (name.includes('legend: alacrity') || name.includes('alacrity') || id === 9104)
+  }
+  if (name.includes('conqueror') || id === 8010) {
+    return 'conqueror'
+  }
+  if (name.includes('lethal tempo') || id === 8008) {
+    return 'lethalTempo'
+  }
+  if (name.includes('legend: alacrity') || name.includes('alacrity') || id === 9104) {
     return 'legendAlacrity'
-  if (name.includes('legend: bloodline') || name.includes('bloodline') || id === 9103)
+  }
+  if (name.includes('legend: bloodline') || name.includes('bloodline') || id === 9103) {
     return 'legendBloodline'
+  }
   if (
     name.includes('legend: haste') ||
     (name.includes('haste') && name.includes('legend')) ||
     id === 9105
-  )
+  ) {
     return 'legendHaste'
+  }
   if (
     name.includes('eyeball collection') ||
     name.includes('ghost poro') ||
     name.includes('zombie ward') ||
     [8138, 8120, 8136].includes(id)
-  )
+  ) {
     return 'eyeball'
-  if (name.includes('overgrowth') || id === 8451) return 'overgrowth'
-  if (name.includes('jack of all trades') || key.includes('jackofalltrades') || id === 8306)
+  }
+  if (name.includes('overgrowth') || id === 8451) {
+    return 'overgrowth'
+  }
+  if (name.includes('jack of all trades') || key.includes('jackofalltrades') || id === 8306) {
     return 'jackOfAllTrades'
-  if (name.includes('gathering storm') || id === 8237) return 'gatheringStorm'
+  }
+  if (name.includes('gathering storm') || id === 8237) {
+    return 'gatheringStorm'
+  }
 
   return null
 }
@@ -176,9 +193,15 @@ export function getRuneStackValue(slot: DraftSlot, key: string): number {
     return runeStack
   }
   // Backwards compatibility with dedicated fields if present
-  if (key === 'conqueror' && slot.conquerorStacks !== undefined) return slot.conquerorStacks
-  if (key === 'lethalTempo' && slot.lethalTempoStacks !== undefined) return slot.lethalTempoStacks
-  if (key === 'darkHarvest' && slot.darkHarvestStacks !== undefined) return slot.darkHarvestStacks
+  if (key === 'conqueror' && slot.conquerorStacks !== undefined) {
+    return slot.conquerorStacks
+  }
+  if (key === 'lethalTempo' && slot.lethalTempoStacks !== undefined) {
+    return slot.lethalTempoStacks
+  }
+  if (key === 'darkHarvest' && slot.darkHarvestStacks !== undefined) {
+    return slot.darkHarvestStacks
+  }
 
   const def = STACKABLE_RUNES[key]
   return def ? def.default : 0

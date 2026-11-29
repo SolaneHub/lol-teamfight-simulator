@@ -76,7 +76,7 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
   const defArmor = defender.armor || 0
   const defMr = defender.mr || 0
   const defMaxHp = Math.max(1, defender.maxHp || 1000)
-  const defCurrentHp = Math.max(0, defender.currentHp ?? defMaxHp)
+  const defCurrentHp = Math.max(0, defender.currentHp)
   const missingHp = Math.max(0, defMaxHp - defCurrentHp)
   const missingHpPct = Math.max(0, Math.min(100, (missingHp / defMaxHp) * 100))
 
@@ -97,7 +97,7 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
     isCutDownProc = true
   }
 
-  const attHp = attacker.hp ?? attacker.maxHp
+  const attHp = attacker.hp
   const attMaxHp = Math.max(1, attacker.maxHp || 1000)
   const attHpPct = (attHp / attMaxHp) * 100
   if (options?.hasLastStand && attHpPct < 60) {
@@ -235,9 +235,9 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
       isUtilityOrShield = true
       rawDmg = 0
       const hspMult = 1 + (attacker.healShieldPower || 0) / 100
-      if (champion?.id === 'Seraphine' && action === 'W') {
+      if (champion.id === 'Seraphine' && action === 'W') {
         shieldAmount = Math.round((60 + (wRank - 1) * 20 + attAp * 0.2) * hspMult)
-      } else if (champion?.id === 'JarvanIV' && action === 'W') {
+      } else if (champion.id === 'JarvanIV' && action === 'W') {
         shieldAmount = Math.round((60 + (wRank - 1) * 20 + defMaxHp * 0.015) * hspMult)
       }
     } else {
@@ -251,7 +251,7 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
         for (let i = 1; i < spell.effect.length; i++) {
           const effArr = spell.effect[i]
           if (effArr && Array.isArray(effArr)) {
-            const maxVal = effArr[effArr.length - 1] || effArr[0] || 0
+            const maxVal = effArr.at(-1) || effArr[0] || 0
             if (maxVal >= 30) {
               chosenEff = effArr as number[]
               break
@@ -279,15 +279,17 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
       let scalingDmg = 0
       let hasParsedVars = false
       if (spell.vars && Array.isArray(spell.vars) && spell.vars.length > 0) {
-        spell.vars.forEach((v: Record<string, unknown>) => {
-          if (!v) return
-          const rawCoeff = v.coeff
+        for (const v of spell.vars as Record<string, unknown>[]) {
+          if (!v) {
+            continue
+          }
+          const rawCoeff = v['coeff']
           const coeff = Array.isArray(rawCoeff)
             ? Number(rawCoeff[0])
             : typeof rawCoeff === 'number'
               ? rawCoeff
               : 0
-          const link = String(v.link || '')
+          const link = String(v['link'] || '')
           if (link === 'bonusattackdamage') {
             scalingDmg += bonusAd * coeff
             hasParsedVars = true
@@ -301,7 +303,7 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
             scalingDmg += (attacker.hp || 1500) * coeff
             hasParsedVars = true
           }
-        })
+        }
       }
 
       // Fallback base and scaling if DDragon effect/vars are omitted for this spell slot
@@ -326,39 +328,39 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
       // --- DYNAMIC HP & EXECUTION AMPLIFICATION MODIFIERS ---
 
       // Seraphine Q: Up to +75% bonus damage based on target missing HP
-      if (champion?.id === 'Seraphine' && action === 'Q') {
+      if (champion.id === 'Seraphine' && action === 'Q') {
         const missingAmp = (Math.min(75, missingHpPct) / 75) * 0.75
-        rawDmg = rawDmg * (1 + missingAmp)
+        rawDmg *= 1 + missingAmp
       }
       // Garen R: True damage base + missing HP execute scaling
-      else if (champion?.id === 'Garen' && action === 'R') {
+      else if (champion.id === 'Garen' && action === 'R') {
         const executePct = [0.25, 0.3, 0.35][rRank - 1] || 0.25
         rawDmg = baseDmg + missingHp * executePct
         dmgType = 'true'
         hitMult = 1.0
       }
       // Veigar R: Up to +100% bonus damage based on missing HP
-      else if (champion?.id === 'Veigar' && action === 'R') {
+      else if (champion.id === 'Veigar' && action === 'R') {
         const amp = Math.min(1.0, missingHpPct / 66.7)
-        rawDmg = rawDmg * (1 + amp)
+        rawDmg *= 1 + amp
       }
       // Jinx R: Base + 25-35% missing HP physical damage
-      else if (champion?.id === 'Jinx' && action === 'R') {
+      else if (champion.id === 'Jinx' && action === 'R') {
         const executePct = [0.25, 0.3, 0.35][rRank - 1] || 0.25
-        rawDmg = rawDmg + missingHp * executePct
+        rawDmg += missingHp * executePct
       }
       // Akali R2: Up to +200% bonus damage based on missing HP
-      else if (champion?.id === 'Akali' && action === 'R') {
+      else if (champion.id === 'Akali' && action === 'R') {
         const amp = Math.min(2.0, (missingHpPct / 70) * 2.0)
-        rawDmg = rawDmg * (1 + amp)
+        rawDmg *= 1 + amp
       }
       // Riven R2: Up to +200% bonus damage based on missing HP
-      else if (champion?.id === 'Riven' && action === 'R') {
+      else if (champion.id === 'Riven' && action === 'R') {
         const amp = Math.min(2.0, (missingHpPct / 75) * 2.0)
-        rawDmg = rawDmg * (1 + amp)
+        rawDmg *= 1 + amp
       }
       // Aatrox Q: Sweetspot sequence multiplier
-      else if (champion?.id === 'Aatrox' && action === 'Q' && options?.aatroxQSeq) {
+      else if (champion.id === 'Aatrox' && action === 'Q' && options?.aatroxQSeq) {
         const seqMult = options.aatroxQSeq === 2 ? 1.25 : options.aatroxQSeq === 3 ? 1.5 : 1.0
         rawDmg = rawDmg * seqMult * 1.6
       }
@@ -369,7 +371,7 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
         tooltip.includes('health missing')
       ) {
         const dynamicAmp = (Math.min(75, missingHpPct) / 75) * 0.5
-        rawDmg = rawDmg * (1 + dynamicAmp)
+        rawDmg *= 1 + dynamicAmp
       }
     }
   } else {
@@ -383,7 +385,7 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
     options.shojinMultiplier > 1 &&
     ['Q', 'W', 'E', 'R', 'P'].includes(action)
   ) {
-    rawDmg = rawDmg * options.shojinMultiplier
+    rawDmg *= options.shojinMultiplier
   }
 
   return {

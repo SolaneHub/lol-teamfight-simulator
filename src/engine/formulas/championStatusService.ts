@@ -272,7 +272,9 @@ export const IMPLEMENTED_CHAMPIONS: Record<string, ChampionImplementationEntry> 
  * Check if a champion has custom combat logic, verified spell formulas or test coverage.
  */
 export function isChampionImplemented(champId?: string | null): boolean {
-  if (!champId) return false
+  if (!champId) {
+    return false
+  }
   return Boolean(IMPLEMENTED_CHAMPIONS[champId])
 }
 
@@ -282,6 +284,8 @@ export function isChampionImplemented(champId?: string | null): boolean {
 export function getChampionImplementation(
   champId?: string | null,
 ): ChampionImplementationEntry | null {
-  if (!champId) return null
+  if (!champId) {
+    return null
+  }
   return IMPLEMENTED_CHAMPIONS[champId] || null
 }

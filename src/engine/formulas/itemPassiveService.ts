@@ -130,7 +130,7 @@ export interface ItemDamageResult {
  * Detects active item passives from an array of equipped items.
  */
 export function detectItemPassives(items: (Item | null | undefined)[]): ItemPassiveState {
-  const activeItems = (items || []).filter((i): i is Item => Boolean(i))
+  const activeItems = items.filter((i): i is Item => Boolean(i))
 
   const check = (keywords: string[], ids: string[]) =>
     activeItems.some((i) => {

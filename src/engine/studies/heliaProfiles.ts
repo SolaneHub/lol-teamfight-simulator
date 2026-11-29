@@ -230,7 +230,9 @@ export const FALLBACK_CURVE_PALETTE = [
 
 export function getHeliaChampionColor(championId: string): string {
   const color = CHAMPION_CURVE_COLORS[championId]
-  if (color) return color
+  if (color) {
+    return color
+  }
   let hash = 0
   for (let i = 0; i < championId.length; i++) {
     hash = (hash * 31 + championId.charCodeAt(i)) >>> 0

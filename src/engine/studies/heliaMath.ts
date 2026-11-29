@@ -103,8 +103,12 @@ export function resolvePositioningUptimeMult(
 ): number {
   const cfg = HELIA_POSITIONING_CONFIGS[positioning] ?? HELIA_POSITIONING_CONFIGS.free_poke
   if (attackRange !== undefined && attackRange < 350) {
-    if (positioning === 'heavy_dive') return 0.48
-    if (positioning === 'front_to_back') return 0.78
+    if (positioning === 'heavy_dive') {
+      return 0.48
+    }
+    if (positioning === 'front_to_back') {
+      return 0.78
+    }
   }
   return cfg.uptimeMult
 }
@@ -476,7 +480,7 @@ export interface HeliaFitEvaluation {
 }
 
 const ALLY_HEAL_SHIELD_REGEX =
-  /(?:heal|shield|restore)s?[^.]{0,60}(?:ally|allied|allies)|(?:ally|allied|allies)[^.]{0,60}(?:heal|shield|restore)/i
+  /(?:heal|shield|restore)s?[^.]{0,60}(?:ally|allied|allies)|(?:ally|allied|allies)[^.]{0,60}(?:heal|shield|restore)/iu
 
 export interface HeliaBuildBonusStats {
   bonusAp: number
@@ -497,43 +501,83 @@ export interface HeliaBuildBonusStats {
  */
 export function computeHeliaBuildStats(
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
-  extraBonusMana: number = 0,
+  extraBonusMana = 0,
 ): HeliaBuildBonusStats {
   const questItem = synergies.supportQuestItem ?? 'none'
   let totalBmrPct = 125 // Echoes of Helia (6620)
-  if (questItem !== 'none') totalBmrPct += 75
-  if (synergies.moonstoneRenewer) totalBmrPct += 125
-  if (synergies.diademOfSongs) totalBmrPct += 100
-  if (synergies.staffOfFlowingWater) totalBmrPct += 125
-  if (synergies.ardentCenser) totalBmrPct += 125
-  if (synergies.dawncore) totalBmrPct += 100
+  if (questItem !== 'none') {
+    totalBmrPct += 75
+  }
+  if (synergies.moonstoneRenewer) {
+    totalBmrPct += 125
+  }
+  if (synergies.diademOfSongs) {
+    totalBmrPct += 100
+  }
+  if (synergies.staffOfFlowingWater) {
+    totalBmrPct += 125
+  }
+  if (synergies.ardentCenser) {
+    totalBmrPct += 125
+  }
+  if (synergies.dawncore) {
+    totalBmrPct += 100
+  }
 
   let bonusHp = 200 // Echoes of Helia (6620)
-  if (questItem !== 'none') bonusHp += 200
-  if (synergies.moonstoneRenewer) bonusHp += 200
-  if (synergies.diademOfSongs) bonusHp += 200
+  if (questItem !== 'none') {
+    bonusHp += 200
+  }
+  if (synergies.moonstoneRenewer) {
+    bonusHp += 200
+  }
+  if (synergies.diademOfSongs) {
+    bonusHp += 200
+  }
 
   let bonusMana = Math.max(0, Number.isFinite(extraBonusMana) ? extraBonusMana : 0)
-  if (synergies.diademOfSongs) bonusMana += 1000 // Diadem of Songs (2530)
+  if (synergies.diademOfSongs) {
+    bonusMana += 1000 // Diadem of Songs (2530)
+  }
 
   let bonusAp = 35 // Echoes of Helia (6620)
-  if (synergies.moonstoneRenewer) bonusAp += 25
-  if (synergies.staffOfFlowingWater) bonusAp += 75 // 35 base + 40 Rapids
-  if (synergies.ardentCenser) bonusAp += 45
-  if (synergies.dawncore) bonusAp += 45 + (totalBmrPct / 100) * 15 // First Light (16.23.1): +15 AP / 100% BMR
+  if (synergies.moonstoneRenewer) {
+    bonusAp += 25
+  }
+  if (synergies.staffOfFlowingWater) {
+    bonusAp += 75 // 35 base + 40 Rapids
+  }
+  if (synergies.ardentCenser) {
+    bonusAp += 45
+  }
+  if (synergies.dawncore) {
+    bonusAp += 45 + (totalBmrPct / 100) * 15 // First Light (16.23.1): +15 AP / 100% BMR
+  }
 
   // Diadem of Songs — Harmony: +0.5% Heal & Shield Power per 100 Bonus Mana (0.005 * bonusMana)
   const diademHarmonyHsp = synergies.diademOfSongs ? (bonusMana / 100) * 0.5 : 0
 
   let bonusHsp = 0
-  if (synergies.diademOfSongs) bonusHsp += 8 + diademHarmonyHsp // 8% base + 0.5% per 100 Bonus Mana
-  if (synergies.staffOfFlowingWater) bonusHsp += 10
-  if (synergies.ardentCenser) bonusHsp += 10
-  if (synergies.dawncore) bonusHsp += 16 + (totalBmrPct / 100) * 2 // First Light: +2% HSP / 100% BMR
+  if (synergies.diademOfSongs) {
+    bonusHsp += 8 + diademHarmonyHsp // 8% base + 0.5% per 100 Bonus Mana
+  }
+  if (synergies.staffOfFlowingWater) {
+    bonusHsp += 10
+  }
+  if (synergies.ardentCenser) {
+    bonusHsp += 10
+  }
+  if (synergies.dawncore) {
+    bonusHsp += 16 + (totalBmrPct / 100) * 2 // First Light: +2% HSP / 100% BMR
+  }
 
   let bonusAh = 0
-  if (synergies.moonstoneRenewer) bonusAh += 20
-  if (synergies.staffOfFlowingWater) bonusAh += 25 // 10 base + 15 Rapids
+  if (synergies.moonstoneRenewer) {
+    bonusAh += 20
+  }
+  if (synergies.staffOfFlowingWater) {
+    bonusAh += 25 // 10 base + 15 Rapids
+  }
 
   const bonusAsPct = synergies.ardentCenser ? 25 : 0
   const onHitMagicDmg = synergies.ardentCenser ? 20 : 0
@@ -571,8 +615,12 @@ export function computeSpellRanksForLevel(
   const p = primaryIdx < 3 ? primaryIdx : 0
   const others = [0, 1, 2].filter((i) => i !== p)
   ranks[p] = primaryRank
-  if (others[0] !== undefined) ranks[others[0]] = secondaryRank
-  if (others[1] !== undefined) ranks[others[1]] = tertiaryRank
+  if (others[0] !== undefined) {
+    ranks[others[0]] = secondaryRank
+  }
+  if (others[1] !== undefined) {
+    ranks[others[1]] = tertiaryRank
+  }
 
   return { q: ranks[0] ?? 0, w: ranks[1] ?? 0, e: ranks[2] ?? 0, r: rRank }
 }
@@ -588,6 +636,7 @@ export interface HeliaPassiveDpsContribution {
  * Computes champion-specific passive & on-hit pre-mitigation damage attributed to the support
  * for Echoes of Helia Soul Charge generation.
  */
+// biome-ignore lint/complexity/useMaxParams: positional API signature
 export function computeChampionPassivePreMitContribution(
   championId: string,
   level: number,
@@ -774,6 +823,7 @@ export function computeSonaAccelerandoAh(level: number): number {
  * kit-specific mechanics (Sona Accelerando, Senna Q AA-refund, Seraphine Echo, Karma Mantra, AoE scaling),
  * plus realistic auto-attack weaving with Echoes of Helia + active synergy item stats.
  */
+// biome-ignore lint/complexity/useMaxParams: positional API signature
 export function computeRealChampionPreMitDps(
   champion: Champion,
   level: number,
@@ -815,11 +865,17 @@ export function computeRealChampionPreMitDps(
   let castBusyFraction = 0
   for (let i = 0; i < 3; i++) {
     const rank = rankArr[i] ?? 0
-    if (rank <= 0) continue
-    const sp = champion.spells?.[i]
-    if (!sp) continue
+    if (rank <= 0) {
+      continue
+    }
+    const sp = champion.spells[i]
+    if (!sp) {
+      continue
+    }
     const castTimeSec = getSpellCastTimeSec(champion.id, i as 0 | 1 | 2)
-    if (castTimeSec <= 0) continue
+    if (castTimeSec <= 0) {
+      continue
+    }
     const cdArr = sp.cooldown ?? []
     const rawCd = cdArr[Math.min(cdArr.length - 1, Math.max(0, rank - 1))] ?? 8
     const effCd = Math.max(1.5, (rawCd > 0.5 ? rawCd : 6) / cdrDiv)
@@ -832,10 +888,14 @@ export function computeRealChampionPreMitDps(
   let spellDps = 0
   for (let i = 0; i < 3; i++) {
     const rank = rankArr[i] ?? 0
-    if (rank <= 0) continue
-    const sp = champion.spells?.[i]
+    if (rank <= 0) {
+      continue
+    }
+    const sp = champion.spells[i]
     const spellKey = spellKeys[i]
-    if (!sp || !spellKey) continue
+    if (!(sp && spellKey)) {
+      continue
+    }
 
     const res = calculateSpellDamage({
       champion,
@@ -879,7 +939,7 @@ export function computeRealChampionPreMitDps(
       // Exact Patch 16.23.1 multi-hit & empowerment adjustments per Enchanter/Support spell:
       // - Nami W (Ebb and Flow): AP bounce scaling (+7.5% per 100 AP above 100 AP)
       if (champion.id === 'Nami' && i === 1 && buildStats.bonusAp > 100) {
-        effectiveRawDmg = res.rawDmg * (1 + (buildStats.bonusAp - 100) * 0.00075)
+        effectiveRawDmg = res.rawDmg * (1 + (buildStats.bonusAp - 100) * 0.000_75)
       }
       // - Nami E (Tidecaller's Blessing): 3 empowered hits attributed to Nami (hitcount = 3)
       if (champion.id === 'Nami' && i === 2) {
@@ -970,7 +1030,9 @@ export function computeRealChampionPreMitDps(
         }
       }
 
-      if (effectiveRawDmg <= 0) continue
+      if (effectiveRawDmg <= 0) {
+        continue
+      }
 
       // Multi-target AoE scaling (only for spells that can hit multiple enemies)
       const maxTargets = AOE_SPELL_MAX_TARGETS[champion.id]?.[i as 0 | 1 | 2] ?? 1
@@ -1052,10 +1114,11 @@ export function computeRealChampionPreMitDps(
  * Extracts a realistic Echoes of Helia combat profile for any DDragon champion
  * using real level-scaled spell ranks, real DDragon cooldowns, and engine-computed Pre-Mit DPS.
  */
+// biome-ignore lint/complexity/useMaxParams: positional API signature
 export function extractHeliaChampionProfile(
   champion: Champion,
-  level: number = 11,
-  abilityHaste: number = 45,
+  level = 11,
+  abilityHaste = 45,
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
   fightSize: HeliaFightSizeMode = 'lane',
 ): HeliaChampionProfile {
@@ -1079,21 +1142,21 @@ export function extractHeliaChampionProfile(
   const curated = CURATED_HELIA_CHAMPIONS[champion.id]
   if (curated) {
     const primaryIdx: 0 | 1 | 2 | 3 = curated.spellIdx ?? 0
-    const spell = curated.spellIdx !== null ? champion.spells?.[curated.spellIdx] : undefined
+    const spell = curated.spellIdx === null ? undefined : champion.spells[curated.spellIdx]
     const ranks = computeSpellRanksForLevel(safeLvl, primaryIdx)
     const procRank =
-      curated.spellIdx !== null
-        ? Math.max(1, [ranks.q, ranks.w, ranks.e, ranks.r][curated.spellIdx] || 1)
-        : 1
+      curated.spellIdx === null
+        ? 1
+        : Math.max(1, [ranks.q, ranks.w, ranks.e, ranks.r][curated.spellIdx] || 1)
     const cdArr = spell?.cooldown ?? []
     const ddragonRankCd = cdArr[Math.min(cdArr.length - 1, procRank - 1)] ?? 12
     const overrideCd = curated.overrideRankCds?.[Math.min(4, procRank - 1)]
-    let baseCd = overrideCd !== undefined ? overrideCd : ddragonRankCd > 0.5 ? ddragonRankCd : 12
+    let baseCd = overrideCd === undefined ? (ddragonRankCd > 0.5 ? ddragonRankCd : 12) : overrideCd
     // Kit-integrated proc cooldown reductions:
     // - Sona Accelerando: converts bonus Basic AH into equivalent base CD scaling
     if (champion.id === 'Sona' && accelerandoAh > 0) {
       const baseAhDiv = 1 + Math.max(0, abilityHaste + buildStats.bonusAh) / 100
-      baseCd = baseCd * (baseAhDiv / effectiveAhDiv)
+      baseCd *= baseAhDiv / effectiveAhDiv
     }
     // - Senna Q: each auto-attack refunds 1.0s of Q cooldown
     if (champion.id === 'Senna') {
@@ -1105,11 +1168,11 @@ export function extractHeliaChampionProfile(
         baseAs * (1 + (lvlAsBonusPct + buildStats.bonusAsPct) / 100),
       )
       const aaPerSec = attackSpeed * (curated.aaUptime ?? 0.85)
-      baseCd = baseCd / (1 + aaPerSec)
+      baseCd /= 1 + aaPerSec
     }
     // - Taric Q: Bravado empowered AAs recharge Q stacks faster in skirmishes
     if (champion.id === 'Taric') {
-      baseCd = baseCd * 0.8
+      baseCd *= 0.8
     }
     // - Zilean E (Time Warp) + W (Rewind): W reduces E's 15s CD by 10s every W cycle
     if (champion.id === 'Zilean' && ranks.w > 0) {
@@ -1141,9 +1204,9 @@ export function extractHeliaChampionProfile(
       baseHp,
       baseMana,
       isEnchanterOrMage: true,
-      procSpellKey: curated.spellIdx !== null ? (spellKeys[curated.spellIdx] ?? null) : null,
+      procSpellKey: curated.spellIdx === null ? null : (spellKeys[curated.spellIdx] ?? null),
       procSpellName:
-        curated.spellIdx !== null ? (spell?.name ?? spellKeys[curated.spellIdx] ?? null) : null,
+        curated.spellIdx === null ? null : (spell?.name ?? spellKeys[curated.spellIdx] ?? null),
       baseProcCooldownSec: round2(baseCd),
       estimatedPreMitDps: estDps,
       estimatedCyclePreDamage: Math.round(estDps * effectiveCycleSec),
@@ -1155,7 +1218,7 @@ export function extractHeliaChampionProfile(
 
   // Fallback: inspect DDragon spell tooltips/descriptions for ally heal/shield mechanics
   let detectedIdx: 0 | 1 | 2 | 3 | null = null
-  for (let i = 0; i < Math.min(4, champion.spells?.length ?? 0); i++) {
+  for (let i = 0; i < Math.min(4, champion.spells.length); i++) {
     const sp = champion.spells[i]
     const text = `${sp?.description ?? ''} ${sp?.tooltip ?? ''}`
     if (ALLY_HEAL_SHIELD_REGEX.test(text)) {
@@ -1174,7 +1237,7 @@ export function extractHeliaChampionProfile(
     fightSize,
   )
 
-  const detectedSpell = detectedIdx !== null ? champion.spells[detectedIdx] : undefined
+  const detectedSpell = detectedIdx === null ? undefined : champion.spells[detectedIdx]
   if (detectedIdx !== null && detectedSpell) {
     const spell = detectedSpell
     const ranks = computeSpellRanksForLevel(safeLvl, detectedIdx)
@@ -1296,18 +1359,28 @@ const SUPPORT_QUEST_LABELS: Record<HeliaSupportQuestItem, string> = {
 export function applyHeliaSynergies(
   baseInput: HeliaInput,
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
-  applyDpsMultiplierFallback: boolean = true,
+  applyDpsMultiplierFallback = true,
 ): HeliaInput {
   const questItem = synergies.supportQuestItem ?? 'none'
   const buildStats = computeHeliaBuildStats(synergies)
 
   let dpsMult = 1.0
   if (applyDpsMultiplierFallback) {
-    if (questItem === 'zazzak') dpsMult += 0.1
-    if (questItem === 'bloodsong') dpsMult += 0.12
-    if (synergies.staffOfFlowingWater) dpsMult += 0.1
-    if (synergies.ardentCenser) dpsMult += 0.1
-    if (synergies.dawncore) dpsMult += 0.08
+    if (questItem === 'zazzak') {
+      dpsMult += 0.1
+    }
+    if (questItem === 'bloodsong') {
+      dpsMult += 0.12
+    }
+    if (synergies.staffOfFlowingWater) {
+      dpsMult += 0.1
+    }
+    if (synergies.ardentCenser) {
+      dpsMult += 0.1
+    }
+    if (synergies.dawncore) {
+      dpsMult += 0.08
+    }
   }
 
   const cdFactor = synergies.summonAery ? 0.9 : 1.0
@@ -1335,6 +1408,7 @@ export function applyHeliaSynergies(
  * Computes Diadem of Songs' Consonance passive heal per second (0.8% of Max Mana each second in combat),
  * scaled by total Heal & Shield Power, Grievous Wounds, and Moonstone bounce.
  */
+// biome-ignore lint/complexity/useMaxParams: positional API signature
 export function computeDiademConsonanceHps(
   level: number,
   totalHspPct: number,
@@ -1342,7 +1416,9 @@ export function computeDiademConsonanceHps(
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
   championBaseMana?: number,
 ): number {
-  if (!synergies.diademOfSongs) return 0
+  if (!synergies.diademOfSongs) {
+    return 0
+  }
   const safeLvl = Math.max(1, Math.min(HELIA_MAX_LEVEL, Math.round(level)))
   const statLvl = Math.min(18, safeLvl)
   const buildStats = computeHeliaBuildStats(synergies)
@@ -1368,7 +1444,9 @@ export function computeSolsticeSleighHps(
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
   championMaxHp?: number,
 ): number {
-  if ((synergies.supportQuestItem ?? 'none') !== 'solstice_sleigh') return 0
+  if ((synergies.supportQuestItem ?? 'none') !== 'solstice_sleigh') {
+    return 0
+  }
   const baseHeal =
     championMaxHp !== undefined && Number.isFinite(championMaxHp) && championMaxHp > 0
       ? championMaxHp * 0.07
@@ -1387,7 +1465,7 @@ export function evaluateHeliaChampionFit(
   profile: HeliaChampionProfile,
   analysis: HeliaAnalysisResult,
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
-  grievousWoundsPct: number = 0,
+  grievousWoundsPct = 0,
 ): HeliaFitEvaluation {
   const moonstoneMult = synergies.moonstoneRenewer ? 1.3 : 1.0
   const canTrigger =
@@ -1464,8 +1542,12 @@ export function evaluateHeliaChampionFit(
 
   // 5) Resource & stat-synergy penalties (non-mana / melee non-support champions waste Helia stats)
   let statPenalty = 0
-  if (!profile.usesMana) statPenalty += 22
-  if (!profile.isEnchanterOrMage && profile.attackRange <= 250) statPenalty += 18
+  if (!profile.usesMana) {
+    statPenalty += 22
+  }
+  if (!profile.isEnchanterOrMage && profile.attackRange <= 250) {
+    statPenalty += 18
+  }
 
   const score = Math.round(
     Math.max(0, Math.min(100, hpsScore + cadenceScore + uptimeScore + resistScore - statPenalty)),
@@ -1476,24 +1558,40 @@ export function evaluateHeliaChampionFit(
   const reasons: string[] = [
     profile.canTriggerNatively
       ? profile.kitNote
-      : `Needs Summon Aery to trigger Helia heals on allies.`,
+      : 'Needs Summon Aery to trigger Helia heals on allies.',
   ]
   if (!profile.usesMana) {
     reasons.push(`Manaless champion — wastes Helia's Mana Regen.`)
   }
   if (!profile.isEnchanterOrMage && profile.attackRange <= 250) {
-    reasons.push(`Melee kit has low poke uptime and weak heal scaling.`)
+    reasons.push('Melee kit has low poke uptime and weak heal scaling.')
   }
 
   const synergyNotes: string[] = []
-  if (questItem !== 'none') synergyNotes.push(SUPPORT_QUEST_LABELS[questItem])
-  if (synergies.moonstoneRenewer) synergyNotes.push('Moonstone +30%')
-  if (synergies.diademOfSongs) synergyNotes.push('Diadem')
-  if (synergies.staffOfFlowingWater) synergyNotes.push('Staff')
-  if (synergies.dawncore) synergyNotes.push('Dawncore')
-  if (synergies.ardentCenser) synergyNotes.push('Ardent')
-  if (synergies.summonAery) synergyNotes.push('Aery')
-  if (synergies.arcaneComet) synergyNotes.push('Comet')
+  if (questItem !== 'none') {
+    synergyNotes.push(SUPPORT_QUEST_LABELS[questItem])
+  }
+  if (synergies.moonstoneRenewer) {
+    synergyNotes.push('Moonstone +30%')
+  }
+  if (synergies.diademOfSongs) {
+    synergyNotes.push('Diadem')
+  }
+  if (synergies.staffOfFlowingWater) {
+    synergyNotes.push('Staff')
+  }
+  if (synergies.dawncore) {
+    synergyNotes.push('Dawncore')
+  }
+  if (synergies.ardentCenser) {
+    synergyNotes.push('Ardent')
+  }
+  if (synergies.summonAery) {
+    synergyNotes.push('Aery')
+  }
+  if (synergies.arcaneComet) {
+    synergyNotes.push('Comet')
+  }
   const synergySuffix = synergyNotes.length > 0 ? ` (${synergyNotes.join(', ')})` : ''
 
   reasons.push(
@@ -1505,7 +1603,7 @@ export function evaluateHeliaChampionFit(
       `Overcaps by ~${analysis.cycleOvercapWaste.toFixed(0)} heal per proc — more Haste lets you spend charges faster.`,
     )
   } else if (synergies.diademOfSongs) {
-    reasons.push(`Diadem drains Soul Charges every 1s with zero overcap waste.`)
+    reasons.push('Diadem drains Soul Charges every 1s with zero overcap waste.')
   } else if (cycleRho < 0.45) {
     reasons.push(
       `Only fills ${Math.round(cycleRho * 100)}% of the heal cap — Moonstone or flat Heal Power may be stronger.`,
@@ -1622,7 +1720,9 @@ export function computeHeliaMultiChampionCurves(
       const hps = canTrig
         ? round2(res.sustainedHps * moonstoneMult * uptime + consHps + sleighHps)
         : 0
-      if (hps > peakHps) peakHps = hps
+      if (hps > peakHps) {
+        peakHps = hps
+      }
       points.push({ level: lvl, dCap: res.damageCapThreshold, hps })
     }
 
@@ -1676,7 +1776,9 @@ export function computeHeliaMultiChampionCurves(
     const curHps = curCanTrig
       ? round2(curRes.sustainedHps * moonstoneMult * curUptime + curConsHps + curSleighHps)
       : 0
-    if (curHps > peakHps) peakHps = curHps
+    if (curHps > peakHps) {
+      peakHps = curHps
+    }
 
     rawList.push({
       championId: champ.id,
@@ -1757,14 +1859,30 @@ export interface HeliaTierGroup {
  * Maps a 0..100 Helia Fit Score to the Z-S-A-B-C-D-E-F-G tier scale.
  */
 export function computeHeliaTier(score: number, canTrigger: boolean): HeliaTier {
-  if (!canTrigger || score < 20) return 'G'
-  if (score >= 88) return 'Z'
-  if (score >= 80) return 'S'
-  if (score >= 72) return 'A'
-  if (score >= 64) return 'B'
-  if (score >= 55) return 'C'
-  if (score >= 45) return 'D'
-  if (score >= 35) return 'E'
+  if (!canTrigger || score < 20) {
+    return 'G'
+  }
+  if (score >= 88) {
+    return 'Z'
+  }
+  if (score >= 80) {
+    return 'S'
+  }
+  if (score >= 72) {
+    return 'A'
+  }
+  if (score >= 64) {
+    return 'B'
+  }
+  if (score >= 55) {
+    return 'C'
+  }
+  if (score >= 45) {
+    return 'D'
+  }
+  if (score >= 35) {
+    return 'E'
+  }
   return 'F'
 }
 

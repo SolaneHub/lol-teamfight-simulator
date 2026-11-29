@@ -1,3 +1,4 @@
+import type { SideBuffs } from '@/engine/formulas/monsterService'
 import { executeChampionAction } from './actionExecutor'
 import { processAuraTicks, processTickEffects } from './dotEngine'
 import {
@@ -31,6 +32,19 @@ export type {
 export { getSpellBaseCooldown, getSpellEffectiveCooldown }
 
 const DEFAULT_TIME_STEP = 0.1
+const EMPTY_SIDE_BUFFS: SideBuffs = {
+  red: false,
+  blue: false,
+  baron: false,
+  elder: false,
+  infernal: 0,
+  mountain: 0,
+  ocean: 0,
+  cloud: 0,
+  hextech: 0,
+  chemtech: 0,
+  soul: 'none',
+}
 
 function finalizeParticipantResult(
   part: InternalParticipantState,
@@ -75,20 +89,23 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
   const enableAutoAttacks = input.enableAutoAttacks ?? false
   const autoCastSpells = input.autoCastSpells ?? false
 
+  const attackerBuffs = input.attackerBuffs ?? EMPTY_SIDE_BUFFS
+  const defenderBuffs = input.defenderBuffs ?? EMPTY_SIDE_BUFFS
+
   const participants = initParticipants(
     input.allSlots,
     input.activeBlueSlotIds,
     input.activeRedSlotIds,
-    input.attackerBuffs,
-    input.defenderBuffs,
+    attackerBuffs,
+    defenderBuffs,
   )
 
   const ctx: SimulationContext = {
     participants,
     blueTeamIds: input.activeBlueSlotIds,
     redTeamIds: input.activeRedSlotIds,
-    attackerBuffs: input.attackerBuffs,
-    defenderBuffs: input.defenderBuffs,
+    attackerBuffs,
+    defenderBuffs,
     events: [],
     currentTime: 0,
     enforceCooldowns,
@@ -129,9 +146,13 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
     // A. Execute scheduled user actions occurring at time t
     for (let idx = 0; idx < sortedActions.length; idx++) {
       const act = sortedActions[idx]
-      if (!act) continue
+      if (!act) {
+        continue
+      }
       const actionKey = act.id ?? String(idx)
-      if (executedActionIds.has(actionKey)) continue
+      if (executedActionIds.has(actionKey)) {
+        continue
+      }
       if ((act.timestamp ?? 0) <= t + 0.05) {
         const actor = participants[act.actorSlotId]
         if (actor && !actor.isKo) {
@@ -151,11 +172,17 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
     // B. Auto-Cast Available Abilities on Cooldown (Continuous Rotation)
     if (autoCastSpells) {
       for (const actor of participantList) {
-        if (actor.isKo) continue
-        if (t < actor.lastSpellCastTime + 0.25 - 0.01) continue
+        if (actor.isKo) {
+          continue
+        }
+        if (t < actor.lastSpellCastTime + 0.25 - 0.01) {
+          continue
+        }
 
         const oppAlive = getOpposingAliveTargets(ctx, actor.slotId)
-        if (oppAlive.length === 0) continue
+        if (oppAlive.length === 0) {
+          continue
+        }
 
         const priority: ('R' | 'Q' | 'E' | 'W')[] = ['R', 'Q', 'E', 'W']
         for (const sp of priority) {
@@ -166,7 +193,9 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
                 !executedActionIds.has(a.id ?? String(idx)) &&
                 (a.timestamp ?? 0) <= t + 0.5,
             )
-            if (hasPendingAction) break
+            if (hasPendingAction) {
+              break
+            }
 
             lastActionTime = Math.max(lastActionTime, t)
             executeChampionAction(
@@ -185,7 +214,9 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
     // B2. Continuous Auto-Attacks (if enabled)
     if (enableAutoAttacks) {
       for (const actor of participantList) {
-        if (actor.isKo) continue
+        if (actor.isKo) {
+          continue
+        }
         if (t >= actor.nextAutoAttackTime - 0.01) {
           const oppAlive = getOpposingAliveTargets(ctx, actor.slotId)
           if (oppAlive.length > 0 && oppAlive[0]) {
@@ -216,13 +247,15 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
     }
 
     // Check if all actions finished and all DoTs/auras expired (combo completion without auto-attacks)
-    if (!autoCastSpells && !enableAutoAttacks) {
+    if (!(autoCastSpells || enableAutoAttacks)) {
       const remainingActions = sortedActions.some(
         (a, idx) => !executedActionIds.has(a.id ?? String(idx)),
       )
       const hasActiveDots = participantList.some((p) => !p.isKo && p.activeDoTs.length > 0)
       const hasOngoingAura = participantList.some((p) => {
-        if (p.isKo) return false
+        if (p.isKo) {
+          return false
+        }
         const st = getLiveStats(ctx, p)
         return (
           st.itemPassives.hasSunfire ||
@@ -230,7 +263,7 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
           (st.itemPassives.hasWarmogsArmor && st.bonusHp >= 1300 && p.currentHp < p.maxHp)
         )
       })
-      if (!remainingActions && !hasActiveDots && !hasOngoingAura && t >= lastActionTime) {
+      if (!(remainingActions || hasActiveDots || hasOngoingAura) && t >= lastActionTime) {
         terminationReason = 'combo_complete'
         combatEndTime = Math.max(
           0.1,
@@ -251,8 +284,11 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
   let blueTeamTotalDamage = 0
   let redTeamTotalDamage = 0
   for (const part of participantList) {
-    if (part.side === 'blue') blueTeamTotalDamage += part.totalDamageDealt
-    else redTeamTotalDamage += part.totalDamageDealt
+    if (part.side === 'blue') {
+      blueTeamTotalDamage += part.totalDamageDealt
+    } else {
+      redTeamTotalDamage += part.totalDamageDealt
+    }
     championResults[part.slotId] = finalizeParticipantResult(part, effectiveDuration)
   }
 

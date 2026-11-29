@@ -19,6 +19,7 @@ import {
 } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function executeChampionAction(
   ctx: SimulationContext,
   actor: InternalParticipantState,
@@ -26,7 +27,9 @@ export function executeChampionAction(
   targetSlotIds: number[],
   currentTime: number,
 ): void {
-  if (actor.isKo) return
+  if (actor.isKo) {
+    return
+  }
 
   const actorStats = getLiveStats(ctx, actor)
   const isAbility = ['Q', 'W', 'E', 'R', 'P'].includes(action)
@@ -74,20 +77,24 @@ export function executeChampionAction(
     action,
     currentTime,
   )
-  if (handled) return
+  if (handled) {
+    return
+  }
 
   // Determine target ctx.participants
   const oppAlive = getOpposingAliveTargets(ctx, actor.slotId)
   const validTargets =
-    targetSlotIds && targetSlotIds.length > 0
+    targetSlotIds.length > 0
       ? oppAlive.filter((t) => targetSlotIds.includes(t.slotId))
       : oppAlive.slice(0, 1)
   const finalTargets = validTargets.length > 0 ? validTargets : oppAlive.slice(0, 1)
 
   // Helper to execute single cast for all targets (Normal or Echo)
   const executeCastOnTargets = (isEcho: boolean) => {
-    finalTargets.forEach((target) => {
-      if (target.isKo) return
+    for (const target of finalTargets) {
+      if (target.isKo) {
+        continue
+      }
 
       const badges: string[] = []
       if (isEcho) {
@@ -106,8 +113,12 @@ export function executeChampionAction(
       ]
       const checkActorRune = (match: string, id?: number) =>
         actorRunes.some((r) => {
-          if (!r) return false
-          if (id && r.id === id) return true
+          if (!r) {
+            return false
+          }
+          if (id && r.id === id) {
+            return true
+          }
           const str = `${r.name || ''} ${r.key || ''}`.toLowerCase()
           return str.includes(match)
         })
@@ -117,17 +128,17 @@ export function executeChampionAction(
       const hasCutDown = checkActorRune('cut down') || checkActorRune('cutdown')
 
       // Shred stacks (Black Cleaver & Vile Decay)
-      if (!actor.slot.champion?.tags?.includes('Mage') && actorStats.itemPassives.hasBlackCleaver) {
-        if (target.blackCleaverStacks < 6) {
-          target.blackCleaverStacks++
-          badges.push(`🪓 BC ${target.blackCleaverStacks}x`)
-        }
+      if (
+        !actor.slot.champion?.tags?.includes('Mage') &&
+        actorStats.itemPassives.hasBlackCleaver &&
+        target.blackCleaverStacks < 6
+      ) {
+        target.blackCleaverStacks++
+        badges.push(`🪓 BC ${target.blackCleaverStacks}x`)
       }
-      if (actorStats.itemPassives.hasBloodletter) {
-        if (target.vileDecayStacks < 4) {
-          target.vileDecayStacks++
-          badges.push(`🩸 VD ${target.vileDecayStacks}x`)
-        }
+      if (actorStats.itemPassives.hasBloodletter && target.vileDecayStacks < 4) {
+        target.vileDecayStacks++
+        badges.push(`🩸 VD ${target.vileDecayStacks}x`)
       }
 
       // PtA Stacking & Exposure
@@ -158,12 +169,12 @@ export function executeChampionAction(
 
       let shojinMultiplier = 1.0
       if (actorStats.itemPassives.hasSpearOfShojin) {
-        const shojinIdx = (actor.slot.items || []).findIndex(
+        const shojinIdx = actor.slot.items.findIndex(
           (it) =>
             it &&
             (it.name.toLowerCase().includes('shojin') || it.id === '3161' || it.id === '223161'),
         )
-        const currentStacks = shojinIdx !== -1 ? (actor.slot.itemStacks?.[shojinIdx] ?? 4) : 4
+        const currentStacks = shojinIdx === -1 ? 4 : (actor.slot.itemStacks?.[shojinIdx] ?? 4)
         shojinMultiplier = 1 + currentStacks * 0.03
       }
 
@@ -173,7 +184,7 @@ export function executeChampionAction(
       const spellRes = calculateSpellDamage({
         champion: actor.slot.champion,
         action,
-        spellRanks: actor.slot.spellRanks,
+        ...(actor.slot.spellRanks === undefined ? {} : { spellRanks: actor.slot.spellRanks }),
         attacker: {
           ad: actorStats.ad,
           baseAd: actorStats.baseAd,
@@ -229,10 +240,15 @@ export function executeChampionAction(
         badges.push('Bloodsong (+10%)')
       }
 
-      if (spellRes.isCoupDeGraceProc) badges.push('🗡️ CdG (+8%)')
-      if (spellRes.isCutDownProc) badges.push('🩸 Cut Down (+8%)')
-      if (spellRes.lastStandBonusPct && spellRes.lastStandBonusPct > 0)
+      if (spellRes.isCoupDeGraceProc) {
+        badges.push('🗡️ CdG (+8%)')
+      }
+      if (spellRes.isCutDownProc) {
+        badges.push('🩸 Cut Down (+8%)')
+      }
+      if (spellRes.lastStandBonusPct && spellRes.lastStandBonusPct > 0) {
         badges.push(`🛡️ Last Stand (+${spellRes.lastStandBonusPct}%)`)
+      }
 
       if (spellRes.isUtilityOrShield && spellRes.shieldAmount && spellRes.shieldAmount > 0) {
         actor.currentShield += spellRes.shieldAmount
@@ -298,7 +314,9 @@ export function executeChampionAction(
       let totalHitDmg = finalHitDmg
 
       const actionLabel = action
-      if (isEcho) badges.push('🎶 Echo')
+      if (isEcho) {
+        badges.push('🎶 Echo')
+      }
 
       // Seraphine Stage Presence (Echo): second cast is combined into this single action
       totalHitDmg += applySeraphineEchoHit(actor, target, actorStats, action, isEcho, finalHitDmg)
@@ -346,15 +364,23 @@ export function executeChampionAction(
             d.type === 'blackfire' && d.sourceSlotId === actor.slotId && d.remainingDuration > 0,
         )
 
-        if (!existingDot) {
-          const magicMult = computeMitigationMultiplier(
+        if (existingDot) {
+          // Recast while already burning:
+          // If recast occurs after initial cast (currentTime > 0.05, e.g. 0.1s, 0.2s, 0.4s),
+          // refresh duration to 3.0s from currentTime to extend the burn and ensure subsequent ticks fire
+          if (currentTime > 0.05) {
+            existingDot.remainingDuration = Math.max(existingDot.remainingDuration, 3.0)
+          }
+          existingDot.rawDamagePerTick = tickDmg
+        } else {
+          const dotMagicMult = computeMitigationMultiplier(
             target.baseMr,
             target.malignanceShredDuration > 0 ? 10 : 0,
             target.vileDecayStacks * 0.075,
             actorStats.magicPenPercent / 100,
             actorStats.magicPenFlat,
           )
-          const firstTickMitigated = Math.max(1, Math.round(tickDmg * magicMult))
+          const firstTickMitigated = Math.max(1, Math.round(tickDmg * dotMagicMult))
 
           // 1st tick applied immediately on initial application
           applyDamageToTarget(
@@ -380,14 +406,6 @@ export function executeChampionAction(
             tickDmg,
             currentTime,
           )
-        } else {
-          // Recast while already burning:
-          // If recast occurs after initial cast (currentTime > 0.05, e.g. 0.1s, 0.2s, 0.4s),
-          // refresh duration to 3.0s from currentTime to extend the burn and ensure subsequent ticks fire
-          if (currentTime > 0.05) {
-            existingDot.remainingDuration = Math.max(existingDot.remainingDuration, 3.0)
-          }
-          existingDot.rawDamagePerTick = tickDmg
         }
       }
 
@@ -437,7 +455,7 @@ export function executeChampionAction(
 
       // 4. Red Buff Burn (on AA, 3s true damage)
       const buffs = actor.side === 'blue' ? ctx.attackerBuffs : ctx.defenderBuffs
-      if (action === 'AA' && buffs?.red) {
+      if (action === 'AA' && buffs.red) {
         const totalBurn = calculateRedBuffBurn(actor.level)
         const tickDmg = totalBurn / 3
         applyOrRefreshDoT(
@@ -454,7 +472,7 @@ export function executeChampionAction(
       }
 
       // 5. Elder Dragon Burn (on any hit, 3s true damage)
-      if (buffs?.elder) {
+      if (buffs.elder) {
         const totalBurn = calculateElderBurn(actor.level)
         const tickDmg = totalBurn / 3
         applyOrRefreshDoT(
@@ -608,7 +626,7 @@ export function executeChampionAction(
           }
         }
       }
-    })
+    }
   }
 
   // Execute cast on targets (single unified action, handles Seraphine Echo amplification if isEchoCast)

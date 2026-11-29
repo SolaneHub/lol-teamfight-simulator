@@ -1,9 +1,10 @@
-import type { Champion, ChampionImage, ChampionPassive, ChampionSpells } from '@/types'
+import type { Champion, ChampionImage } from '@/types'
 
+const PATCH_VERSION_RE = /^\d+\.\d+\.\d+$/u
 let activePatch = 'latest'
 
 export const setActivePatch = (patch: string) => {
-  if (patch === 'latest' || /^\d+\.\d+\.\d+$/.test(patch)) {
+  if (patch === 'latest' || PATCH_VERSION_RE.test(patch)) {
     activePatch = patch
   }
 }
@@ -27,64 +28,66 @@ export const getSpellImgUrl = (patch: string = activePatch) =>
   `https://ddragon.leagueoflegends.com/cdn/${patch}/img/spell`
 
 export function formatTooltipTags(text: string): string {
-  if (!text) return ''
+  if (!text) {
+    return ''
+  }
   return (
     text
       // Replace legacy Riot <font color="..."> tags for keywords like Curse (#9b0f5f) to match keywordMajor styling
       .replace(
-        /<font color=['"]#9b0f5f['"]>(.*?)<\/font>/gi,
+        /<font color=['"]#9b0f5f['"]>(.*?)<\/font>/giu,
         '<span class="text-indigo-300 font-semibold underline decoration-indigo-500">$1</span>',
       )
       .replace(
         /<font color=['"]#([\da-f]{3,6})['"]>(.*?)<\/font>/gi,
         '<span style="color: #$1">$2</span>',
       )
-      .replace(/<magicDamage>/gi, '<span class="text-cyan-400 font-semibold">')
-      .replace(/<\/magicDamage>/gi, '</span>')
-      .replace(/<physicalDamage>/gi, '<span class="text-orange-400 font-semibold">')
-      .replace(/<\/physicalDamage>/gi, '</span>')
-      .replace(/<trueDamage>/gi, '<span class="text-white font-bold">')
-      .replace(/<\/trueDamage>/gi, '</span>')
+      .replace(/<magicDamage>/giu, '<span class="text-cyan-400 font-semibold">')
+      .replace(/<\/magicDamage>/giu, '</span>')
+      .replace(/<physicalDamage>/giu, '<span class="text-orange-400 font-semibold">')
+      .replace(/<\/physicalDamage>/giu, '</span>')
+      .replace(/<trueDamage>/giu, '<span class="text-white font-bold">')
+      .replace(/<\/trueDamage>/giu, '</span>')
       .replace(
-        /<shield>/gi,
+        /<shield>/giu,
         '<span class="text-slate-100 font-semibold bg-slate-800/60 px-1 rounded border border-slate-700">',
       )
-      .replace(/<\/shield>/gi, '</span>')
-      .replace(/<(healing|lifeSteal|omnivamp)>/gi, '<span class="text-emerald-400 font-semibold">')
-      .replace(/<\/(healing|lifeSteal|omnivamp)>/gi, '</span>')
-      .replace(/<(speed|attackSpeed)>/gi, '<span class="text-teal-300 font-semibold">')
-      .replace(/<\/(speed|attackSpeed)>/gi, '</span>')
-      .replace(/<(status|slow)>/gi, '<span class="text-purple-400 font-semibold">')
-      .replace(/<\/(status|slow)>/gi, '</span>')
+      .replace(/<\/shield>/giu, '</span>')
+      .replace(/<(healing|lifeSteal|omnivamp)>/giu, '<span class="text-emerald-400 font-semibold">')
+      .replace(/<\/(healing|lifeSteal|omnivamp)>/giu, '</span>')
+      .replace(/<(speed|attackSpeed)>/giu, '<span class="text-teal-300 font-semibold">')
+      .replace(/<\/(speed|attackSpeed)>/giu, '</span>')
+      .replace(/<(status|slow)>/giu, '<span class="text-purple-400 font-semibold">')
+      .replace(/<\/(status|slow)>/giu, '</span>')
       .replace(
-        /<(recast|active|spellActive|spellPassive|spellName|passive|toggle|tap|hold|release|charge|evolve)>/gi,
+        /<(recast|active|spellActive|spellPassive|spellName|passive|toggle|tap|hold|release|charge|evolve)>/giu,
         '<span class="text-amber-400 font-bold">',
       )
       .replace(
-        /<\/(recast|active|spellActive|spellPassive|spellName|passive|toggle|tap|hold|release|charge|evolve)>/gi,
+        /<\/(recast|active|spellActive|spellPassive|spellName|passive|toggle|tap|hold|release|charge|evolve)>/giu,
         '</span>',
       )
-      .replace(/<scaleAD>/gi, '<span class="text-orange-400 font-semibold">')
-      .replace(/<\/scaleAD>/gi, '</span>')
-      .replace(/<scaleAP>/gi, '<span class="text-cyan-400 font-semibold">')
-      .replace(/<\/scaleAP>/gi, '</span>')
+      .replace(/<scaleAD>/giu, '<span class="text-orange-400 font-semibold">')
+      .replace(/<\/scaleAD>/giu, '</span>')
+      .replace(/<scaleAP>/giu, '<span class="text-cyan-400 font-semibold">')
+      .replace(/<\/scaleAP>/giu, '</span>')
       .replace(
-        /<(scaleHealth|scaleArmor|scaleMR|scaleMana)>/gi,
+        /<(scaleHealth|scaleArmor|scaleMR|scaleMana)>/giu,
         '<span class="text-emerald-400 font-semibold">',
       )
-      .replace(/<\/(scaleHealth|scaleArmor|scaleMR|scaleMana)>/gi, '</span>')
+      .replace(/<\/(scaleHealth|scaleArmor|scaleMR|scaleMana)>/giu, '</span>')
       .replace(
-        /<(keyword|keywordMajor|keywordName|keywordStealth)>/gi,
+        /<(keyword|keywordMajor|keywordName|keywordStealth)>/giu,
         '<span class="text-indigo-300 font-semibold underline decoration-indigo-500">',
       )
-      .replace(/<\/(keyword|keywordMajor|keywordName|keywordStealth)>/gi, '</span>')
-      .replace(/<(attention|danger)>/gi, '<span class="text-rose-400 font-bold uppercase">')
-      .replace(/<\/(attention|danger)>/gi, '</span>')
-      .replace(/<armorPen>/gi, '<span class="text-red-400 font-semibold">')
-      .replace(/<\/armorPen>/gi, '</span>')
-      .replace(/<OnHit>/gi, '<span class="text-yellow-300 font-semibold">')
-      .replace(/<\/OnHit>/gi, '</span>')
-      .replace(/<br\s*\/?>/gi, '<br />')
+      .replace(/<\/(keyword|keywordMajor|keywordName|keywordStealth)>/giu, '</span>')
+      .replace(/<(attention|danger)>/giu, '<span class="text-rose-400 font-bold uppercase">')
+      .replace(/<\/(attention|danger)>/giu, '</span>')
+      .replace(/<armorPen>/giu, '<span class="text-red-400 font-semibold">')
+      .replace(/<\/armorPen>/giu, '</span>')
+      .replace(/<OnHit>/giu, '<span class="text-yellow-300 font-semibold">')
+      .replace(/<\/OnHit>/giu, '</span>')
+      .replace(/<br\s*\/?>/giu, '<br />')
   )
 }
 
@@ -93,12 +96,16 @@ export const getChampionDefaultAdaptiveType = (
   tags: string[] = [],
 ): 'AP' | 'AD' => {
   const apChamps = ['Mage', 'Support']
-  if (tags && Array.isArray(tags) && tags.some((t) => apChamps.includes(t))) return 'AP'
+  if (Array.isArray(tags) && tags.some((t) => apChamps.includes(t))) {
+    return 'AP'
+  }
   return 'AD'
 }
 
-export const getChampionSplashUrl = (champId: string, skinNum: number = 0): string => {
-  if (!champId) return ''
+export const getChampionSplashUrl = (champId: string, skinNum = 0): string => {
+  if (!champId) {
+    return ''
+  }
   return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${champId}_${skinNum}.jpg`
 }
 
@@ -106,15 +113,21 @@ export const getChampionIconUrl = (
   champ?: string | Champion | { id?: string; key?: string } | null,
   patch?: string,
 ): string => {
-  if (!champ) return ''
+  if (!champ) {
+    return ''
+  }
   const champId = typeof champ === 'string' ? champ : champ.id || champ.key || ''
-  if (!champId) return ''
+  if (!champId) {
+    return ''
+  }
   return `${getChampImgUrl(patch)}/${champId}.png`
 }
 
 export const getChampionPassiveUrl = (champ?: Champion | string | null): string => {
-  if (!champ) return ''
-  if (typeof champ !== 'string' && champ.passive?.icon) {
+  if (!champ) {
+    return ''
+  }
+  if (typeof champ !== 'string' && champ.passive.icon) {
     return champ.passive.icon
   }
   return ''
@@ -124,15 +137,19 @@ export const getChampionSpellUrl = (
   champ?: Champion | string | null,
   spellIndex?: number,
 ): string => {
-  if (!champ || spellIndex === undefined) return ''
-  if (typeof champ !== 'string' && champ.spells?.[spellIndex]?.icon) {
+  if (!champ || spellIndex === undefined) {
+    return ''
+  }
+  if (typeof champ !== 'string' && champ.spells[spellIndex]?.icon) {
     return champ.spells[spellIndex].icon
   }
   return ''
 }
 
 export const getChampionPosition = (champId: string): string => {
-  if (!champId) return 'center top'
+  if (!champId) {
+    return 'center top'
+  }
   const positions: Record<string, string> = {
     Aatrox: 'center 15%',
     Ahri: 'center 20%',
@@ -339,82 +356,81 @@ export const championService = {
         data = await response.json()
       }
 
-      const rawData: Record<string, unknown> = (data?.data as Record<string, unknown>) || {}
+      const rawData: Record<string, unknown> = (data?.['data'] as Record<string, unknown>) || {}
 
-      return Object.values(rawData || {})
+      return Object.values(rawData)
         .filter((champObj: unknown) => {
-          const id = (champObj as Record<string, unknown>)?.id as string
+          const id = (champObj as Record<string, unknown> | null | undefined)?.['id'] as string
           return id && !id.startsWith('Jade_')
         })
         .map((champObj: unknown) => {
           const champ = champObj as Record<string, unknown>
-          const stats = (champ.stats as Record<string, number>) || {}
-          const passive = (champ.passive as Record<string, unknown>) || {}
-          const passiveImg = (passive.image as Record<string, string>) || {}
-          const spells = (champ.spells as Record<string, unknown>[]) || []
-          const champImg = (champ.image as Record<string, string>) || {}
+          const stats = (champ['stats'] as Record<string, number | undefined>) || {}
+          const passive = (champ['passive'] as Record<string, unknown>) || {}
+          const passiveImg = (passive['image'] as Record<string, string>) || {}
+          const spells = (champ['spells'] as Record<string, unknown>[]) || []
+          const champImg = (champ['image'] as Record<string, string>) || {}
 
           return {
-            id: champ.id as string,
-            key: champ.key as string,
-            name: champ.name as string,
-            title: champ.title as string,
-            icon: `${champImgUrl}/${champImg.full || `${champ.id as string}.png`}`,
-            image: champ.image as ChampionImage,
-            tags: (champ.tags as string[]) || [],
-            partype: (champ.partype as string) || 'Mana',
+            id: champ['id'] as string,
+            key: champ['key'] as string,
+            name: champ['name'] as string,
+            title: champ['title'] as string,
+            icon: `${champImgUrl}/${champImg['full'] || `${champ['id'] as string}.png`}`,
+            image: champ['image'] as ChampionImage,
+            tags: (champ['tags'] as string[]) || [],
+            partype: (champ['partype'] as string) || 'Mana',
             stats: {
-              hp: stats.hp ?? 500,
-              hpperlevel: stats.hpperlevel ?? 0,
-              mp: stats.mp ?? 300,
-              mpperlevel: stats.mpperlevel ?? 0,
-              movespeed: stats.movespeed ?? 330,
-              armor: stats.armor ?? 30,
-              armorperlevel: stats.armorperlevel ?? 0,
-              spellblock: stats.spellblock ?? 30,
-              spellblockperlevel: stats.spellblockperlevel ?? 0,
-              magicResist: stats.spellblock ?? stats.magicResist ?? 30,
-              magicResistPerLevel: stats.spellblockperlevel ?? stats.magicResistPerLevel ?? 0,
-              attackrange: stats.attackrange ?? 125,
-              hpregen: stats.hpregen ?? 6,
-              hpregenperlevel: stats.hpregenperlevel ?? 0,
-              mpregen: stats.mpregen ?? 6,
-              mpregenperlevel: stats.mpregenperlevel ?? 0,
-              crit: stats.crit ?? 0,
-              critperlevel: stats.critperlevel ?? 0,
-              attackdamage: stats.attackdamage ?? 60,
-              attackdamageperlevel: stats.attackdamageperlevel ?? 0,
-              attackspeedperlevel: stats.attackspeedperlevel ?? 0,
-              attackspeed: stats.attackspeed ?? 0.625,
-              attackspeedratio: stats.attackspeedratio || stats.attackspeed || 0.625,
+              hp: stats['hp'] ?? 500,
+              hpperlevel: stats['hpperlevel'] ?? 0,
+              mp: stats['mp'] ?? 300,
+              mpperlevel: stats['mpperlevel'] ?? 0,
+              movespeed: stats['movespeed'] ?? 330,
+              armor: stats['armor'] ?? 30,
+              armorperlevel: stats['armorperlevel'] ?? 0,
+              spellblock: stats['spellblock'] ?? 30,
+              spellblockperlevel: stats['spellblockperlevel'] ?? 0,
+              magicResist: stats['spellblock'] ?? stats['magicResist'] ?? 30,
+              magicResistPerLevel: stats['spellblockperlevel'] ?? stats['magicResistPerLevel'] ?? 0,
+              attackrange: stats['attackrange'] ?? 125,
+              hpregen: stats['hpregen'] ?? 6,
+              hpregenperlevel: stats['hpregenperlevel'] ?? 0,
+              mpregen: stats['mpregen'] ?? 6,
+              mpregenperlevel: stats['mpregenperlevel'] ?? 0,
+              crit: stats['crit'] ?? 0,
+              critperlevel: stats['critperlevel'] ?? 0,
+              attackdamage: stats['attackdamage'] ?? 60,
+              attackdamageperlevel: stats['attackdamageperlevel'] ?? 0,
+              attackspeedperlevel: stats['attackspeedperlevel'] ?? 0,
+              attackspeed: stats['attackspeed'] ?? 0.625,
+              attackspeedratio: stats['attackspeedratio'] || stats['attackspeed'] || 0.625,
             },
             passive: {
-              name: (passive.name as string) || '',
-              description: (passive.description as string) || '',
-              icon: `${passiveImgUrl}/${passiveImg.full}`,
-              image: champ.passive as ChampionPassive['image'],
+              name: (passive['name'] as string) || '',
+              description: (passive['description'] as string) || '',
+              icon: `${passiveImgUrl}/${passiveImg['full']}`,
+              ...(champ['passive'] ? { image: champ['passive'] as ChampionImage } : {}),
             },
             spells: spells.map((spell) => {
-              const spellImg = (spell.image as Record<string, string>) || {}
+              const spellImg = (spell['image'] as Record<string, string>) || {}
               return {
-                id: spell.id as string,
-                name: spell.name as string,
-                description: spell.description as string,
-                tooltip: spell.tooltip as string,
-                icon: `${spellImgUrl}/${spellImg.full}`,
-                image: spell.image as ChampionSpells['image'],
-                cooldown: spell.cooldown as number[],
-                cost: spell.cost as number[],
-                costType: spell.costType as string,
-                maxrank: spell.maxrank as number,
-                effect: spell.effect as (number[] | null)[],
-                vars: spell.vars as Record<string, unknown>[],
+                id: spell['id'] as string,
+                name: spell['name'] as string,
+                description: spell['description'] as string,
+                tooltip: spell['tooltip'] as string,
+                icon: `${spellImgUrl}/${spellImg['full']}`,
+                ...(spell['image'] ? { image: spell['image'] as ChampionImage } : {}),
+                cooldown: spell['cooldown'] as number[],
+                cost: spell['cost'] as number[],
+                costType: spell['costType'] as string,
+                maxrank: spell['maxrank'] as number,
+                effect: spell['effect'] as (number[] | null)[],
+                vars: spell['vars'] as Record<string, unknown>[],
               }
             }),
           }
         })
     } catch (error) {
-      console.error('Error fetching champion data:', error)
       throw error
     }
   },

@@ -219,7 +219,9 @@ export function computeAverageStacksOverFight(
   const maxS = Math.max(0, Math.min(BLOODLETTER_MAX_STACKS, targetStacks))
   const dur = Math.max(0.5, fightDurationSec)
   const rate = Math.max(0.15, stackRatePerSec)
-  if (maxS <= 0) return { timeToFullSec: 0, avgStacks: 0 }
+  if (maxS <= 0) {
+    return { timeToFullSec: 0, avgStacks: 0 }
+  }
 
   // `maxS` hits are required before subsequent hits benefit from full `maxS` stacks
   const timeToFullSec = maxS / rate
@@ -358,9 +360,9 @@ export function computeBloodletterAnalysis(
       ? Math.max(0, input.currentAp)
       : null
   const resolvedBaseDmg =
-    resolvedCurrentAp !== null
-      ? 480 + (resolvedCurrentAp + BLOODLETTER_AP) * rotationApRatio
-      : baseMagicDmg
+    resolvedCurrentAp === null
+      ? baseMagicDmg
+      : 480 + (resolvedCurrentAp + BLOODLETTER_AP) * rotationApRatio
   const effectivePreBase = resolvedBaseDmg * hitRate
   const blPersonalRaw = effectivePreBase * blHasteMult
   const voidPersonalRaw =
@@ -404,7 +406,7 @@ export function computeBloodletterAnalysis(
   // - Bloodletter +400 HP: weighted by role (Frontline 100%, Backline DoT 60%, Backline Burst 40%)
   // - Cryptbloom Life from Death Heal Nova: (100 + 20% AP) * ~2.1 allies in skirmish/teamfight
   const estimatedCryptTotalAp =
-    resolvedCurrentAp !== null ? resolvedCurrentAp + CRYPTBLOOM_AP : buildStats.bonusAp + 140
+    resolvedCurrentAp === null ? buildStats.bonusAp + 140 : resolvedCurrentAp + CRYPTBLOOM_AP
   const bloodletterUtilityValue = input.includeUtilityValue
     ? 400 * roleCfg.hpUtilityWeight * 0.42
     : 0
@@ -513,8 +515,12 @@ const FRONTLINE_AURA_IDS = new Set([
 const BACKLINE_BURST_IDS = new Set(['Annie', 'Lux', 'Syndra', 'Ahri'])
 
 function inferCuratedRole(championId: string): BloodletterRole {
-  if (FRONTLINE_AURA_IDS.has(championId)) return 'frontline_aura'
-  if (BACKLINE_BURST_IDS.has(championId)) return 'backline_burst'
+  if (FRONTLINE_AURA_IDS.has(championId)) {
+    return 'frontline_aura'
+  }
+  if (BACKLINE_BURST_IDS.has(championId)) {
+    return 'backline_burst'
+  }
   return 'backline_dot'
 }
 
@@ -726,7 +732,7 @@ const CURATED_BLOODLETTER_CHAMPIONS: Record<string, Omit<CuratedBloodletterSpec,
 
 export const BLOODLETTER_CURATED_CHAMPION_IDS = Object.keys(
   CURATED_BLOODLETTER_CHAMPIONS,
-) as ReadonlyArray<string>
+) as readonly string[]
 
 const BLOODLETTER_COLORS: Record<string, string> = {
   Brand: '#f97316',
@@ -897,7 +903,9 @@ export function computeBloodletterMultiChampionCurves(
         synergies,
       )
       const weightedAmp = round2(res.teamDamageAmpPct * (0.65 + 0.35 * profile.aoeShredReliability))
-      if (weightedAmp > peakY) peakY = weightedAmp
+      if (weightedAmp > peakY) {
+        peakY = weightedAmp
+      }
       points.push({ mr, ampPct: weightedAmp })
     }
 
@@ -913,7 +921,9 @@ export function computeBloodletterMultiChampionCurves(
     const curWeightedAmp = round2(
       curRes.teamDamageAmpPct * (0.65 + 0.35 * profile.aoeShredReliability),
     )
-    if (curWeightedAmp > peakY) peakY = curWeightedAmp
+    if (curWeightedAmp > peakY) {
+      peakY = curWeightedAmp
+    }
 
     rawRows.push({
       championId: champ.id,
@@ -971,14 +981,30 @@ export interface BloodletterTierGroup {
 }
 
 export function computeBloodletterTier(score: number): BloodletterTier {
-  if (score >= 88) return 'Z'
-  if (score >= 80) return 'S'
-  if (score >= 72) return 'A'
-  if (score >= 64) return 'B'
-  if (score >= 55) return 'C'
-  if (score >= 45) return 'D'
-  if (score >= 35) return 'E'
-  if (score >= 22) return 'F'
+  if (score >= 88) {
+    return 'Z'
+  }
+  if (score >= 80) {
+    return 'S'
+  }
+  if (score >= 72) {
+    return 'A'
+  }
+  if (score >= 64) {
+    return 'B'
+  }
+  if (score >= 55) {
+    return 'C'
+  }
+  if (score >= 45) {
+    return 'D'
+  }
+  if (score >= 35) {
+    return 'E'
+  }
+  if (score >= 22) {
+    return 'F'
+  }
   return 'G'
 }
 

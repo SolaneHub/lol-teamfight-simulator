@@ -1,16 +1,20 @@
 import type { Item, ItemStats } from '@/types'
-import itemIconMap from './itemIconMap.json'
+import itemIconMap from './itemIconMap.json' with { type: 'json' }
+
+const STATS_BLOCK_RE = /<stats>([\s\S]*?)<\/stats>/iu
 
 function forEachDescriptionStat(
   description: string,
   options: { statsBlockOnly?: boolean; includeSignedText?: boolean },
   onStat: (name: string, val: number, isPercent: boolean) => void,
 ): void {
-  if (!description) return
+  if (!description) {
+    return
+  }
 
   let textToParse = description
   if (options.statsBlockOnly) {
-    const statsMatch = description.match(/<stats>([\s\S]*?)<\/stats>/i)
+    const statsMatch = description.match(STATS_BLOCK_RE)
     textToParse = statsMatch?.[1] ? statsMatch[1] : description
   }
 
@@ -21,12 +25,16 @@ function forEachDescriptionStat(
   for (const match of textToParse.matchAll(regex)) {
     const valStr = options.includeSignedText ? match[1] || match[2] : match[1]
     const nameStr = options.includeSignedText ? match[3] : match[2]
-    if (!valStr || !nameStr) continue
+    if (!(valStr && nameStr)) {
+      continue
+    }
 
     const trimmedVal = valStr.trim()
     const isPercent = trimmedVal.includes('%')
-    const val = parseFloat(trimmedVal.replace('%', ''))
-    if (Number.isNaN(val)) continue
+    const val = Number.parseFloat(trimmedVal.replace('%', ''))
+    if (Number.isNaN(val)) {
+      continue
+    }
 
     onStat(nameStr.trim().toLowerCase(), val, isPercent)
   }
@@ -100,8 +108,11 @@ export const parseStatsFromDescription = (description: string) => {
     } else if (name.includes('armor penetration')) {
       result.armorPenPercent += val
     } else if (name.includes('magic penetration')) {
-      if (isPercent) result.magicPenPercent += val
-      else result.magicPenFlat += val
+      if (isPercent) {
+        result.magicPenPercent += val
+      } else {
+        result.magicPenFlat += val
+      }
     } else if (name.includes('ability haste')) {
       result.abilityHaste += val
     } else if (name.includes('critical strike chance')) {
@@ -124,61 +135,70 @@ export const parseStatsFromDescription = (description: string) => {
 }
 
 export const mapItem = (id: string, raw: Record<string, unknown> | null | undefined): Item => {
-  const iconPath = (raw?.iconPath as string) || ''
+  const iconPath = (raw?.['iconPath'] as string) || ''
   const filename = iconPath.split('/').pop()?.toLowerCase() || ''
-  const rawGold = (raw?.gold as Record<string, unknown>) || {}
-  const rawImage = (raw?.image as Record<string, unknown>) || {}
+  const rawGold = (raw?.['gold'] as Record<string, unknown>) || {}
+  const rawImage = (raw?.['image'] as Record<string, unknown>) || {}
 
-  const priceTotal = (raw?.priceTotal as number) ?? (rawGold.total as number) ?? 0
-  const priceBase = (raw?.price as number) ?? (rawGold.base as number) ?? 0
-  const priceSell = (raw?.price as number) ?? (rawGold.sell as number) ?? 0
+  const priceTotal =
+    (raw?.['priceTotal'] as number | undefined) ?? (rawGold['total'] as number | undefined) ?? 0
+  const priceBase =
+    (raw?.['price'] as number | undefined) ?? (rawGold['base'] as number | undefined) ?? 0
+  const priceSell =
+    (raw?.['price'] as number | undefined) ?? (rawGold['sell'] as number | undefined) ?? 0
   const inStore =
-    (raw?.inStore as boolean) ??
-    (raw?.inStore !== false && (rawGold.purchasable as boolean) !== false)
+    (raw?.['inStore'] as boolean | undefined) ??
+    (raw?.['inStore'] !== false && (rawGold['purchasable'] as boolean | undefined) !== false)
 
-  const imageFull = (rawImage.full as string) || filename
+  const imageFull = (rawImage['full'] as string) || filename
 
   return {
     id,
-    name: (raw?.name as string) || '',
-    description: (raw?.description as string) || '',
-    colloq: (raw?.colloq as string) || '',
+    name: (raw?.['name'] as string) || '',
+    description: (raw?.['description'] as string) || '',
+    colloq: (raw?.['colloq'] as string) || '',
     image: {
       full: imageFull,
-      sprite: (rawImage.sprite as string) || '',
-      group: (rawImage.group as string) || 'item',
-      x: (rawImage.x as number) || 0,
-      y: (rawImage.y as number) || 0,
-      w: (rawImage.w as number) || 48,
-      h: (rawImage.h as number) || 48,
+      sprite: (rawImage['sprite'] as string) || '',
+      group: (rawImage['group'] as string) || 'item',
+      x: (rawImage['x'] as number) || 0,
+      y: (rawImage['y'] as number) || 0,
+      w: (rawImage['w'] as number) || 48,
+      h: (rawImage['h'] as number) || 48,
     },
     gold: {
       base: priceBase,
       total: priceTotal,
       sell: priceSell,
-      purchasable: (rawGold.purchasable as boolean) ?? (inStore && priceTotal > 0),
+      purchasable: (rawGold['purchasable'] as boolean | undefined) ?? (inStore && priceTotal > 0),
     },
-    tags: (raw?.categories as string[]) || (raw?.tags as string[]) || [],
+    tags: (raw?.['categories'] as string[]) || (raw?.['tags'] as string[]) || [],
     stats: {
-      ...parseItemStatsFromDescription((raw?.description as string) || ''),
+      ...parseItemStatsFromDescription((raw?.['description'] as string) || ''),
       ...Object.fromEntries(
-        Object.entries((raw?.stats as Record<string, number>) || {}).filter(([, val]) => val !== 0),
+        Object.entries((raw?.['stats'] as Record<string, number>) || {}).filter(
+          ([, val]) => val !== 0,
+        ),
       ),
     },
-    maps: (raw?.maps as Record<string, boolean>) || {},
+    maps: (raw?.['maps'] as Record<string, boolean>) || {},
     inStore,
-    requiredChampion: (raw?.requiredChampion as string) || '',
-    requiredAlly: (raw?.requiredAlly as string) || '',
-    from: ((raw?.from as (string | number)[]) || []).map((x) => x.toString()),
-    into: ((raw?.to as (string | number)[]) || (raw?.into as (string | number)[]) || []).map((x) =>
-      x.toString(),
-    ),
+    requiredChampion: (raw?.['requiredChampion'] as string) || '',
+    requiredAlly: (raw?.['requiredAlly'] as string) || '',
+    from: ((raw?.['from'] as (string | number)[]) || []).map((x) => x.toString()),
+    into: (
+      (raw?.['to'] as (string | number)[]) ||
+      (raw?.['into'] as (string | number)[]) ||
+      []
+    ).map((x) => x.toString()),
     iconPath,
   }
 }
 
 export const getItemIconUrl = (item: Item): string => {
-  if (!item) return ''
+  if (!item) {
+    return ''
+  }
   const mappedFilename = itemIconMap[item.id as keyof typeof itemIconMap]
   if (mappedFilename) {
     return `${import.meta.env.BASE_URL}cdragon/items/icons/${mappedFilename}`
@@ -187,7 +207,7 @@ export const getItemIconUrl = (item: Item): string => {
     const filename = item.iconPath.split('/').pop()?.toLowerCase() || ''
     return `${import.meta.env.BASE_URL}cdragon/items/icons/${filename}`
   }
-  if (item.image?.full) {
+  if (item.image.full) {
     const filename = item.image.full.toLowerCase()
     return `${import.meta.env.BASE_URL}cdragon/items/icons/${filename}`
   }
@@ -381,9 +401,7 @@ export const itemClassMap: Record<string, string[]> = {
   "Rabadon's Deathcap": ['Mage'],
 }
 
-export const getItemClass = (item: Item): string[] => {
-  return itemClassMap[item.name] || []
-}
+export const getItemClass = (item: Item): string[] => itemClassMap[item.name] || []
 
 export const itemTierMap: Record<
   string,
@@ -411,13 +429,19 @@ export const itemTierMap: Record<
 }
 
 export const isTier3Item = (item: Item): boolean => {
-  const idNum = parseInt(item.id, 10)
+  const idNum = Number.parseInt(item.id, 10)
   const tier3BootIds = [3168, 3170, 3171, 3172, 3173, 3174, 3175, 3013, 3176]
   const tier2BootIds = [3005, 3006, 3008, 3009, 3010, 3020, 3047, 3111, 3158]
 
-  if (tier3BootIds.includes(idNum)) return true
-  if (idNum >= 7000 && idNum <= 7050) return true
-  if (item.from?.some((fromId) => tier2BootIds.includes(parseInt(fromId, 10)))) return true
+  if (tier3BootIds.includes(idNum)) {
+    return true
+  }
+  if (idNum >= 7000 && idNum <= 7050) {
+    return true
+  }
+  if (item.from?.some((fromId) => tier2BootIds.includes(Number.parseInt(fromId, 10)))) {
+    return true
+  }
 
   const name = item.name.toLowerCase()
   if (
@@ -439,8 +463,10 @@ export const isTier3Item = (item: Item): boolean => {
 
 export const isBootsItem = (item: Item): boolean => {
   const name = item.name.toLowerCase()
-  const tags = item.tags || []
-  if (tags.includes('Boots')) return true
+  const tags = item.tags
+  if (tags.includes('Boots')) {
+    return true
+  }
   if (
     name.includes('boots') ||
     name.includes('greaves') ||
@@ -459,7 +485,9 @@ export const getItemTier = (
   item: Item,
 ): 'starter' | 'boots' | 'basic' | 'epic' | 'legendary' | 'unique' => {
   const manualTier = itemTierMap[item.name]
-  if (manualTier) return manualTier
+  if (manualTier) {
+    return manualTier
+  }
 
   if (isTier3Item(item)) {
     return 'unique'
@@ -564,55 +592,73 @@ export const itemService = {
       ]
 
       const filteredItems = (itemData as Record<string, unknown>[]).filter((item) => {
-        const itemId = Number(item.id) || 0
+        const itemId = Number(item['id']) || 0
         const isUpgraded = upgradedItemIds.includes(itemId) || (itemId >= 7000 && itemId <= 7050)
 
-        const rawGold = (item.gold as Record<string, unknown>) || {}
-        const priceTotal = (item.priceTotal as number) ?? (rawGold.total as number) ?? 0
+        const rawGold = (item['gold'] as Record<string, unknown>) || {}
+        const priceTotal =
+          (item['priceTotal'] as number | undefined) ??
+          (rawGold['total'] as number | undefined) ??
+          0
         const inStore =
-          (item.inStore as boolean) ?? (rawGold.purchasable !== false && priceTotal > 0)
+          (item['inStore'] as boolean | undefined) ??
+          (rawGold['purchasable'] !== false && priceTotal > 0)
 
         if (!isUpgraded) {
-          if (!inStore || priceTotal <= 0 || item.displayInItemSets === false) return false
-          if (itemId >= 10000) return false
+          if (!inStore || priceTotal <= 0 || item['displayInItemSets'] === false) {
+            return false
+          }
+          if (itemId >= 10_000) {
+            return false
+          }
         }
 
-        const name = ((item.name as string) || '').toLowerCase()
-        if (name.includes("guardian's") || name.includes('poro') || name.includes('snowball'))
+        const name = ((item['name'] as string) || '').toLowerCase()
+        if (name.includes("guardian's") || name.includes('poro') || name.includes('snowball')) {
           return false
+        }
         if (
           name.includes('juice') ||
           name.includes('anvil') ||
           name.includes('flesheater') ||
           name.includes('prismatic')
-        )
+        ) {
           return false
-        if (name.includes('swarm') || name.includes('golden spatula')) return false
+        }
+        if (name.includes('swarm') || name.includes('golden spatula')) {
+          return false
+        }
         if (
           name.includes('gangplank') ||
           name.includes('silver serpents') ||
           name.includes('deprecated item') ||
           name.includes('shattered armguard')
-        )
+        ) {
           return false
+        }
         if (
           name.includes('potion') ||
           name.includes('control ward') ||
           name.includes('elixir') ||
           name.includes('augment level')
-        )
+        ) {
           return false
+        }
 
-        if (isJungleItem(item)) return false
+        if (isJungleItem(item)) {
+          return false
+        }
 
         // Filter out items not available on Summoner's Rift (Map 11)
-        const maps = item.maps as Record<string, boolean> | undefined
-        if (maps && !maps['11']) return false
+        const maps = item['maps'] as Record<string, boolean> | undefined
+        if (maps && !maps['11']) {
+          return false
+        }
 
         return true
       })
 
-      const items = filteredItems.map((item) => mapItem(String(item.id), item))
+      const items = filteredItems.map((item) => mapItem(String(item['id']), item))
 
       return items.sort((a, b) => {
         if (a.gold.total !== b.gold.total) {
@@ -621,7 +667,6 @@ export const itemService = {
         return a.name.localeCompare(b.name)
       })
     } catch (error) {
-      console.error('Errore nel itemService (getItems):', error)
       throw error
     }
   },

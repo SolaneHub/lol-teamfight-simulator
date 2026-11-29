@@ -102,8 +102,8 @@ export interface CombatSimulationInput {
   enableAutoAttacks?: boolean
   autoCastSpells?: boolean
   enforceCooldowns?: boolean
-  attackerBuffs: SideBuffs
-  defenderBuffs: SideBuffs
+  attackerBuffs?: SideBuffs
+  defenderBuffs?: SideBuffs
 }
 
 export interface CombatSimulationResult {

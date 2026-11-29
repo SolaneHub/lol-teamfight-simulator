@@ -2,17 +2,20 @@ import { getChampionDefaultAdaptiveType } from '@/data/championService'
 import { parseStatsFromDescription } from '@/data/itemService'
 import type { DraftSlot, Rune } from '@/types'
 
+const RABADON_AP_PCT_RE = /ability power by (\d+)%/iu
+const SERAPH_BONUS_MANA_PCT_RE = /(\d+)%\s*(?:of\s*)?bonus\s*mana/iu
+const MURAMANA_MAX_MANA_PCT_RE = /(\d+(?:\.\d+)?)%\s*(?:of\s*)?(?:max\s*|total\s*)?mana/iu
+const BONUS_HEALTH_PCT_RE = /(\d+)%\s*(?:of\s*)?bonus\s*health/iu
+
 /**
  * Formula ufficiale di Riot Games per il calcolo delle statistiche in base al livello.
  */
-export const calculateStatForLevel = (
-  base?: number,
-  growth?: number,
-  level: number = 1,
-): number => {
+export const calculateStatForLevel = (base?: number, growth?: number, level = 1): number => {
   const safeBase = typeof base === 'number' && !Number.isNaN(base) ? base : 0
   const safeGrowth = typeof growth === 'number' && !Number.isNaN(growth) ? growth : 0
-  if (level === 1) return safeBase
+  if (level === 1) {
+    return safeBase
+  }
   const modifier = (level - 1) * (0.7025 + 0.0175 * (level - 1))
   return Math.round((safeBase + safeGrowth * modifier) * 100) / 100
 }
@@ -20,12 +23,13 @@ export const calculateStatForLevel = (
 /**
  * Calcola l'Attack Speed totale al livello specificato secondo la formula di Riot Games.
  */
+// biome-ignore lint/complexity/useMaxParams: positional API signature
 export const calculateAttackSpeedForLevel = (
   base?: number,
   ratio?: number,
   growth?: number,
-  level: number = 1,
-  bonus: number = 0,
+  level = 1,
+  bonus = 0,
 ): number => {
   const safeBase = typeof base === 'number' && !Number.isNaN(base) ? base : 0.625
   const safeRatio = typeof ratio === 'number' && !Number.isNaN(ratio) ? ratio : safeBase
@@ -44,8 +48,10 @@ export const calculateAttackSpeedForLevel = (
 /**
  * Calcola l'incremento di una statistica ottenuto salendo a un determinato livello (es. da 9 a 10).
  */
-export const calculateStatIncreaseForLevel = (growth?: number, level: number = 1): number => {
-  if (level < 2) return 0
+export const calculateStatIncreaseForLevel = (growth?: number, level = 1): number => {
+  if (level < 2) {
+    return 0
+  }
   const safeGrowth = typeof growth === 'number' && !Number.isNaN(growth) ? growth : 0
   const coef = 0.65 + 0.035 * level
   return Math.round(safeGrowth * coef * 100) / 100
@@ -55,7 +61,9 @@ export const calculateStatIncreaseForLevel = (growth?: number, level: number = 1
  * Calcola le statistiche totali per un DraftSlot.
  */
 export const calculateStats = (slot: DraftSlot) => {
-  if (!slot?.champion) return null
+  if (!slot.champion) {
+    return null
+  }
 
   const champ = slot.champion
   const stats = champ.stats || {}
@@ -106,23 +114,39 @@ export const calculateStats = (slot: DraftSlot) => {
   let bonusTenacity = 0
   let bonusHealShieldPower = 0
 
-  for (let i = 0; i < (slot.items || []).length; i++) {
+  for (let i = 0; i < slot.items.length; i++) {
     const item = slot.items[i]
-    if (!item) continue
+    if (!item) {
+      continue
+    }
     const isMasterwork = slot.masterworkItems && slot.masterworkItems[i] === true
     const s = item.stats || {}
 
-    if (s.FlatHPPoolMod) bonusHp += s.FlatHPPoolMod + (isMasterwork ? 150 : 0)
-    if (usesMana && s.FlatMPPoolMod) bonusMp += s.FlatMPPoolMod
-    if (s.FlatArmorMod) bonusArmor += s.FlatArmorMod + (isMasterwork ? 15 : 0)
-    if (s.FlatSpellBlockMod) bonusMr += s.FlatSpellBlockMod + (isMasterwork ? 15 : 0)
-    if (s.FlatPhysicalDamageMod) bonusAd += s.FlatPhysicalDamageMod + (isMasterwork ? 15 : 0)
-    if (s.FlatMagicDamageMod) bonusAp += s.FlatMagicDamageMod + (isMasterwork ? 25 : 0)
+    if (s.FlatHPPoolMod) {
+      bonusHp += s.FlatHPPoolMod + (isMasterwork ? 150 : 0)
+    }
+    if (usesMana && s.FlatMPPoolMod) {
+      bonusMp += s.FlatMPPoolMod
+    }
+    if (s.FlatArmorMod) {
+      bonusArmor += s.FlatArmorMod + (isMasterwork ? 15 : 0)
+    }
+    if (s.FlatSpellBlockMod) {
+      bonusMr += s.FlatSpellBlockMod + (isMasterwork ? 15 : 0)
+    }
+    if (s.FlatPhysicalDamageMod) {
+      bonusAd += s.FlatPhysicalDamageMod + (isMasterwork ? 15 : 0)
+    }
+    if (s.FlatMagicDamageMod) {
+      bonusAp += s.FlatMagicDamageMod + (isMasterwork ? 25 : 0)
+    }
     if (s.PercentAttackSpeedMod) {
       const asVal = s.PercentAttackSpeedMod
       bonusAsPercent += (asVal > 1 ? asVal / 100 : asVal) + (isMasterwork ? 0.15 : 0)
     }
-    if (s.FlatMovementSpeedMod) bonusMsFlat += s.FlatMovementSpeedMod
+    if (s.FlatMovementSpeedMod) {
+      bonusMsFlat += s.FlatMovementSpeedMod
+    }
     if (s.PercentMovementSpeedMod) {
       const msVal = s.PercentMovementSpeedMod
       bonusMsPercent += msVal > 1 ? msVal / 100 : msVal
@@ -259,7 +283,9 @@ export const calculateStats = (slot: DraftSlot) => {
   ]
 
   for (const shard of statShards) {
-    if (!shard) continue
+    if (!shard) {
+      continue
+    }
     if (shard === 'flat_hp' || shard === 'health') {
       shardHp += 65
     } else if (shard === 'scaling_hp' || shard === 'scalingHealth') {
@@ -318,47 +344,57 @@ export const calculateStats = (slot: DraftSlot) => {
   ]
 
   for (const rune of activeRunes) {
-    if (!rune) continue
+    if (!rune) {
+      continue
+    }
     const runeName = (rune.name || '').toLowerCase()
     const isMelee = (stats.attackrange || 125) <= 225
 
     if (runeName.includes('grasp of the undying') || runeName.includes('graspoftheundying')) {
-      const graspStacks = Math.max(0, slot.runeStacks?.grasp ?? 0)
+      const graspStacks = Math.max(0, slot.runeStacks?.['grasp'] ?? 0)
       bonusHp += graspStacks * (isMelee ? 7 : 4)
     } else if (runeName.includes('overgrowth')) {
-      const ogStacks = slot.runeStacks?.overgrowth ?? 15
+      const ogStacks = slot.runeStacks?.['overgrowth'] ?? 15
       bonusHp += ogStacks * 3
-      if (ogStacks >= 15) hasOvergrowth = true
+      if (ogStacks >= 15) {
+        hasOvergrowth = true
+      }
     } else if (runeName.includes('conditioning') && lvl >= 12) {
       bonusArmor += 8
       bonusMr += 8
-      bonusArmor = bonusArmor * 1.03
-      bonusMr = bonusMr * 1.03
+      bonusArmor *= 1.03
+      bonusMr *= 1.03
     } else if (runeName.includes('legend: alacrity') || runeName.includes('alacrity')) {
-      const alacrityStacks = Math.min(10, Math.max(0, slot.runeStacks?.legendAlacrity ?? 10))
+      const alacrityStacks = Math.min(10, Math.max(0, slot.runeStacks?.['legendAlacrity'] ?? 10))
       bonusAsPercent += 0.03 + alacrityStacks * 0.015
     } else if (runeName.includes('legend: bloodline') || runeName.includes('bloodline')) {
-      const bloodlineStacks = Math.min(15, Math.max(0, slot.runeStacks?.legendBloodline ?? 15))
+      const bloodlineStacks = Math.min(15, Math.max(0, slot.runeStacks?.['legendBloodline'] ?? 15))
       bonusLifeSteal += bloodlineStacks * 0.35
-      if (bloodlineStacks >= 15) bonusHp += 85
+      if (bloodlineStacks >= 15) {
+        bonusHp += 85
+      }
     } else if (
       runeName.includes('legend: haste') ||
       (runeName.includes('haste') && runeName.includes('legend'))
     ) {
-      const hasteStacks = Math.min(10, Math.max(0, slot.runeStacks?.legendHaste ?? 10))
+      const hasteStacks = Math.min(10, Math.max(0, slot.runeStacks?.['legendHaste'] ?? 10))
       bonusBasicHaste += hasteStacks * 1.5
     } else if (
       runeName.includes('eyeball collection') ||
       runeName.includes('zombie ward') ||
       runeName.includes('ghost poro')
     ) {
-      const ebStacks = Math.min(10, Math.max(0, slot.runeStacks?.eyeball ?? 10))
+      const ebStacks = Math.min(10, Math.max(0, slot.runeStacks?.['eyeball'] ?? 10))
       if (ebStacks >= 10) {
-        if (isApAdaptive) bonusAp += 30
-        else bonusAd += 18
+        if (isApAdaptive) {
+          bonusAp += 30
+        } else {
+          bonusAd += 18
+        }
+      } else if (isApAdaptive) {
+        bonusAp += ebStacks * 2
       } else {
-        if (isApAdaptive) bonusAp += ebStacks * 2
-        else bonusAd += ebStacks * 1.2
+        bonusAd += ebStacks * 1.2
       }
     } else if (runeName.includes('absolute focus')) {
       const apVal = 1.8 + (lvl - 1) * (16.2 / 17)
@@ -370,7 +406,7 @@ export const calculateStats = (slot: DraftSlot) => {
       }
     } else if (runeName.includes('gathering storm')) {
       const gsMin =
-        slot.runeStacks?.gatheringStorm ?? (lvl >= 16 ? 30 : lvl >= 11 ? 20 : lvl >= 6 ? 10 : 0)
+        slot.runeStacks?.['gatheringStorm'] ?? (lvl >= 16 ? 30 : lvl >= 11 ? 20 : lvl >= 6 ? 10 : 0)
       const intervals = Math.floor(gsMin / 10)
       const apBonus =
         intervals === 1
@@ -392,7 +428,7 @@ export const calculateStats = (slot: DraftSlot) => {
     } else if (runeName.includes('conqueror')) {
       const stacks = Math.min(
         12,
-        Math.max(0, slot.runeStacks?.conqueror ?? slot.conquerorStacks ?? 12),
+        Math.max(0, slot.runeStacks?.['conqueror'] ?? slot.conquerorStacks ?? 12),
       )
       const adaptivePerStack = 1.8 + (lvl - 1) * (1.8 / 17)
       const totalAdaptive = stacks * adaptivePerStack
@@ -407,7 +443,7 @@ export const calculateStats = (slot: DraftSlot) => {
     } else if (runeName.includes('lethal tempo')) {
       const stacks = Math.min(
         6,
-        Math.max(0, slot.runeStacks?.lethalTempo ?? slot.lethalTempoStacks ?? 6),
+        Math.max(0, slot.runeStacks?.['lethalTempo'] ?? slot.lethalTempoStacks ?? 6),
       )
       const asPerStack = 0.05 + (lvl - 1) * (0.11 / 17)
       bonusAsPercent += stacks * asPerStack
@@ -417,14 +453,20 @@ export const calculateStats = (slot: DraftSlot) => {
         bonusAsPercent += isMelee ? 1.1 : 0.8
       }
     } else if (runeName.includes('jack of all trades') || runeName.includes('jackofalltrades')) {
-      const joatStacks = Math.min(10, Math.max(0, slot.runeStacks?.jackOfAllTrades ?? 5))
+      const joatStacks = Math.min(10, Math.max(0, slot.runeStacks?.['jackOfAllTrades'] ?? 5))
       bonusHaste += joatStacks
       if (joatStacks >= 10) {
-        if (isApAdaptive) bonusAp += 25
-        else bonusAd += 15
+        if (isApAdaptive) {
+          bonusAp += 25
+        } else {
+          bonusAd += 15
+        }
       } else if (joatStacks >= 5) {
-        if (isApAdaptive) bonusAp += 10
-        else bonusAd += 6
+        if (isApAdaptive) {
+          bonusAp += 10
+        } else {
+          bonusAd += 6
+        }
       }
     } else if (runeName.includes('celerity')) {
       bonusMsPercent += 0.01
@@ -444,45 +486,47 @@ export const calculateStats = (slot: DraftSlot) => {
   let bonusApFromHp = 0
   let bonusAdFromHp = 0
 
-  for (const item of slot.items || []) {
-    if (!item) continue
+  for (const item of slot.items) {
+    if (!item) {
+      continue
+    }
     const name = (item.name || '').toLowerCase()
     const desc = (item.description || '').toLowerCase()
     const itemId = String(item.id || '')
 
     // 1. Rabadon's Deathcap: Increases AP by X%
     if (name.includes("rabadon's deathcap")) {
-      const match = desc.match(/ability power by (\d+)%/i)
-      const percent = match ? parseInt(match[1] || '30', 10) : 30
+      const match = desc.match(RABADON_AP_PCT_RE)
+      const percent = match ? Number.parseInt(match[1] || '30', 10) : 30
       apMultiplier += percent / 100
     }
 
     // 2. Seraph's Embrace / Archangel's Staff: AP from bonus mana
     if (usesMana && (name.includes("seraph's embrace") || name.includes("archangel's staff"))) {
-      const match = desc.match(/(\d+)%\s*(?:of\s*)?bonus\s*mana/i)
-      const pct = match ? parseInt(match[1] || '0', 10) : name.includes('seraph') ? 2 : 1
+      const match = desc.match(SERAPH_BONUS_MANA_PCT_RE)
+      const pct = match ? Number.parseInt(match[1] || '0', 10) : name.includes('seraph') ? 2 : 1
       bonusApFromMana += bonusMp * (pct / 100)
     }
 
     // 3. Muramana / Manamune: AD from max mana
     if (usesMana && (name.includes('muramana') || name.includes('manamune'))) {
-      const match = desc.match(/(\d+(?:\.\d+)?)%\s*(?:of\s*)?(?:max\s*|total\s*)?mana/i)
-      const pct = match ? parseFloat(match[1] || '2.5') : 2.5
+      const match = desc.match(MURAMANA_MAX_MANA_PCT_RE)
+      const pct = match ? Number.parseFloat(match[1] || '2.5') : 2.5
       const maxMana = baseMp + bonusMp
       bonusAdFromMana += maxMana * (pct / 100)
     }
 
     // 4. Overlord's Bloodmail (Tyranny): AD from bonus health
     if (name.includes("overlord's bloodmail")) {
-      const match = desc.match(/(\d+)%\s*(?:of\s*)?bonus\s*health/i)
-      const pct = match ? parseInt(match[1] || '2', 10) : 2
+      const match = desc.match(BONUS_HEALTH_PCT_RE)
+      const pct = match ? Number.parseInt(match[1] || '2', 10) : 2
       bonusAdFromHp += bonusHp * (pct / 100)
     }
 
     // 5. Riftmaker: AP from bonus health
     if (name.includes('riftmaker')) {
-      const match = desc.match(/(\d+)%\s*(?:of\s*)?bonus\s*health/i)
-      const pct = match ? parseInt(match[1] || '2', 10) : 2
+      const match = desc.match(BONUS_HEALTH_PCT_RE)
+      const pct = match ? Number.parseInt(match[1] || '2', 10) : 2
       bonusApFromHp += bonusHp * (pct / 100)
     }
 
@@ -496,7 +540,9 @@ export const calculateStats = (slot: DraftSlot) => {
     if (name.includes('dawncore')) {
       let totalManaRegenPct = 0
       for (const it of slot.items) {
-        if (!it) continue
+        if (!it) {
+          continue
+        }
         const p = parseStatsFromDescription(it.description)
         totalManaRegenPct += p.manaRegenPercent
       }
@@ -507,8 +553,8 @@ export const calculateStats = (slot: DraftSlot) => {
 
     // 8. Jak'Sho, The Protean: +30% bonus Armor & MR
     if (name.includes("jak'sho")) {
-      bonusArmor = bonusArmor * 1.3
-      bonusMr = bonusMr * 1.3
+      bonusArmor *= 1.3
+      bonusMr *= 1.3
     }
 
     // 9. Sterak's Gage: The Claws That Catch (+50% base AD as bonus AD)
@@ -568,11 +614,15 @@ export const calculateStats = (slot: DraftSlot) => {
   let bonusHpRegenPct = 0
   let bonusMpRegenPct = 0
 
-  for (const item of slot.items || []) {
-    if (!item) continue
+  for (const item of slot.items) {
+    if (!item) {
+      continue
+    }
     const parsed = parseStatsFromDescription(item.description)
     bonusHpRegenPct += parsed.hpRegenPercent
-    if (usesMana) bonusMpRegenPct += parsed.manaRegenPercent
+    if (usesMana) {
+      bonusMpRegenPct += parsed.manaRegenPercent
+    }
   }
 
   const totalHpRegen = Math.round(baseHpRegen * (1 + bonusHpRegenPct / 100) * 10) / 10
@@ -582,13 +632,15 @@ export const calculateStats = (slot: DraftSlot) => {
 
   // Mid Lane Quest Reward (Pandemonium / Patch 26.11): +8% Bonus AD and +8% AP
   if (slot.role === 'Mid' && slot.questCompleted) {
-    bonusAd = bonusAd * 1.08
-    bonusAp = bonusAp * 1.08
+    bonusAd *= 1.08
+    bonusAp *= 1.08
   }
 
   // Calculate Totals
   let totalHp = Math.round(baseHp + bonusHp)
-  if (hasOvergrowth) totalHp = Math.round(totalHp * 1.035)
+  if (hasOvergrowth) {
+    totalHp = Math.round(totalHp * 1.035)
+  }
   const totalMp = Math.round(baseMp + bonusMp)
   const totalArmor = Math.round(baseArmor + bonusArmor)
   const totalMr = Math.round(baseMr + bonusMr)

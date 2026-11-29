@@ -23,6 +23,7 @@ export function handleAatroxPreCast(
   return aatroxQSeq
 }
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function handleSeraphinePreCast(
   ctx: SimulationContext,
   actor: InternalParticipantState,
@@ -31,7 +32,9 @@ export function handleSeraphinePreCast(
   currentTime: number,
 ): { isEchoCast: boolean; handled: boolean } {
   const isSeraphine = actor.slot.champion?.id === 'Seraphine'
-  if (!isSeraphine) return { isEchoCast: false, handled: false }
+  if (!isSeraphine) {
+    return { isEchoCast: false, handled: false }
+  }
 
   let isEchoCast = false
   if (action === 'Q' || action === 'W' || action === 'E') {
@@ -63,7 +66,7 @@ export function handleSeraphinePreCast(
       const hasPreExistingShield = (actor.currentShield || 0) > 0
       const shouldHeal = isEchoCast || hasPreExistingShield
 
-      sameSideAlive.forEach((ally) => {
+      for (const ally of sameSideAlive) {
         ally.currentShield += finalShield
         let finalHeal = 0
         if (shouldHeal) {
@@ -88,14 +91,14 @@ export function handleSeraphinePreCast(
           amount: finalShield + finalHeal,
           dmgType: 'shield',
           shieldAmount: finalShield,
-          healAmount: finalHeal > 0 ? finalHeal : undefined,
+          ...(finalHeal > 0 ? { healAmount: finalHeal } : {}),
           isDot: false,
           remainingHp: ally.currentHp,
           remainingShield: ally.currentShield,
           isKo: false,
-          badges: isEchoCast ? ['🎶 Echo'] : undefined,
+          ...(isEchoCast ? { badges: ['🎶 Echo'] } : {}),
         })
-      })
+      }
       return { isEchoCast, handled: true }
     }
   }
@@ -103,6 +106,7 @@ export function handleSeraphinePreCast(
   return { isEchoCast, handled: false }
 }
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function handleChampionAutoAttackOnHit(
   ctx: SimulationContext,
   actor: InternalParticipantState,
@@ -110,7 +114,9 @@ export function handleChampionAutoAttackOnHit(
   actorStats: LiveStats,
   currentTime: number,
 ): void {
-  if (!primaryTarget || primaryTarget.isKo) return
+  if (!primaryTarget || primaryTarget.isKo) {
+    return
+  }
 
   // Seraphine Harmony Notes Discharge on AA
   if (actor.slot.champion?.id === 'Seraphine' && actor.seraphineNotes > 0) {
@@ -205,6 +211,7 @@ export function handleChampionAutoAttackOnHit(
   }
 }
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function applySeraphineEchoHit(
   actor: InternalParticipantState,
   target: InternalParticipantState,
@@ -213,13 +220,15 @@ export function applySeraphineEchoHit(
   isEcho: boolean,
   finalHitDmg: number,
 ): number {
-  if (actor.slot.champion?.id !== 'Seraphine' || !isEcho) return 0
+  if (actor.slot.champion?.id !== 'Seraphine' || !isEcho) {
+    return 0
+  }
   if (action === 'Q') {
     const remainingHpAfterHit1 = Math.max(1, target.currentHp - finalHitDmg)
     const echoSpellRes = calculateSpellDamage({
       champion: actor.slot.champion,
       action: 'Q',
-      spellRanks: actor.slot.spellRanks,
+      ...(actor.slot.spellRanks === undefined ? {} : { spellRanks: actor.slot.spellRanks }),
       attacker: {
         ad: actorStats.ad,
         baseAd: actorStats.baseAd,

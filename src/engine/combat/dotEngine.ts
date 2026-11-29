@@ -3,6 +3,7 @@ import { applyDamageToTarget } from './damagePipeline'
 import { getLiveStats, getOpposingAliveTargets } from './participantInit'
 import type { DoTType, InternalParticipantState, SimulationContext } from './types'
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function applyOrRefreshDoT(
   actor: InternalParticipantState,
   target: InternalParticipantState,
@@ -15,7 +16,9 @@ export function applyOrRefreshDoT(
   currentTime: number,
   maxStacks = 1,
 ): void {
-  if (target.isKo) return
+  if (target.isKo) {
+    return
+  }
 
   const existing = target.activeDoTs.find(
     (d) => d.type === dotType && d.sourceSlotId === actor.slotId,
@@ -53,7 +56,7 @@ export function processTargetDoTs(
   t: number,
   timeStep: number,
 ): void {
-  target.activeDoTs.forEach((dot) => {
+  for (const dot of target.activeDoTs) {
     if (dot.type === 'deathfire_touch') {
       dot.continuousBurnTime = (dot.continuousBurnTime || 0) + timeStep
     }
@@ -93,7 +96,7 @@ export function processTargetDoTs(
 
         const stackSuffix = dot.stacks > 1 ? ` (${dot.stacks}x)` : ''
         const actionName = isEmpowered
-          ? `🔥 Deathfire Touch Burn (+75%)`
+          ? '🔥 Deathfire Touch Burn (+75%)'
           : `${dot.name}${stackSuffix}`
 
         applyDamageToTarget(
@@ -112,7 +115,7 @@ export function processTargetDoTs(
     }
 
     dot.remainingDuration -= timeStep
-  })
+  }
 
   // Clean up expired DoTs
   target.activeDoTs = target.activeDoTs.filter((d) => d.remainingDuration > 0)
@@ -122,8 +125,10 @@ export function processTargetDoTs(
  * Processes Sunfire Aegis, Hollow Radiance, and Unending Despair aura ticks for all alive participants.
  */
 export function processAuraTicks(ctx: SimulationContext, t: number): void {
-  Object.values(ctx.participants).forEach((actor) => {
-    if (actor.isKo) return
+  for (const actor of Object.values(ctx.participants)) {
+    if (actor.isKo) {
+      continue
+    }
     const stats = getLiveStats(ctx, actor)
     const hasSunfire = stats.itemPassives.hasSunfire
     const hasHollow = stats.itemPassives.hasHollowRadiance
@@ -132,7 +137,7 @@ export function processAuraTicks(ctx: SimulationContext, t: number): void {
       actor.nextSunfireTickTime = t + 1.0
       const oppAlive = getOpposingAliveTargets(ctx, actor.slotId)
 
-      oppAlive.forEach((target) => {
+      for (const target of oppAlive) {
         if (hasSunfire) {
           actor.sunfireRamp = Math.min(6, actor.sunfireRamp + 1)
           const rampMult = 1 + actor.sunfireRamp * 0.1
@@ -179,14 +184,14 @@ export function processAuraTicks(ctx: SimulationContext, t: number): void {
             true,
           )
         }
-      })
+      }
     }
 
     if (stats.itemPassives.hasUnendingDespair && t >= actor.nextUnendingDespairTime - 0.01) {
       actor.nextUnendingDespairTime = t + 5.0
       const oppAlive = getOpposingAliveTargets(ctx, actor.slotId)
       let totalHeal = 0
-      oppAlive.forEach((target) => {
+      for (const target of oppAlive) {
         const despairRaw = 20 + (actor.level - 1) * 1.5 + stats.bonusHp * 0.03
         const magicMult = computeMitigationMultiplier(
           target.baseMr,
@@ -208,21 +213,23 @@ export function processAuraTicks(ctx: SimulationContext, t: number): void {
           ['Anguish'],
         )
         totalHeal += Math.round(despairDmg * 2.5)
-      })
+      }
       const hspMult = 1 + (stats.healShieldPower || 0) / 100
       const healMult = (stats.itemPassives.hasSpiritVisage ? 1.25 : 1.0) * hspMult
       const finalHeal = Math.round(totalHeal * healMult)
       actor.currentHp = Math.min(actor.maxHp, actor.currentHp + finalHeal)
     }
-  })
+  }
 }
 
 /**
  * Processes Death's Dance bleed, Warmog's regen, Malignance shred decay, Aftershock explosion, and DoTs.
  */
 export function processTickEffects(ctx: SimulationContext, t: number, timeStep: number): void {
-  Object.values(ctx.participants).forEach((target) => {
-    if (target.isKo) return
+  for (const target of Object.values(ctx.participants)) {
+    if (target.isKo) {
+      continue
+    }
 
     if (target.deathsDanceBleedPool && target.deathsDanceBleedPool > 0) {
       const bleedTick = Math.max(1, Math.round(target.deathsDanceBleedPool * (timeStep / 3.0)))
@@ -253,7 +260,7 @@ export function processTickEffects(ctx: SimulationContext, t: number, timeStep: 
       const bonusHp = Math.max(0, target.maxHp - target.baseHp)
       const shockBase = 25 + (target.level - 1) * (95 / 17) + bonusHp * 0.08
       const shockTargets = getOpposingAliveTargets(ctx, target.slotId)
-      shockTargets.forEach((tgt) => {
+      for (const tgt of shockTargets) {
         const shockMult = computeMitigationMultiplier(
           tgt.baseMr,
           tgt.malignanceShredDuration > 0 ? 10 : 0,
@@ -270,9 +277,9 @@ export function processTickEffects(ctx: SimulationContext, t: number, timeStep: 
           false,
           [`💥 Aftershock (+${shockDmg})`],
         )
-      })
+      }
     }
 
     processTargetDoTs(ctx, target, t, timeStep)
-  })
+  }
 }

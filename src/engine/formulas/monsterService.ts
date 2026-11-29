@@ -56,25 +56,25 @@ export function calculateMonsterBuffStats(buffs?: SideBuffs): CalculatedMonsterB
     }
   }
 
-  let bonusAD = 0
-  let bonusAP = 0
+  let bonusAd = 0
+  let bonusAp = 0
   let adMultiplier = 1.0
   let apMultiplier = 1.0
   let armorMultiplier = 1.0
   let mrMultiplier = 1.0
-  let bonusAH = 0
+  let bonusAh = 0
   let bonusTenacity = 0
   let bonusShield = 0
 
   // Baron Nashor: +40 AD, +80 AP
   if (buffs.baron) {
-    bonusAD += 40
-    bonusAP += 80
+    bonusAd += 40
+    bonusAp += 80
   }
 
   // Blue Buff: +10 Ability Haste
   if (buffs.blue) {
-    bonusAH += 10
+    bonusAh += 10
   }
 
   // Infernal Drake: +5% AD & AP per stack
@@ -93,7 +93,7 @@ export function calculateMonsterBuffStats(buffs?: SideBuffs): CalculatedMonsterB
 
   // Hextech Drake: +7.5 Ability Haste per stack
   if (buffs.hextech > 0) {
-    bonusAH += 7.5 * Math.min(4, buffs.hextech)
+    bonusAh += 7.5 * Math.min(4, buffs.hextech)
   }
 
   // Chemtech Drake: +6% Tenacity per stack
@@ -107,13 +107,13 @@ export function calculateMonsterBuffStats(buffs?: SideBuffs): CalculatedMonsterB
   }
 
   return {
-    bonusAD,
-    bonusAP,
+    bonusAD: bonusAd,
+    bonusAP: bonusAp,
     adMultiplier,
     apMultiplier,
     armorMultiplier,
     mrMultiplier,
-    bonusAH,
+    bonusAH: bonusAh,
     bonusTenacity,
     bonusShield,
   }

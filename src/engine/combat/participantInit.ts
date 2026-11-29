@@ -12,7 +12,9 @@ const liveDynamicStatsCache = new WeakMap<
 >()
 
 export function getCachedItemPassives(items: DraftSlot['items']) {
-  if (!items) return detectItemPassives(items)
+  if (!items) {
+    return detectItemPassives(items)
+  }
   let cached = itemPassivesCache.get(items)
   if (!cached) {
     cached = detectItemPassives(items)
@@ -36,8 +38,12 @@ function buildRuneFlags(slot: DraftSlot): Record<string, boolean> {
   ]
   const hasRune = (needle: string, id?: number) =>
     allRunes.some((r) => {
-      if (!r) return false
-      if (id !== undefined && r.id === id) return true
+      if (!r) {
+        return false
+      }
+      if (id !== undefined && r.id === id) {
+        return true
+      }
       const str = `${r.name || ''} ${r.key || ''}`.toLowerCase()
       return str.includes(needle)
     })
@@ -66,7 +72,9 @@ function buildRuneFlags(slot: DraftSlot): Record<string, boolean> {
 }
 
 function getCachedMonsterBuffStats(buffs: SideBuffs) {
-  if (!buffs) return calculateMonsterBuffStats(buffs)
+  if (!buffs) {
+    return calculateMonsterBuffStats(buffs)
+  }
   let cached = monsterBuffsCache.get(buffs)
   if (!cached) {
     cached = calculateMonsterBuffStats(buffs)
@@ -96,13 +104,13 @@ function getCachedDynamicStats(part: InternalParticipantState, isHobActive: bool
 }
 
 export function getSpellBaseCooldown(slot: DraftSlot, spellKey: 'Q' | 'W' | 'E' | 'R'): number {
-  if (!slot?.champion?.spells) {
+  if (!slot.champion?.spells) {
     const defaults = { Q: 8, W: 10, E: 12, R: 90 }
     return defaults[spellKey]
   }
   const spellIndex = { Q: 0, W: 1, E: 2, R: 3 }[spellKey]
   const spell = slot.champion.spells[spellIndex]
-  if (!spell?.cooldown || !Array.isArray(spell.cooldown) || spell.cooldown.length === 0) {
+  if (!(spell?.cooldown && Array.isArray(spell.cooldown)) || spell.cooldown.length === 0) {
     const defaults = { Q: 8, W: 10, E: 12, R: 90 }
     return defaults[spellKey]
   }
@@ -115,13 +123,14 @@ export function getSpellBaseCooldown(slot: DraftSlot, spellKey: 'Q' | 'W' | 'E' 
 export function getSpellEffectiveCooldown(
   slot: DraftSlot,
   spellKey: 'Q' | 'W' | 'E' | 'R',
-  abilityHaste: number = 0,
+  abilityHaste = 0,
 ): number {
   const baseCd = getSpellBaseCooldown(slot, spellKey)
   const multiplier = 100 / (100 + Math.max(0, abilityHaste))
   return Math.max(0.5, Math.round(baseCd * multiplier * 10) / 10)
 }
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function initParticipants(
   allSlots: DraftSlot[],
   activeBlueSlotIds: number[],
@@ -132,9 +141,11 @@ export function initParticipants(
   const participants: Record<number, InternalParticipantState> = {}
   const activeIds = [...activeBlueSlotIds, ...activeRedSlotIds]
 
-  activeIds.forEach((slotId) => {
+  for (const slotId of activeIds) {
     const slot = allSlots.find((s) => s.id === slotId)
-    if (!slot?.champion) return
+    if (!slot?.champion) {
+      continue
+    }
 
     const side = slot.side as 'blue' | 'red'
     const buffs = side === 'blue' ? attackerBuffs : defenderBuffs
@@ -173,8 +184,8 @@ export function initParticipants(
       blackCleaverStacks: 0,
       vileDecayStacks: 0,
       malignanceShredDuration: 0,
-      conquerorStacks: slot.runeStacks?.conqueror ?? slot.conquerorStacks ?? 0,
-      lethalTempoStacks: slot.runeStacks?.lethalTempo ?? slot.lethalTempoStacks ?? 0,
+      conquerorStacks: slot.runeStacks?.['conqueror'] ?? slot.conquerorStacks ?? 0,
+      lethalTempoStacks: slot.runeStacks?.['lethalTempo'] ?? slot.lethalTempoStacks ?? 0,
       hobAttacksLeft: hasHob ? 3 : 0,
       ptaStates: {},
       electrocuteStates: {},
@@ -256,7 +267,7 @@ export function initParticipants(
       isMelee: (slot.champion?.stats?.attackrange || 125) <= 225,
       runeFlags: buildRuneFlags(slot),
     }
-  })
+  }
 
   return participants
 }
@@ -266,7 +277,9 @@ export function getOpposingAliveTargets(
   attackerSlotId: number,
 ): InternalParticipantState[] {
   const actor = ctx.participants[attackerSlotId]
-  if (!actor) return []
+  if (!actor) {
+    return []
+  }
   const oppSide = actor.side === 'blue' ? 'red' : 'blue'
   return Object.values(ctx.participants).filter((p) => p.side === oppSide && !p.isKo)
 }
@@ -292,9 +305,10 @@ export function getLiveStats(ctx: SimulationContext, part: InternalParticipantSt
   const activeItems = getCachedItemPassives(part.slot.items)
   let extraApPct = 0
   let enemyHasFrozenHeart = false
-  for (const key in ctx.participants) {
-    const t = ctx.participants[key]
-    if (!t || t.side === part.side || t.isKo) continue
+  for (const t of Object.values(ctx.participants)) {
+    if (!t || t.side === part.side || t.isKo) {
+      continue
+    }
     if (activeItems.hasBlackfireTorch) {
       for (const d of t.activeDoTs) {
         if (d.type === 'blackfire' && d.sourceSlotId === part.slotId) {
@@ -307,7 +321,9 @@ export function getLiveStats(ctx: SimulationContext, part: InternalParticipantSt
       enemyHasFrozenHeart = true
     }
   }
-  if (extraApPct > 0.2) extraApPct = 0.2
+  if (extraApPct > 0.2) {
+    extraApPct = 0.2
+  }
 
   const rawAp = (dynamicStats?.ap?.bonus || 0) + mStats.bonusAP
   const existingApMultiplier =

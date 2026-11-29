@@ -69,13 +69,16 @@ export function computeEffectiveResistance(
  * - R_eff <  0: 2 - 100 / (100 - R_eff)
  */
 export function computeDamageMultiplier(effectiveResistance: number): number {
-  if (!Number.isFinite(effectiveResistance)) return 1
+  if (!Number.isFinite(effectiveResistance)) {
+    return 1
+  }
   if (effectiveResistance >= 0) {
     return 100 / (100 + effectiveResistance)
   }
   return 2 - 100 / (100 - effectiveResistance)
 }
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function computeEffectiveResistanceValue(
   baseResistance: number,
   flatShred = 0,
@@ -85,12 +88,13 @@ export function computeEffectiveResistanceValue(
 ): number {
   return computeEffectiveResistance(baseResistance, {
     flatShred,
-    percentShreds: percentShred > 0 ? [percentShred] : undefined,
-    percentPens: percentPen > 0 ? [percentPen] : undefined,
+    ...(percentShred > 0 ? { percentShreds: [percentShred] } : {}),
+    ...(percentPen > 0 ? { percentPens: [percentPen] } : {}),
     flatPen,
   }).effectiveResistance
 }
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function computeMitigationMultiplier(
   baseResistance: number,
   flatShred = 0,
@@ -100,8 +104,8 @@ export function computeMitigationMultiplier(
 ): number {
   return computeEffectiveResistance(baseResistance, {
     flatShred,
-    percentShreds: percentShred > 0 ? [percentShred] : undefined,
-    percentPens: percentPen > 0 ? [percentPen] : undefined,
+    ...(percentShred > 0 ? { percentShreds: [percentShred] } : {}),
+    ...(percentPen > 0 ? { percentPens: [percentPen] } : {}),
     flatPen,
   }).damageMultiplier
 }
@@ -169,12 +173,18 @@ export function solveCriticalResistance(
 ): number {
   const p = Math.max(0, Math.min(0.99, percentPen))
   const fp = Math.max(0.01, Math.min(1, damageShare))
-  if (targetGain <= 1 || p <= 0) return 0
+  if (targetGain <= 1 || p <= 0) {
+    return 0
+  }
 
   const k = (targetGain - (1 - fp)) / fp
-  if (k <= 1) return 0
+  if (k <= 1) {
+    return 0
+  }
   const maxPossibleK = 1 / (1 - p)
-  if (k >= maxPossibleK) return Infinity
+  if (k >= maxPossibleK) {
+    return Number.POSITIVE_INFINITY
+  }
 
   return (100 * (k - 1)) / (1 - k * (1 - p))
 }

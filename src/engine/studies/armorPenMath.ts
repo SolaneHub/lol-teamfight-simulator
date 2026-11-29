@@ -114,11 +114,21 @@ export function computeAvgCritMultiplier(
  * Translates a break-even enemy healing threshold (HP) into a practical in-game benchmark.
  */
 export function describeBreakEvenHeal(breakEvenHp: number | null): string {
-  if (breakEvenHp === null) return 'Ally already has Anti-Heal'
-  if (breakEvenHp <= 0) return 'Wins even at 0 enemy heal'
-  if (breakEvenHp <= 250) return '≈ 1 Lifesteal / Triumph proc'
-  if (breakEvenHp <= 550) return '≈ 1–2 Enchanter heals'
-  if (breakEvenHp <= 1000) return '≈ Bruiser / Drain sustain'
+  if (breakEvenHp === null) {
+    return 'Ally already has Anti-Heal'
+  }
+  if (breakEvenHp <= 0) {
+    return 'Wins even at 0 enemy heal'
+  }
+  if (breakEvenHp <= 250) {
+    return '≈ 1 Lifesteal / Triumph proc'
+  }
+  if (breakEvenHp <= 550) {
+    return '≈ 1–2 Enchanter heals'
+  }
+  if (breakEvenHp <= 1000) {
+    return '≈ Bruiser / Drain sustain'
+  }
   return 'Only vs heavy healers (Soraka/Mundo)'
 }
 

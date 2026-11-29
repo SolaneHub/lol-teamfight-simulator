@@ -2,6 +2,7 @@ import { computeMitigationMultiplier } from '@/engine/mitigation'
 import { getCachedItemPassives, getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function applyDamageToTarget(
   ctx: SimulationContext,
   actor: InternalParticipantState,
@@ -13,7 +14,9 @@ export function applyDamageToTarget(
   isDot = false,
   badges: string[] = [],
 ): void {
-  if (target.isKo || amount <= 0) return
+  if (target.isKo || amount <= 0) {
+    return
+  }
 
   let effectiveDamage = amount
   let isBlocked = false
@@ -89,8 +92,12 @@ export function applyDamageToTarget(
   ]
   const checkTargetRune = (match: string, id?: number) =>
     targetRunes.some((r) => {
-      if (!r) return false
-      if (id && r.id === id) return true
+      if (!r) {
+        return false
+      }
+      if (id && r.id === id) {
+        return true
+      }
       const s = `${r.name || ''} ${r.key || ''}`.toLowerCase()
       return s.includes(match)
     })
@@ -320,11 +327,11 @@ export function applyDamageToTarget(
         const allies = Object.values(ctx.participants).filter(
           (p) => p.side === actor.side && !p.isKo,
         )
-        allies.forEach((ally) => {
+        for (const ally of allies) {
           const healMult =
             ally.grievousWoundsDuration && ally.grievousWoundsDuration > 0 ? 0.6 : 1.0
           ally.currentHp = Math.min(ally.maxHp, ally.currentHp + Math.round(novaHeal * healMult))
-        })
+        }
         badges.push('Cryptbloom Nova')
       }
       if (actorPassives.hasDeathsDance) {
@@ -352,8 +359,12 @@ export function applyDamageToTarget(
       ]
       const checkActorRune = (match: string, id?: number) =>
         actorRunes.some((r) => {
-          if (!r) return false
-          if (id && r.id === id) return true
+          if (!r) {
+            return false
+          }
+          if (id && r.id === id) {
+            return true
+          }
           const s = `${r.name || ''} ${r.key || ''}`.toLowerCase()
           return s.includes(match)
         })
@@ -421,7 +432,7 @@ export function applyDamageToTarget(
     remainingHp: target.currentHp,
     remainingShield: target.currentShield,
     isKo: target.isKo,
-    badges: badges.length > 0 ? badges : undefined,
+    ...(badges.length > 0 ? { badges } : {}),
   })
 
   // The Collector execute threshold (< 5% max HP or lethal blow)
@@ -505,7 +516,9 @@ export function applyDamageToTarget(
     target.totalDamageDealt += thornDmg
     target.damageDealtByType.magic += thornDmg
     actor.grievousWoundsDuration = 3.0
-    if (actor.currentHp === 0) actor.isKo = true
+    if (actor.currentHp === 0) {
+      actor.isKo = true
+    }
     ctx.events.push({
       timestamp: Math.round(currentTime * 10) / 10,
       actorSlotId: target.slotId,
@@ -528,7 +541,7 @@ export function applyDamageToTarget(
   // Elder Dragon execute threshold check: target below 20% max HP
   const buffs = actor.side === 'blue' ? ctx.attackerBuffs : ctx.defenderBuffs
   if (
-    buffs?.elder &&
+    buffs.elder &&
     !target.isKo &&
     target.currentHp > 0 &&
     target.currentHp / target.maxHp < 0.2

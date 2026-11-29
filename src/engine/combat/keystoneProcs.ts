@@ -12,10 +12,10 @@ export function updateActorRuneStacksOnAction(
   action: 'Q' | 'W' | 'E' | 'R' | 'P' | 'AA',
 ): void {
   const ext = actor as ExtendedActor
-  if (ext.runeFlags?.hasConqueror) {
+  if (ext.runeFlags?.['hasConqueror']) {
     actor.conquerorStacks = Math.min(12, actor.conquerorStacks + (ext.isMelee ? 2 : 1))
   }
-  if (ext.runeFlags?.hasLethalTempo && action === 'AA') {
+  if (ext.runeFlags?.['hasLethalTempo'] && action === 'AA') {
     actor.lethalTempoStacks = Math.min(6, actor.lethalTempoStacks + 1)
   }
   if (actor.hobAttacksLeft > 0 && action === 'AA') {
@@ -23,6 +23,7 @@ export function updateActorRuneStacksOnAction(
   }
 }
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function applyRuneProcsOnHit(
   ctx: SimulationContext,
   actor: InternalParticipantState,
@@ -42,7 +43,7 @@ export function applyRuneProcsOnHit(
   const isMelee = ext.isMelee ?? false
 
   // Conqueror Max Stacks Vamp Heal
-  if (rf.hasConqueror && actor.conquerorStacks >= 12) {
+  if (rf['hasConqueror'] && actor.conquerorStacks >= 12) {
     const vampPct = isMelee ? 0.08 : 0.05
     const vampHeal = Math.round(finalHitDmg * vampPct)
     if (vampHeal > 0) {
@@ -52,7 +53,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Arcane Comet
-  if (rf.hasComet && isAbility) {
+  if (rf['hasComet'] && isAbility) {
     if (currentTime >= actor.cometCooldown) {
       const cometBase = 30 + (actor.level - 1) * (100 / 17)
       const isAp =
@@ -71,7 +72,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Summon Aery
-  if (rf.hasAery && (actor.aeryAvailable || currentTime >= actor.aeryReturnTime)) {
+  if (rf['hasAery'] && (actor.aeryAvailable || currentTime >= actor.aeryReturnTime)) {
     const isAp =
       actorStats.ap > Math.max(0, actorStats.ad - actorStats.baseAd) ||
       actor.slot.champion?.tags?.includes('Mage')
@@ -86,50 +87,48 @@ export function applyRuneProcsOnHit(
   }
 
   // Phase Rush
-  if (rf.hasPhaseRush) {
-    if (currentTime >= actor.phaseRushCooldown) {
-      actor.phaseRushHits = (actor.phaseRushHits || 0) + 1
-      if (actor.phaseRushHits >= 3) {
-        actor.phaseRushHits = 0
-        actor.phaseRushCooldown = currentTime + (isMelee ? 15 : 25)
-        badges.push('💨 Phase Rush (+MS)')
-      }
+  if (rf['hasPhaseRush'] && currentTime >= actor.phaseRushCooldown) {
+    actor.phaseRushHits = (actor.phaseRushHits || 0) + 1
+    if (actor.phaseRushHits >= 3) {
+      actor.phaseRushHits = 0
+      actor.phaseRushCooldown = currentTime + (isMelee ? 15 : 25)
+      badges.push('💨 Phase Rush (+MS)')
     }
   }
 
   // Fleet Footwork
-  if (rf.hasFleetFootwork && action === 'AA') {
-    if (actor.fleetFootworkReady || currentTime >= actor.fleetFootworkCooldown) {
-      actor.fleetFootworkReady = false
-      actor.fleetFootworkCooldown = currentTime + 8.0
-      const bonusAd = Math.max(0, actorStats.ad - actorStats.baseAd)
-      const fleetBase = 10 + (actor.level - 1) * (120 / 17) + bonusAd * 0.1 + actorStats.ap * 0.05
-      const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
-      const fleetHeal = Math.round(fleetBase * (isMelee ? 1.0 : 0.6) * hspMult)
-      actor.currentHp = Math.min(actor.maxHp, actor.currentHp + fleetHeal)
-      badges.push(`⚡ Fleet (+${fleetHeal})`)
-    }
+  if (
+    rf['hasFleetFootwork'] &&
+    action === 'AA' &&
+    (actor.fleetFootworkReady || currentTime >= actor.fleetFootworkCooldown)
+  ) {
+    actor.fleetFootworkReady = false
+    actor.fleetFootworkCooldown = currentTime + 8.0
+    const bonusAd = Math.max(0, actorStats.ad - actorStats.baseAd)
+    const fleetBase = 10 + (actor.level - 1) * (120 / 17) + bonusAd * 0.1 + actorStats.ap * 0.05
+    const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
+    const fleetHeal = Math.round(fleetBase * (isMelee ? 1.0 : 0.6) * hspMult)
+    actor.currentHp = Math.min(actor.maxHp, actor.currentHp + fleetHeal)
+    badges.push(`⚡ Fleet (+${fleetHeal})`)
   }
 
   // Grasp of the Undying
-  if (rf.hasGrasp && action === 'AA') {
-    if (currentTime >= actor.graspReadyTime) {
-      actor.graspReadyTime = currentTime + 4.0
-      const dmgPct = isMelee ? 0.035 : 0.021
-      const healPct = isMelee ? 0.012 : 0.0072
-      const graspRaw = Math.round(actor.maxHp * dmgPct)
-      const graspDmg = Math.round(graspRaw * magicMult)
-      finalHitDmg += graspDmg
-      const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
-      const graspHeal = Math.round(actor.maxHp * healPct * hspMult)
-      actor.currentHp = Math.min(actor.maxHp, actor.currentHp + graspHeal)
-      badges.push(`✊ Grasp (+${graspDmg})`)
-    }
+  if (rf['hasGrasp'] && action === 'AA' && currentTime >= actor.graspReadyTime) {
+    actor.graspReadyTime = currentTime + 4.0
+    const dmgPct = isMelee ? 0.035 : 0.021
+    const healPct = isMelee ? 0.012 : 0.0072
+    const graspRaw = Math.round(actor.maxHp * dmgPct)
+    const graspDmg = Math.round(graspRaw * magicMult)
+    finalHitDmg += graspDmg
+    const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
+    const graspHeal = Math.round(actor.maxHp * healPct * hspMult)
+    actor.currentHp = Math.min(actor.maxHp, actor.currentHp + graspHeal)
+    badges.push(`✊ Grasp (+${graspDmg})`)
   }
 
   // Aftershock
   if (
-    rf.hasAftershock &&
+    rf['hasAftershock'] &&
     isAbility &&
     actor.aftershockReady &&
     currentTime >= actor.aftershockCooldown
@@ -142,13 +141,13 @@ export function applyRuneProcsOnHit(
   }
 
   // Glacial Augment
-  if (rf.hasGlacial && isAbility && currentTime >= actor.glacialCooldown) {
+  if (rf['hasGlacial'] && isAbility && currentTime >= actor.glacialCooldown) {
     actor.glacialCooldown = currentTime + 25.0
     badges.push('❄️ Glacial Augment (-15% Dmg)')
   }
 
   // Electrocute Proc
-  if (rf.hasElectrocute) {
+  if (rf['hasElectrocute']) {
     let eleState = target.electrocuteStates[actor.slotId]
     if (!eleState) {
       eleState = { hits: 0, procced: false }
@@ -172,13 +171,13 @@ export function applyRuneProcsOnHit(
 
   // Dark Harvest Proc (<50% HP)
   if (
-    rf.hasDarkHarvest &&
+    rf['hasDarkHarvest'] &&
     target.currentHp / target.maxHp <= 0.5 &&
     !target.darkHarvestProcced[actor.slotId]
   ) {
     target.darkHarvestProcced[actor.slotId] = true
     const dhBase = 20 + (actor.level - 1) * (40 / 17)
-    const dhSoulsCount = actor.slot.runeStacks?.darkHarvest ?? 0
+    const dhSoulsCount = actor.slot.runeStacks?.['darkHarvest'] ?? 0
     const dhSouls = dhSoulsCount * 5
     const dhDmg = Math.round((dhBase + dhSouls + actorStats.ap * 0.15) * magicMult)
     finalHitDmg += dhDmg
@@ -186,7 +185,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Cheap Shot
-  if (rf.hasCheapShot && currentTime >= actor.cheapShotCooldown) {
+  if (rf['hasCheapShot'] && currentTime >= actor.cheapShotCooldown) {
     actor.cheapShotCooldown = currentTime + 4.0
     const csDmg = Math.round(10 + (actor.level - 1) * (35 / 17))
     finalHitDmg += csDmg
@@ -194,7 +193,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Taste of Blood
-  if (rf.hasTasteOfBlood && currentTime >= actor.tasteOfBloodCooldown) {
+  if (rf['hasTasteOfBlood'] && currentTime >= actor.tasteOfBloodCooldown) {
     actor.tasteOfBloodCooldown = currentTime + 20.0
     const bonusAd = Math.max(0, actorStats.ad - actorStats.baseAd)
     const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
@@ -206,7 +205,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Sudden Impact
-  if (rf.hasSuddenImpact && isAbility && currentTime >= actor.suddenImpactCooldown) {
+  if (rf['hasSuddenImpact'] && isAbility && currentTime >= actor.suddenImpactCooldown) {
     actor.suddenImpactCooldown = currentTime + 10.0
     const siDmg = Math.round(20 + (actor.level - 1) * (60 / 17))
     finalHitDmg += siDmg
@@ -214,7 +213,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Scorch
-  if (rf.hasScorch && isAbility && currentTime >= actor.scorchCooldown) {
+  if (rf['hasScorch'] && isAbility && currentTime >= actor.scorchCooldown) {
     actor.scorchCooldown = currentTime + 10.0
     const scorchRaw = 20 + (actor.level - 1) * (20 / 17)
     const scorchDmg = Math.round(scorchRaw * magicMult)
@@ -223,7 +222,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Shield Bash
-  if (rf.hasShieldBash && action === 'AA' && actor.shieldBashReady) {
+  if (rf['hasShieldBash'] && action === 'AA' && actor.shieldBashReady) {
     actor.shieldBashReady = false
     const sbBase =
       5 +
@@ -239,7 +238,10 @@ export function applyRuneProcsOnHit(
   }
 
   // Font of Life Proc
-  if (rf.hasFontOfLife && (action === 'Q' || action === 'W' || action === 'E' || action === 'R')) {
+  if (
+    rf['hasFontOfLife'] &&
+    (action === 'Q' || action === 'W' || action === 'E' || action === 'R')
+  ) {
     const team = Object.values(ctx.participants).filter((p) => p.side === actor.side)
     const ally = team.find((p) => !p.isKo && p.slotId !== actor.slotId)
     if (ally) {
@@ -250,7 +252,7 @@ export function applyRuneProcsOnHit(
   }
 
   // Axiom Arcanist Proc
-  if (rf.hasAxiom && action === 'R') {
+  if (rf['hasAxiom'] && action === 'R') {
     badges.push('🌌 Axiom Arcanist')
   }
 

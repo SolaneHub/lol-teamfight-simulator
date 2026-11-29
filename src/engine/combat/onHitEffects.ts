@@ -5,6 +5,7 @@ import type { InternalParticipantState, SimulationContext } from './types'
 
 type LiveStats = ReturnType<typeof getLiveStats>
 
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function applyItemOnHitEffects(
   ctx: SimulationContext,
   actor: InternalParticipantState,
@@ -27,8 +28,9 @@ export function applyItemOnHitEffects(
   // Lethal Tempo Max-Stacks On-Hit Damage
   let ltOnHit = 0
   if (
-    (actor as InternalParticipantState & { runeFlags?: Record<string, boolean> }).runeFlags
-      ?.hasLethalTempo &&
+    (actor as InternalParticipantState & { runeFlags?: Record<string, boolean> }).runeFlags?.[
+      'hasLethalTempo'
+    ] &&
     action === 'AA' &&
     actor.lethalTempoStacks >= 6
   ) {
@@ -58,7 +60,9 @@ export function applyItemOnHitEffects(
     }
     const shockDmg = Math.round(shockRaw * physMult)
     finalHitDmg += shockDmg
-    if (shockDmg > 0) badges.push('💧 Muramana')
+    if (shockDmg > 0) {
+      badges.push('💧 Muramana')
+    }
   }
 
   // Luden's Echo Burst
@@ -216,7 +220,7 @@ export function applyItemOnHitEffects(
   // Runaan's Hurricane Wind's Fury
   if (action === 'AA' && actorStats.itemPassives.hasRunaans) {
     const secTargets = oppAlive.filter((o) => o.slotId !== target.slotId).slice(0, 2)
-    secTargets.forEach((sec) => {
+    for (const sec of secTargets) {
       const secDmg = Math.round(actorStats.ad * 0.55 * physMult)
       applyDamageToTarget(
         ctx,
@@ -229,17 +233,17 @@ export function applyItemOnHitEffects(
         false,
         ["Runaan's Bolts"],
       )
-    })
+    }
   }
 
   // Navori Flickerblade Transcendence
   if (action === 'AA' && actorStats.itemPassives.hasNavori) {
-    ;(['Q', 'W', 'E'] as const).forEach((spk) => {
+    for (const spk of ['Q', 'W', 'E'] as const) {
       if (actor.spellCooldowns[spk] > currentTime) {
         const rem = actor.spellCooldowns[spk] - currentTime
         actor.spellCooldowns[spk] = currentTime + rem * 0.85
       }
-    })
+    }
   }
 
   // Yun Tal Wildarrows Bleed on Crit
@@ -351,7 +355,9 @@ export function applyItemOnHitEffects(
 
   // Hullbreaker Boarding Party (every 5th AA)
   if (action === 'AA' && actorStats.itemPassives.hasHullbreaker) {
-    if (!actor.hullbreakerHitCount) actor.hullbreakerHitCount = {}
+    if (!actor.hullbreakerHitCount) {
+      actor.hullbreakerHitCount = {}
+    }
     actor.hullbreakerHitCount[target.slotId] =
       ((actor.hullbreakerHitCount[target.slotId] || 0) + 1) % 5
     if (actor.hullbreakerHitCount[target.slotId] === 0) {
@@ -423,7 +429,9 @@ export function applyItemOnHitEffects(
   if (actorStats.itemPassives.hasHauntingGuise) {
     const madnessBonus = Math.min(0.06, currentTime * 0.02)
     finalHitDmg = Math.round(finalHitDmg * (1 + madnessBonus))
-    if (madnessBonus > 0) badges.push(`Madness (+${Math.round(madnessBonus * 100)}%)`)
+    if (madnessBonus > 0) {
+      badges.push(`Madness (+${Math.round(madnessBonus * 100)}%)`)
+    }
   }
 
   // Redemption Intervention
@@ -432,9 +440,11 @@ export function applyItemOnHitEffects(
     const sameSide = Object.values(ctx.participants).filter((p) => p.side === actor.side)
     const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
     const rHeal = Math.round((200 + (actor.level - 1) * (200 / 17)) * hspMult)
-    sameSide.forEach((ally) => {
-      if (!ally.isKo) ally.currentHp = Math.min(ally.maxHp, ally.currentHp + rHeal)
-    })
+    for (const ally of sameSide) {
+      if (!ally.isKo) {
+        ally.currentHp = Math.min(ally.maxHp, ally.currentHp + rHeal)
+      }
+    }
     const rTrueDmg = Math.round(target.maxHp * 0.1)
     finalHitDmg += rTrueDmg
     badges.push(`Redemption (+${rHeal} Heal / ${rTrueDmg} True Dmg)`)
