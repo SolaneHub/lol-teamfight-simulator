@@ -114,7 +114,14 @@ async function main() {
 
   let targetTo = getArg('--to', getArg('--to-patch', 'latest'));
   if (targetTo === 'latest') {
-    targetTo = validVersions[0] || '16.18.1';
+    let latestJsonPatch = null;
+    try {
+      const latestFile = path.join(__dirname, '..', 'public', 'ddragon', 'latest.json');
+      if (fs.existsSync(latestFile)) {
+        latestJsonPatch = JSON.parse(fs.readFileSync(latestFile, 'utf8')).patch;
+      }
+    } catch {}
+    targetTo = validVersions[0] || latestJsonPatch;
   }
 
   let targetFrom = getArg('--from', getArg('--from-patch', null));

@@ -137,7 +137,14 @@ async function resolvePatches(reqFrom, reqTo) {
   const allVersions = Array.from(allMap.keys()).sort((a, b) => compareSemver(b, a));
 
   if (!toPatch || toPatch === 'latest') {
-    toPatch = allVersions[0] || '16.18.1';
+    let latestJsonPatch = null;
+    try {
+      const latestFile = path.join(__dirname, '..', 'public', 'ddragon', 'latest.json');
+      if (fs.existsSync(latestFile)) {
+        latestJsonPatch = JSON.parse(fs.readFileSync(latestFile, 'utf8')).patch;
+      }
+    } catch {}
+    toPatch = allVersions[0] || latestJsonPatch;
   }
 
   if (!fromPatch) {

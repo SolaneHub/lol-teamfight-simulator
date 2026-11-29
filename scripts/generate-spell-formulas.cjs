@@ -749,7 +749,14 @@ async function main() {
           if (dirs.length > 0) fallback = dirs[0];
         }
       }
-      patchVersion = fallback || '16.18.1';
+      let latestJsonPatch = null;
+      try {
+        const latestFile = path.join(__dirname, '..', 'public', 'ddragon', 'latest.json');
+        if (fs.existsSync(latestFile)) {
+          latestJsonPatch = JSON.parse(fs.readFileSync(latestFile, 'utf8')).patch;
+        }
+      } catch {}
+      patchVersion = fallback || latestJsonPatch;
       console.warn(`Failed to fetch latest patch version from Riot API, falling back to local patch: ${patchVersion}`);
     }
   }
