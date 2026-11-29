@@ -1,9 +1,10 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { calculateStats, parseItemStatsFromDescription } from '../services'
-import type { DraftSlot, Item } from '../types'
-import { loadChampionsData } from './helpers/ddragonFixture'
+import { parseItemStatsFromDescription } from '@/data/itemService'
+import { calculateStats } from '@/engine/formulas/draftService'
+import type { DraftSlot, Item } from '@/types'
+import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Champion Build Stat Computations', () => {
   it('should compute builds for standard champions and verify stats', () => {
@@ -114,9 +115,9 @@ describe('Champion Build Stat Computations', () => {
       const totalStats = calculateStats(mockSlot)
       expect(totalStats).not.toBeNull()
       if (totalStats) {
-        expect(totalStats.hp.total).toBeGreaterThan(mockSlot.champion!.stats.hp)
-        expect(totalStats.armor.total).toBeGreaterThan(mockSlot.champion!.stats.armor)
-        expect(totalStats.ad.total).toBeGreaterThanOrEqual(mockSlot.champion!.stats.attackdamage)
+        expect(totalStats.hp.total).toBeGreaterThan(mockSlot.champion?.stats.hp)
+        expect(totalStats.armor.total).toBeGreaterThan(mockSlot.champion?.stats.armor)
+        expect(totalStats.ad.total).toBeGreaterThanOrEqual(mockSlot.champion?.stats.attackdamage)
       }
     })
   })

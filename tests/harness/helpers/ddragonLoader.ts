@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import type { Champion, DraftSlot, Item, RuneTree, SideBuffs } from '../../../src/types'
+import type { Champion, DraftSlot, Item, RuneTree, SideBuffs } from '@/types'
 
 const DDRAGON_DIR = resolve(process.cwd(), 'public/ddragon/16.23.1')
 
@@ -22,7 +22,9 @@ export function loadDDragonDataset(): DDragonDataset {
   const itemRaw = JSON.parse(readFileSync(resolve(DDRAGON_DIR, 'item.json'), 'utf-8')) as {
     data: Record<string, Item>
   }
-  const runes = JSON.parse(readFileSync(resolve(DDRAGON_DIR, 'runesReforged.json'), 'utf-8')) as RuneTree[]
+  const runes = JSON.parse(
+    readFileSync(resolve(DDRAGON_DIR, 'runesReforged.json'), 'utf-8'),
+  ) as RuneTree[]
 
   cachedDataset = {
     champions: champRaw.data,

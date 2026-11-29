@@ -43,6 +43,11 @@ export default defineConfig({
       name: 'chromium-mobile',
       use: { ...devices['Pixel 5'] },
     },
+
+    {
+      name: 'webkit-desktop',
+      use: { ...devices['Desktop Safari'] },
+    },
   ],
 
   webServer: {

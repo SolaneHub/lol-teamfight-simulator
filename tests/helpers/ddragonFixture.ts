@@ -1,14 +1,14 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Champion, Item, RuneTree } from '../../types'
+import type { Champion, Item, RuneTree } from '@/types'
 
 const LATEST_PATCH = (
   JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, '../../../public/ddragon/latest.json'), 'utf8'),
+    fs.readFileSync(path.resolve(__dirname, '../../public/ddragon/latest.json'), 'utf8'),
   ) as { patch: string }
 ).patch
 
-const DDRAGON_PATCH_DIR = path.resolve(__dirname, `../../../public/ddragon/${LATEST_PATCH}`)
+const DDRAGON_PATCH_DIR = path.resolve(__dirname, `../../public/ddragon/${LATEST_PATCH}`)
 
 let cachedChampionsData: Record<string, Champion> | null = null
 let cachedItemsData: Record<string, Item> | null = null

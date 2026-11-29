@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 import {
   computeAdcFirstItemAnalysis,
   computeAdcFirstItemCurves,
   computeAdcFirstItemDecisionMatrix,
   mapHpToChartX,
-} from '@/engine/adcFirstItemMath'
-import { computeEffectiveResistance } from '@/engine/mitigation'
+} from '@/engine/studies/adcFirstItemMath'
 
 describe('ADC 1st Item Study — Yun Tal Wildarrows vs Kraken Slayer vs BotRK', () => {
   it('favors Kraken Slayer at 1st item spike vs squishies when Yun Tal is not yet stacked', () => {
@@ -174,16 +174,16 @@ describe('ADC 1st Item Study — Yun Tal Wildarrows vs Kraken Slayer vs BotRK', 
       computeAdcFirstItemAnalysis({ ...base, targetArmor }),
     )
     for (let i = 1; i < armorResults.length; i++) {
-      expect(armorResults[i]!.yunTal.dps).toBeLessThan(armorResults[i - 1]!.yunTal.dps)
-      expect(armorResults[i]!.kraken.dps).toBeLessThan(armorResults[i - 1]!.kraken.dps)
-      expect(armorResults[i]!.botrk.dps).toBeLessThan(armorResults[i - 1]!.botrk.dps)
+      expect(armorResults[i]?.yunTal.dps).toBeLessThan(armorResults[i - 1]?.yunTal.dps)
+      expect(armorResults[i]?.kraken.dps).toBeLessThan(armorResults[i - 1]?.kraken.dps)
+      expect(armorResults[i]?.botrk.dps).toBeLessThan(armorResults[i - 1]?.botrk.dps)
     }
 
     for (let i = 0; i < armorSweep.length; i++) {
       const expectedMit = computeEffectiveResistance(armorSweep[i]!, {
         percentPens: [base.armorPenPct / 100],
       })
-      expect(armorResults[i]!.physicalDamageMultiplier).toBeCloseTo(expectedMit.damageMultiplier, 2)
+      expect(armorResults[i]?.physicalDamageMultiplier).toBeCloseTo(expectedMit.damageMultiplier, 2)
     }
 
     // HP sweep: BotRK DPS increases monotonically with targetMaxHp and crosses over Kraken
@@ -192,11 +192,11 @@ describe('ADC 1st Item Study — Yun Tal Wildarrows vs Kraken Slayer vs BotRK', 
       computeAdcFirstItemAnalysis({ ...base, targetArmor: 100, targetMaxHp }),
     )
     for (let i = 1; i < hpResults.length; i++) {
-      expect(hpResults[i]!.botrk.dps).toBeGreaterThan(hpResults[i - 1]!.botrk.dps)
+      expect(hpResults[i]?.botrk.dps).toBeGreaterThan(hpResults[i - 1]?.botrk.dps)
     }
-    expect(hpResults[0]!.kraken.dps).toBeGreaterThan(hpResults[0]!.botrk.dps)
-    expect(hpResults[hpResults.length - 1]!.botrk.dps).toBeGreaterThan(
-      hpResults[hpResults.length - 1]!.kraken.dps,
+    expect(hpResults[0]?.kraken.dps).toBeGreaterThan(hpResults[0]?.botrk.dps)
+    expect(hpResults[hpResults.length - 1]?.botrk.dps).toBeGreaterThan(
+      hpResults[hpResults.length - 1]?.kraken.dps,
     )
   })
 })

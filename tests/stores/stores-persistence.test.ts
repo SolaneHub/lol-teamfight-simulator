@@ -6,8 +6,8 @@ import {
   getChampionIconUrl,
   resetActivePatch,
   setActivePatch,
-} from '@/services/champions/championService'
-import { runeService } from '@/services/runes/runeService'
+} from '@/data/championService'
+import { runeService } from '@/data/runeService'
 import {
   CALCULATOR_PERSIST_DEBOUNCE_MS,
   CALCULATOR_SCHEMA_VERSION,
@@ -19,7 +19,7 @@ import {
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import { readStorage, writeStorage } from '@/stores/persistence'
-import { loadChampionsData } from './helpers/ddragonFixture'
+import { loadChampionsData } from '../helpers/ddragonFixture'
 
 const createMemoryStorage = (seed: Record<string, string> = {}) => {
   const data = new Map(Object.entries(seed))

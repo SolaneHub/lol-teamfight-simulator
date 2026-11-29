@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { runCombatSimulation } from '../services/combat/combatSimulationService'
-import { calculateStats } from '../services/draft/draftService'
-import { getItemIconUrl, mapItem } from '../services/items/itemService'
-import { getEquippedStackableRunes, getRuneStackValue } from '../services/runes/runeStackService'
-import type { Champion, DraftSlot, Rune } from '../types'
-import { getLatestPatch } from './helpers/ddragonFixture'
+import { getItemIconUrl, mapItem } from '@/data/itemService'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import { calculateStats } from '@/engine/formulas/draftService'
+import { getEquippedStackableRunes, getRuneStackValue } from '@/engine/formulas/runeStackService'
+import type { Champion, DraftSlot, Rune } from '@/types'
+import { getLatestPatch } from '../helpers/ddragonFixture'
 
 const mockChampionAP: Champion = {
   id: 'Ahri',

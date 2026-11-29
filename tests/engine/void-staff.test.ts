@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import {
-  calculateSpellDamage,
-  calculateStats,
-  detectItemPassives,
   mapItem,
   parseItemStatsFromDescription,
   parseStatsFromDescription,
-  runCombatSimulation,
-} from '../services'
-import type { DraftSlot, Item } from '../types'
-import { loadChampionsData } from './helpers/ddragonFixture'
+} from '@/data/itemService'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import { calculateStats } from '@/engine/formulas/draftService'
+import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
+import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
+import type { DraftSlot, Item } from '@/types'
+import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Void Staff Item Implementation', () => {
   it('should parse stats and magic penetration from Void Staff description', () => {
@@ -69,7 +69,7 @@ describe('Void Staff Item Implementation', () => {
 
   it('should calculate champion stats with 40% magic penetration when Void Staff is equipped', () => {
     const championsData = loadChampionsData()
-    const ahri = championsData['Ahri']
+    const ahri = championsData.Ahri
     expect(ahri).toBeDefined()
 
     const voidStaff: Item = {
@@ -238,8 +238,8 @@ describe('Void Staff Item Implementation', () => {
 
   it('should verify Void Staff impact in combat simulation', () => {
     const championsData = loadChampionsData()
-    const ahri = championsData['Ahri']
-    const malphite = championsData['Malphite']
+    const ahri = championsData.Ahri
+    const malphite = championsData.Malphite
 
     const voidStaff: Item = {
       id: '3135',

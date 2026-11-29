@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { runCombatSimulation } from '@/services/combat/combatSimulationService'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { CALCULATOR_STORAGE_KEY, useCalculatorStore } from '@/stores/calculator'
 import { useDraftStore } from '@/stores/draft'
 import type { Champion, Item, RuneTree } from '@/types'
@@ -15,7 +15,12 @@ interface DDragonItemFile {
   data: Record<string, Omit<Item, 'id'>>
 }
 
-const DDRAGON_DIR = resolve(process.cwd(), 'public/ddragon/16.23.1')
+const LATEST_PATCH = (
+  JSON.parse(readFileSync(resolve(process.cwd(), 'public/ddragon/latest.json'), 'utf8')) as {
+    patch: string
+  }
+).patch
+const DDRAGON_DIR = resolve(process.cwd(), 'public/ddragon', LATEST_PATCH)
 
 let championsById: Record<string, Champion>
 let itemsById: Record<string, Item>
@@ -23,19 +28,19 @@ let runeTrees: RuneTree[]
 
 function getChampion(id: string): Champion {
   const champ = championsById[id]
-  if (!champ) throw new Error(`Missing champion ${id} in DDragon 16.23.1`)
+  if (!champ) throw new Error(`Missing champion ${id} in DDragon ${LATEST_PATCH}`)
   return champ
 }
 
 function getItem(id: string): Item {
   const item = itemsById[id]
-  if (!item) throw new Error(`Missing item ${id} in DDragon 16.23.1`)
+  if (!item) throw new Error(`Missing item ${id} in DDragon ${LATEST_PATCH}`)
   return item
 }
 
 function getRuneTree(key: string): RuneTree {
   const tree = runeTrees.find((t) => t.key === key)
-  if (!tree) throw new Error(`Missing rune tree ${key} in DDragon 16.23.1`)
+  if (!tree) throw new Error(`Missing rune tree ${key} in DDragon ${LATEST_PATCH}`)
   return tree
 }
 
@@ -61,8 +66,8 @@ beforeEach(() => {
   setActivePinia(createPinia())
 })
 
-describe('Integration: Draft Store -> Calculator Store -> Combat Simulation (Real DDragon 16.23.1)', () => {
-  it('loads real champions, items, and runes from public/ddragon/16.23.1', () => {
+describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Real DDragon ${LATEST_PATCH})`, () => {
+  it(`loads real champions, items, and runes from public/ddragon/${LATEST_PATCH}`, () => {
     expect(Object.keys(championsById).length).toBeGreaterThan(150)
     expect(Object.keys(itemsById).length).toBeGreaterThan(150)
     expect(runeTrees.length).toBe(5)
@@ -99,7 +104,9 @@ describe('Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     draft.selectItemForSlot(0, blackCleaver)
     draft.selectItemForSlot(1, steraks)
     draft.selectPrimaryPath(precision)
-    draft.selectPrimaryRune(0, precision.slots[0]!.runes[2]!) // Conqueror
+    const conqueror = precision.slots[0]?.runes[2]
+    if (!conqueror) throw new Error('Missing Conqueror rune')
+    draft.selectPrimaryRune(0, conqueror) // Conqueror
     draft.setSpellRank('Q', 5)
     draft.setSpellRank('R', 2)
 
@@ -111,7 +118,9 @@ describe('Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     draft.selectItemForSlot(0, sunfire)
     draft.selectItemForSlot(1, thornmail)
     draft.selectPrimaryPath(resolve)
-    draft.selectPrimaryRune(0, resolve.slots[0]!.runes[0]!) // Grasp of the Undying
+    const grasp = resolve.slots[0]?.runes[0]
+    if (!grasp) throw new Error('Missing Grasp rune')
+    draft.selectPrimaryRune(0, grasp) // Grasp of the Undying
 
     // Configure Calculator 1v1
     calc.setPresetScenario('1v1')
@@ -148,7 +157,7 @@ describe('Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     expect(baseResult.events.length).toBeGreaterThan(0)
     expect(baseResult.championResults[1]).toBeDefined()
     expect(baseResult.championResults[6]).toBeDefined()
-    expect(baseResult.championResults[1]!.totalDamageDealt).toBeGreaterThan(0)
+    expect(baseResult.championResults[1]?.totalDamageDealt).toBeGreaterThan(0)
 
     // Now enable attacker buffs (Red buff + 2 Infernal drakes) and verify higher damage output
     calc.attackerBuffs.red = true
@@ -166,8 +175,8 @@ describe('Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       defenderBuffs: calc.defenderBuffs,
     })
 
-    expect(buffedResult.championResults[1]!.totalDamageDealt).toBeGreaterThan(
-      baseResult.championResults[1]!.totalDamageDealt,
+    expect(buffedResult.championResults[1]?.totalDamageDealt).toBeGreaterThan(
+      baseResult.championResults[1]?.totalDamageDealt,
     )
   })
 
@@ -232,8 +241,8 @@ describe('Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     for (const slotId of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       const champRes = result.championResults[slotId]
       expect(champRes).toBeDefined()
-      expect(Number.isNaN(champRes!.totalDamageDealt)).toBe(false)
-      expect(Number.isNaN(champRes!.damageTaken)).toBe(false)
+      expect(Number.isNaN(champRes?.totalDamageDealt)).toBe(false)
+      expect(Number.isNaN(champRes?.damageTaken)).toBe(false)
     }
   })
 
@@ -273,8 +282,8 @@ describe('Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       draft.resetDraft()
       calc.clearComboSequence()
 
-      expect(draft.blueDraft[0]!.champion).toBeNull()
-      expect(draft.redDraft[0]!.champion).toBeNull()
+      expect(draft.blueDraft[0]?.champion).toBeNull()
+      expect(draft.redDraft[0]?.champion).toBeNull()
       expect(calc.teamfightActions).toHaveLength(0)
 
       const emptyResult = runCombatSimulation({

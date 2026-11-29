@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import {
   computeAdcFirstItemCurves,
   computeAdcFirstItemDecisionMatrix,
-} from '../../src/engine/adcFirstItemMath'
+} from '@/engine/studies/adcFirstItemMath'
 import {
   computeArmorPenComparisonCurves,
   computeArmorPenDecisionMatrix,
-} from '../../src/engine/armorPenMath'
+} from '@/engine/studies/armorPenMath'
 import {
   computePenComparisonCurves,
   computePenDecisionMatrix,
-} from '../../src/engine/bloodletterMath'
-import { computeHeliaAnalysis } from '../../src/engine/heliaMath'
-import { runCombatSimulation } from '../../src/services/combat/combatSimulationService'
+} from '@/engine/studies/bloodletterMath'
+import { computeHeliaAnalysis } from '@/engine/studies/heliaMath'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
-function measureP95(fn: () => void, warmupRuns = 5, measuredRuns = 25): { p50: number; p95: number; max: number } {
+function measureP95(
+  fn: () => void,
+  warmupRuns = 5,
+  measuredRuns = 25,
+): { p50: number; p95: number; max: number } {
   for (let i = 0; i < warmupRuns; i++) fn()
 
   const samples: number[] = []
@@ -109,20 +113,110 @@ describe('Harness: Micro-Benchmark Performance Budget Gates', () => {
     expect(stats.p95).toBeLessThan(16)
   })
 
-  it('Extended 5v5 simulation (15s, 10 champions with items & keystones) stays under p95 < 50 ms', () => {
+  it('Extended 5v5 simulation (15s, 10 champions with items & keystones) stays under p95 < 10 ms', () => {
     const getChamp = (id: string) => dataset.champions[id]!
 
     const allSlots = [
-      buildDraftSlot({ slotId: 1, side: 'blue', role: 'TOP', champion: getChamp('Darius'), level: 15, itemIds: ['3071', '3078', '3053'], itemsMap: dataset.items, keystoneId: 8010 }),
-      buildDraftSlot({ slotId: 2, side: 'blue', role: 'JUNGLE', champion: getChamp('LeeSin'), level: 15, itemIds: ['3071', '3053'], itemsMap: dataset.items, keystoneId: 8010 }),
-      buildDraftSlot({ slotId: 3, side: 'blue', role: 'MID', champion: getChamp('Ahri'), level: 15, itemIds: ['6655', '3089', '3157'], itemsMap: dataset.items, keystoneId: 8112 }),
-      buildDraftSlot({ slotId: 4, side: 'blue', role: 'ADC', champion: getChamp('Jinx'), level: 15, itemIds: ['6672', '3031', '3036'], itemsMap: dataset.items, keystoneId: 8008 }),
-      buildDraftSlot({ slotId: 5, side: 'blue', role: 'SUPPORT', champion: getChamp('Lulu'), level: 15, itemIds: ['3504', '6617'], itemsMap: dataset.items, keystoneId: 8214 }),
-      buildDraftSlot({ slotId: 6, side: 'red', role: 'TOP', champion: getChamp('Ornn'), level: 15, itemIds: ['3068', '3075', '6665'], itemsMap: dataset.items, keystoneId: 8437 }),
-      buildDraftSlot({ slotId: 7, side: 'red', role: 'JUNGLE', champion: getChamp('JarvanIV'), level: 15, itemIds: ['3071', '3068'], itemsMap: dataset.items, keystoneId: 8010 }),
-      buildDraftSlot({ slotId: 8, side: 'red', role: 'MID', champion: getChamp('Viktor'), level: 15, itemIds: ['6655', '3089', '3157'], itemsMap: dataset.items, keystoneId: 8229 }),
-      buildDraftSlot({ slotId: 9, side: 'red', role: 'ADC', champion: getChamp('Caitlyn'), level: 15, itemIds: ['6672', '3031', '3036'], itemsMap: dataset.items, keystoneId: 8005 }),
-      buildDraftSlot({ slotId: 10, side: 'red', role: 'SUPPORT', champion: getChamp('Nautilus'), level: 15, itemIds: ['3190', '3075'], itemsMap: dataset.items, keystoneId: 8439 }),
+      buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: getChamp('Darius'),
+        level: 15,
+        itemIds: ['3071', '3078', '3053'],
+        itemsMap: dataset.items,
+        keystoneId: 8010,
+      }),
+      buildDraftSlot({
+        slotId: 2,
+        side: 'blue',
+        role: 'JUNGLE',
+        champion: getChamp('LeeSin'),
+        level: 15,
+        itemIds: ['3071', '3053'],
+        itemsMap: dataset.items,
+        keystoneId: 8010,
+      }),
+      buildDraftSlot({
+        slotId: 3,
+        side: 'blue',
+        role: 'MID',
+        champion: getChamp('Ahri'),
+        level: 15,
+        itemIds: ['6655', '3089', '3157'],
+        itemsMap: dataset.items,
+        keystoneId: 8112,
+      }),
+      buildDraftSlot({
+        slotId: 4,
+        side: 'blue',
+        role: 'ADC',
+        champion: getChamp('Jinx'),
+        level: 15,
+        itemIds: ['6672', '3031', '3036'],
+        itemsMap: dataset.items,
+        keystoneId: 8008,
+      }),
+      buildDraftSlot({
+        slotId: 5,
+        side: 'blue',
+        role: 'SUPPORT',
+        champion: getChamp('Lulu'),
+        level: 15,
+        itemIds: ['3504', '6617'],
+        itemsMap: dataset.items,
+        keystoneId: 8214,
+      }),
+      buildDraftSlot({
+        slotId: 6,
+        side: 'red',
+        role: 'TOP',
+        champion: getChamp('Ornn'),
+        level: 15,
+        itemIds: ['3068', '3075', '6665'],
+        itemsMap: dataset.items,
+        keystoneId: 8437,
+      }),
+      buildDraftSlot({
+        slotId: 7,
+        side: 'red',
+        role: 'JUNGLE',
+        champion: getChamp('JarvanIV'),
+        level: 15,
+        itemIds: ['3071', '3068'],
+        itemsMap: dataset.items,
+        keystoneId: 8010,
+      }),
+      buildDraftSlot({
+        slotId: 8,
+        side: 'red',
+        role: 'MID',
+        champion: getChamp('Viktor'),
+        level: 15,
+        itemIds: ['6655', '3089', '3157'],
+        itemsMap: dataset.items,
+        keystoneId: 8229,
+      }),
+      buildDraftSlot({
+        slotId: 9,
+        side: 'red',
+        role: 'ADC',
+        champion: getChamp('Caitlyn'),
+        level: 15,
+        itemIds: ['6672', '3031', '3036'],
+        itemsMap: dataset.items,
+        keystoneId: 8005,
+      }),
+      buildDraftSlot({
+        slotId: 10,
+        side: 'red',
+        role: 'SUPPORT',
+        champion: getChamp('Nautilus'),
+        level: 15,
+        itemIds: ['3190', '3075'],
+        itemsMap: dataset.items,
+        keystoneId: 8439,
+      }),
     ]
 
     const stats = measureP95(() => {
@@ -141,8 +235,8 @@ describe('Harness: Micro-Benchmark Performance Budget Gates', () => {
     })
 
     console.info(
-      `[PERF] Extended 5v5 (15s, 10 champs) — p50: ${stats.p50.toFixed(2)}ms | p95: ${stats.p95.toFixed(2)}ms | max: ${stats.max.toFixed(2)}ms (budget < 50ms)`,
+      `[PERF] Extended 5v5 (15s, 10 champs) — p50: ${stats.p50.toFixed(2)}ms | p95: ${stats.p95.toFixed(2)}ms | max: ${stats.max.toFixed(2)}ms (budget < 10ms)`,
     )
-    expect(stats.p95).toBeLessThan(50)
+    expect(stats.p95).toBeLessThan(10)
   })
 })

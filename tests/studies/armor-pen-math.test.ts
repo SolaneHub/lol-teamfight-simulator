@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 import {
   computeArmorPenAnalysis,
   computeArmorPenComparisonCurves,
   computeArmorPenDecisionMatrix,
   GOLD_DIFF_AD_EQUIV,
   mapArmorToChartX,
-} from '@/engine/armorPenMath'
-import { computeEffectiveResistance } from '@/engine/mitigation'
+} from '@/engine/studies/armorPenMath'
 
 describe("Armor Pen Study — Lord Dominik's Regards vs The Collector vs Mortal Reminder", () => {
   it('favors The Collector on pure damage vs squishies (low Armor, 0 bonus HP)', () => {
@@ -137,15 +137,15 @@ describe("Armor Pen Study — Lord Dominik's Regards vs The Collector vs Mortal 
     )
 
     for (let i = 1; i < results.length; i++) {
-      expect(results[i]!.ldrDamage).toBeLessThan(results[i - 1]!.ldrDamage)
-      expect(results[i]!.collectorDamage).toBeLessThan(results[i - 1]!.collectorDamage)
-      expect(results[i]!.mortalDamage).toBeLessThan(results[i - 1]!.mortalDamage)
+      expect(results[i]?.ldrDamage).toBeLessThan(results[i - 1]?.ldrDamage)
+      expect(results[i]?.collectorDamage).toBeLessThan(results[i - 1]?.collectorDamage)
+      expect(results[i]?.mortalDamage).toBeLessThan(results[i - 1]?.mortalDamage)
     }
 
     // Crossover: Collector beats LDR at 40 Armor, LDR beats Collector at 280 Armor
-    expect(results[0]!.collectorDamage).toBeGreaterThan(results[0]!.ldrDamage)
-    expect(results[results.length - 1]!.ldrDamage).toBeGreaterThan(
-      results[results.length - 1]!.collectorDamage,
+    expect(results[0]?.collectorDamage).toBeGreaterThan(results[0]?.ldrDamage)
+    expect(results[results.length - 1]?.ldrDamage).toBeGreaterThan(
+      results[results.length - 1]?.collectorDamage,
     )
 
     // Consistency with computeEffectiveResistance

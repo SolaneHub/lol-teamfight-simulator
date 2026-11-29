@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 import {
   applyHeliaSynergies,
   computeChampionPassivePreMitContribution,
@@ -15,9 +16,8 @@ import {
   HELIA_CONVERSION_RATE,
   HELIA_TIERS,
   resolvePositioningUptimeMult,
-} from '@/engine/heliaMath'
-import { computeEffectiveResistance } from '@/engine/mitigation'
-import { loadChampionsData } from './helpers/ddragonFixture'
+} from '@/engine/studies/heliaMath'
+import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', () => {
   it('scales max Soul Charges with (70 + 10 * level) up to Lv 20 (266.67 – 900 D_pre)', () => {
@@ -634,20 +634,20 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
 
     // Strictly increasing below cap (indices 0..3)
     for (let i = 1; i <= 3; i++) {
-      expect(results[i]!.effectiveHeal).toBeGreaterThan(results[i - 1]!.effectiveHeal)
-      expect(results[i]!.overcapWasteCharges).toBe(0)
+      expect(results[i]?.effectiveHeal).toBeGreaterThan(results[i - 1]?.effectiveHeal)
+      expect(results[i]?.overcapWasteCharges).toBe(0)
     }
 
     // Plateau above cap (indices 4..5)
-    expect(results[4]!.isSaturated).toBe(true)
-    expect(results[5]!.isSaturated).toBe(true)
-    expect(results[5]!.effectiveHeal).toBeCloseTo(results[4]!.effectiveHeal, 4)
-    expect(results[5]!.overcapWasteCharges).toBeGreaterThan(results[4]!.overcapWasteCharges)
+    expect(results[4]?.isSaturated).toBe(true)
+    expect(results[5]?.isSaturated).toBe(true)
+    expect(results[5]?.effectiveHeal).toBeCloseTo(results[4]?.effectiveHeal, 4)
+    expect(results[5]?.overcapWasteCharges).toBeGreaterThan(results[4]?.overcapWasteCharges)
 
     // Consistency with computeEffectiveResistance
     const expectedMit = computeEffectiveResistance(base.targetResistance)
-    expect(results[0]!.postMitDamageAtCap).toBeCloseTo(
-      results[0]!.damageCapThreshold * expectedMit.damageMultiplier,
+    expect(results[0]?.postMitDamageAtCap).toBeCloseTo(
+      results[0]?.damageCapThreshold * expectedMit.damageMultiplier,
       2,
     )
   })

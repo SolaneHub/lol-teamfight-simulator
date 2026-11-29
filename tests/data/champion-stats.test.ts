@@ -1,7 +1,7 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { parseItemStatsFromDescription, parseStatsFromDescription } from '../services'
+import { parseItemStatsFromDescription, parseStatsFromDescription } from '@/data/itemService'
 
 describe('Item Stat Extraction', () => {
   it('should parse stats correctly and detect any unparsed lines inside <stats> tags', () => {
@@ -20,7 +20,7 @@ describe('Item Stat Extraction', () => {
       parseStatsFromDescription(desc)
 
       const statsMatch = desc.match(/<stats>([\s\S]*?)<\/stats>/i)
-      if (statsMatch && statsMatch[1]) {
+      if (statsMatch?.[1]) {
         const lines = statsMatch[1].split('<br>')
         lines.forEach((line: string) => {
           if (!line.trim()) return
@@ -34,7 +34,7 @@ describe('Item Stat Extraction', () => {
     })
 
     if (unparsedStatsCount > 0) {
-      console.warn('Unparsed stat lines found:\n' + unparsedLines.join('\n'))
+      console.warn(`Unparsed stat lines found:\n${unparsedLines.join('\n')}`)
     }
 
     // Expect the parser to process the file without throwing.

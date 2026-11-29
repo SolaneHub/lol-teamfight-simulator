@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { parseItemStatsFromDescription, parseStatsFromDescription } from '@/data/itemService'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import {
   computeDamageMultiplier,
   computeEffectiveResistance,
   computeEffectiveResistanceValue,
   computeMitigationMultiplier,
-} from '../engine/mitigation'
-import { runCombatSimulation } from '../services/combat/combatSimulationService'
-import {
-  parseItemStatsFromDescription,
-  parseStatsFromDescription,
-} from '../services/items/itemService'
-import type { DraftSlot, Item } from '../types'
+} from '@/engine/mitigation'
+import type { DraftSlot, Item } from '@/types'
 
 function makeItem(name: string, id: string, desc: string): Item {
   return {
@@ -82,7 +79,7 @@ function thornDamage(attackerItems: (Item | null)[], defenderItems: (Item | null
   })
   const ev = res.events.find((e) => e.action.includes('Thornmail Reflect'))
   expect(ev).toBeDefined()
-  return ev!.amount
+  return ev?.amount
 }
 
 describe('Thornmail reflect mitigation', () => {

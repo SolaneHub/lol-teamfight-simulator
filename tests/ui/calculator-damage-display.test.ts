@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { calculateSpellDamage } from '../services/champions/spellCalculatorService'
-import type { Champion } from '../types'
+import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
+import type { Champion } from '@/types'
 
 describe('Calculator Damage Display & Timeline Integration', () => {
   const jarvan: Champion = {

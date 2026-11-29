@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { type CombatAction, runCombatSimulation } from '../services/combat/combatSimulationService'
-import { calculateStats } from '../services/draft/draftService'
-import { mapItem } from '../services/items/itemService'
-import type { Champion, DraftSlot } from '../types'
-import { loadChampionsData, loadItemsData } from './helpers/ddragonFixture'
+import { mapItem } from '@/data/itemService'
+import { type CombatAction, runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import { calculateStats } from '@/engine/formulas/draftService'
+import type { Champion, DraftSlot } from '@/types'
+import { loadChampionsData, loadItemsData } from '../helpers/ddragonFixture'
 
 describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   const dariusChamp: Champion = {
@@ -546,7 +546,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     }
 
     const { getSpellBaseCooldown, getSpellEffectiveCooldown } = await import(
-      '../services/combat/combatSimulationService'
+      '@/engine/combat/combatSimulationService'
     )
     // Decimate base cooldown at max rank is 5s
     const baseCd = getSpellBaseCooldown(slotWithHaste, 'Q')
@@ -1328,6 +1328,7 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
     const champion = champs[champKey]!
     const items = Array.from({ length: 6 }, (_, i) => {
       const itemId = itemIds[i]
+      // biome-ignore lint/suspicious/noExplicitAny: raw DDragon item JSON
       return itemId && rawItems[itemId] ? mapItem(itemId, rawItems[itemId] as any) : null
     })
     return {
@@ -1351,8 +1352,8 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
     const luxStats = calculateStats(lux)
     expect(dariusStats).not.toBeNull()
     expect(luxStats).not.toBeNull()
-    expect(dariusStats!.ad.total).toBeGreaterThan(100)
-    expect(luxStats!.ap.total).toBeGreaterThanOrEqual(60)
+    expect(dariusStats?.ad.total).toBeGreaterThan(100)
+    expect(luxStats?.ap.total).toBeGreaterThanOrEqual(60)
 
     const res = runCombatSimulation({
       allSlots: [darius, lux],

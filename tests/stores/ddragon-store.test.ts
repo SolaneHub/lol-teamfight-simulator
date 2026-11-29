@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getActivePatch, resetActivePatch } from '@/services/champions/championService'
+import { getActivePatch, resetActivePatch } from '@/data/championService'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const PUBLIC_DIR = path.resolve(__dirname, '../../public')

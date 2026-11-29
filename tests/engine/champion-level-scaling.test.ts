@@ -1,8 +1,8 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { calculateStats } from '../services'
-import { loadChampionsData } from './helpers/ddragonFixture'
+import { calculateStats } from '@/engine/formulas/draftService'
+import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
   const formulasPath = path.resolve(__dirname, '../../public/data/spellFormulas.json')
@@ -18,7 +18,7 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
 
     allChampionIds.forEach((champId) => {
       const champFormulas = (spellFormulasData as Record<string, Record<string, unknown>>)[champId]
-      if (!champFormulas || !champFormulas.passive) return
+      if (!champFormulas?.passive) return
 
       const passiveConfig = champFormulas.passive as Record<string, unknown>
       checkedPassives++

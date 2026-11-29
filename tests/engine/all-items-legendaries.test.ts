@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { calculateSpellDamage } from '../services/champions/spellCalculatorService'
-import { runCombatSimulation } from '../services/combat/combatSimulationService'
-import { calculateStats } from '../services/draft/draftService'
-import { detectItemPassives } from '../services/items/itemPassiveService'
-import type { DraftSlot, Item } from '../types'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import { calculateStats } from '@/engine/formulas/draftService'
+import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
+import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
+import type { DraftSlot, Item } from '@/types'
 
 function makeItem(
   name: string,
@@ -81,7 +81,7 @@ const baseManaSlot: DraftSlot = {
     partype: 'Mana',
     tags: ['Mage'],
     stats: {
-      ...baseSlot.champion!.stats,
+      ...baseSlot.champion?.stats,
       mp: 400,
       mpperlevel: 45,
       attackrange: 525,
@@ -519,7 +519,7 @@ describe('Remaining Items Implementation & Verification', () => {
 
       const blockedEvent = res.events.find((e) => e.badges?.includes('Edge of Night Blocked'))
       expect(blockedEvent).toBeDefined()
-      expect(res.championResults[2]?.currentHp).toBeLessThan(res.championResults[2]!.maxHp)
+      expect(res.championResults[2]?.currentHp).toBeLessThan(res.championResults[2]?.maxHp)
     })
 
     it("stores damage with Death's Dance Ignore Pain and cleanses on takedown with Defy", () => {

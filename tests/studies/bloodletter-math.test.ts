@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 import {
   BLOODLETTER_TIERS,
   computeAverageStacksOverFight,
@@ -9,9 +10,8 @@ import {
   evaluateBloodletterChampionFit,
   extractBloodletterChampionProfile,
   mapBloodletterMrToChartX,
-} from '@/engine/bloodletterMath'
-import { computeEffectiveResistance } from '@/engine/mitigation'
-import { loadChampionsData } from './helpers/ddragonFixture'
+} from '@/engine/studies/bloodletterMath'
+import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
   it('computes exact 4-stack MR shred (30%) and Riot 4-step mitigation order before flat pen', () => {
@@ -274,20 +274,20 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
       computeBloodletterAnalysis({ ...base, targetMr }, { sorcerersShoes: true }),
     )
     for (let i = 1; i < mrResults.length; i++) {
-      expect(mrResults[i]!.bloodletterPersonalDmg).toBeLessThan(
-        mrResults[i - 1]!.bloodletterPersonalDmg,
+      expect(mrResults[i]?.bloodletterPersonalDmg).toBeLessThan(
+        mrResults[i - 1]?.bloodletterPersonalDmg,
       )
-      expect(mrResults[i]!.voidStaffPersonalDmg).toBeLessThan(
-        mrResults[i - 1]!.voidStaffPersonalDmg,
+      expect(mrResults[i]?.voidStaffPersonalDmg).toBeLessThan(
+        mrResults[i - 1]?.voidStaffPersonalDmg,
       )
     }
 
     for (let i = 0; i < mrSweep.length; i++) {
       const expected = computeEffectiveResistance(mrSweep[i]!, {
-        percentShreds: [mrResults[i]!.shredPct / 100],
+        percentShreds: [mrResults[i]?.shredPct / 100],
         flatPen: 12,
       })
-      expect(mrResults[i]!.effectiveMrAfterShred).toBeCloseTo(expected.effectiveResistance, 4)
+      expect(mrResults[i]?.effectiveMrAfterShred).toBeCloseTo(expected.effectiveResistance, 4)
     }
 
     // Crossover: Void Staff wins solo (0 allies), Bloodletter overtakes with allied AP sources
@@ -296,14 +296,14 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
       computeBloodletterAnalysis({ ...base, targetMr: 140, alliedApSources }),
     )
     for (let i = 1; i < allyResults.length; i++) {
-      expect(allyResults[i]!.bloodletterTeamDmg).toBeGreaterThan(
-        allyResults[i - 1]!.bloodletterTeamDmg,
+      expect(allyResults[i]?.bloodletterTeamDmg).toBeGreaterThan(
+        allyResults[i - 1]?.bloodletterTeamDmg,
       )
-      expect(allyResults[i]!.bloodletterVsVoidTeamPct).toBeGreaterThan(
-        allyResults[i - 1]!.bloodletterVsVoidTeamPct,
+      expect(allyResults[i]?.bloodletterVsVoidTeamPct).toBeGreaterThan(
+        allyResults[i - 1]?.bloodletterVsVoidTeamPct,
       )
     }
-    expect(allyResults[0]!.bloodletterVsVoidTeamPct).toBeLessThan(0)
-    expect(allyResults[allyResults.length - 1]!.bloodletterVsVoidTeamPct).toBeGreaterThan(0)
+    expect(allyResults[0]?.bloodletterVsVoidTeamPct).toBeLessThan(0)
+    expect(allyResults[allyResults.length - 1]?.bloodletterVsVoidTeamPct).toBeGreaterThan(0)
   })
 })

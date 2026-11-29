@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { parseItemStatsFromDescription } from '@/data/itemService'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import { calculateStats } from '@/engine/formulas/draftService'
 import {
   calculateItemDamagePassives,
-  calculateSpellDamage,
-  calculateStats,
   detectItemPassives,
-  parseItemStatsFromDescription,
-  runCombatSimulation,
-} from '../services'
-import type { Champion, DraftSlot, Item } from '../types'
+} from '@/engine/formulas/itemPassiveService'
+import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
+import type { Champion, DraftSlot, Item } from '@/types'
 
 // Mock base champion (Seraphine)
 const mockMageChampion: Champion = {

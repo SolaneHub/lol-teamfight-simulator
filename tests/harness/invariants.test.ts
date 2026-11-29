@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { computeAdcFirstItemAnalysis } from '../../src/engine/adcFirstItemMath'
-import { computeArmorPenAnalysis } from '../../src/engine/armorPenMath'
-import { computeBloodletterAnalysis } from '../../src/engine/bloodletterMath'
-import { computeHeliaAnalysis } from '../../src/engine/heliaMath'
-import { computeEffectiveResistance } from '../../src/engine/mitigation'
-import { calculateSpellDamage } from '../../src/services/champions/spellCalculatorService'
-import { runCombatSimulation } from '../../src/services/combat/combatSimulationService'
+import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
+import { computeEffectiveResistance } from '@/engine/mitigation'
+import { computeAdcFirstItemAnalysis } from '@/engine/studies/adcFirstItemMath'
+import { computeArmorPenAnalysis } from '@/engine/studies/armorPenMath'
+import { computeBloodletterAnalysis } from '@/engine/studies/bloodletterMath'
+import { computeHeliaAnalysis } from '@/engine/studies/heliaMath'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
 /**
@@ -163,7 +163,7 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
     const rng = createSeededRng(0xc0ffee42)
     const itemIds = Object.keys(dataset.items).filter((id) => {
       const item = dataset.items[id]
-      return item && item.gold?.purchasable && (item.gold?.total ?? 0) >= 2400
+      return item?.gold?.purchasable && (item.gold?.total ?? 0) >= 2400
     })
 
     for (let i = 0; i < 120; i++) {
@@ -303,6 +303,259 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
         mode: rng.pick(['single_item', 'two_item_core'] as const),
       })
       assertAllFinite(adcRes, `adcFirstItem[${i}]`)
+    }
+  })
+
+  it('runCombatSimulation: bit-for-bit determinism (identical 5v5 inputs produce exact toEqual results & events)', () => {
+    const getChamp = (id: string) => dataset.champions[id]!
+    const makeSlots = () => [
+      buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: getChamp('Darius'),
+        level: 13,
+        itemIds: ['3071', '3078'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 2,
+        side: 'blue',
+        role: 'JUNGLE',
+        champion: getChamp('LeeSin'),
+        level: 13,
+        itemIds: ['3071'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 3,
+        side: 'blue',
+        role: 'MID',
+        champion: getChamp('Ahri'),
+        level: 13,
+        itemIds: ['6655', '3089'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 4,
+        side: 'blue',
+        role: 'ADC',
+        champion: getChamp('Jinx'),
+        level: 13,
+        itemIds: ['6672', '3031'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 5,
+        side: 'blue',
+        role: 'SUPPORT',
+        champion: getChamp('Lulu'),
+        level: 13,
+        itemIds: ['3504', '6617'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 6,
+        side: 'red',
+        role: 'TOP',
+        champion: getChamp('Ornn'),
+        level: 13,
+        itemIds: ['3068', '3075'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 7,
+        side: 'red',
+        role: 'JUNGLE',
+        champion: getChamp('JarvanIV'),
+        level: 13,
+        itemIds: ['3071'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 8,
+        side: 'red',
+        role: 'MID',
+        champion: getChamp('Viktor'),
+        level: 13,
+        itemIds: ['6655', '3089'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 9,
+        side: 'red',
+        role: 'ADC',
+        champion: getChamp('Caitlyn'),
+        level: 13,
+        itemIds: ['6672', '3031'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 10,
+        side: 'red',
+        role: 'SUPPORT',
+        champion: getChamp('Nautilus'),
+        level: 13,
+        itemIds: ['3190', '3075'],
+        itemsMap: dataset.items,
+      }),
+    ]
+
+    const runOnce = () =>
+      runCombatSimulation({
+        allSlots: makeSlots(),
+        activeBlueSlotIds: [1, 2, 3, 4, 5],
+        activeRedSlotIds: [6, 7, 8, 9, 10],
+        actions: [],
+        duration: 10,
+        enableAutoAttacks: true,
+        autoCastSpells: true,
+        enforceCooldowns: true,
+        attackerBuffs: createDefaultSideBuffs(),
+        defenderBuffs: createDefaultSideBuffs(),
+      })
+
+    const runA = runOnce()
+    const runB = runOnce()
+    expect(runA).toEqual(runB)
+  })
+
+  it('calculateSpellDamage: effectiveArmor and effectiveMr with Black Cleaver / Vile Decay stacks match computeEffectiveResistance', () => {
+    const rng = createSeededRng(0xbeef1234)
+    const champ = dataset.champions.Jinx!
+
+    for (let i = 0; i < 50; i++) {
+      const armor = rng.range(40, 320)
+      const mr = rng.range(40, 280)
+      const bcStacks = rng.int(1, 5)
+      const vdStacks = rng.int(1, 4)
+      const armorPen = 0
+      const lethality = 0
+      const magicPenPercent = 0
+      const magicPenFlat = 0
+
+      const res = calculateSpellDamage({
+        champion: champ,
+        action: 'Q',
+        spellRanks: { q: 5, w: 3, e: 1, r: 2 },
+        attacker: {
+          ad: 220,
+          baseAd: 110,
+          ap: 150,
+          crit: 0.25,
+          level: 14,
+          hp: 2400,
+          maxHp: 2400,
+          mana: 800,
+          armorPen,
+          lethality,
+          magicPenPercent,
+          magicPenFlat,
+          adaptiveType: 'AD',
+          healShieldPower: 0,
+        },
+        defender: {
+          currentHp: 2000,
+          maxHp: 2500,
+          armor,
+          mr,
+          blackCleaverStacks: bcStacks,
+          vileDecayStacks: vdStacks,
+        },
+      })
+
+      const expectedArmor = computeEffectiveResistance(armor, {
+        percentShreds: [bcStacks * 0.05],
+        percentPens: [armorPen],
+        flatPen: lethality,
+      })
+      const expectedMr = computeEffectiveResistance(mr, {
+        percentShreds: [vdStacks * 0.075],
+        percentPens: [magicPenPercent],
+        flatPen: magicPenFlat,
+      })
+
+      expect(res.physMult).toBeCloseTo(expectedArmor.damageMultiplier, 6)
+      expect(res.magicMult).toBeCloseTo(expectedMr.damageMultiplier, 6)
+    }
+  })
+
+  it('runCombatSimulation: healing & shield conservation bounds (no NaN, no HP > maxHp, no negative damage)', () => {
+    const getChamp = (id: string) => dataset.champions[id]!
+    const allSlots = [
+      buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'ADC',
+        champion: getChamp('Jinx'),
+        level: 12,
+        itemIds: ['3153', '6672'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 2,
+        side: 'blue',
+        role: 'SUPPORT',
+        champion: getChamp('Lulu'),
+        level: 12,
+        itemIds: ['3504', '6617', '6620'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 6,
+        side: 'red',
+        role: 'TOP',
+        champion: getChamp('Ornn'),
+        level: 12,
+        itemIds: ['3068', '3075'],
+        itemsMap: dataset.items,
+      }),
+      buildDraftSlot({
+        slotId: 7,
+        side: 'red',
+        role: 'SUPPORT',
+        champion: getChamp('Nautilus'),
+        level: 12,
+        itemIds: ['3190'],
+        itemsMap: dataset.items,
+      }),
+    ]
+
+    const simResult = runCombatSimulation({
+      allSlots,
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6, 7],
+      actions: [],
+      duration: 12,
+      enableAutoAttacks: true,
+      autoCastSpells: true,
+      enforceCooldowns: true,
+      attackerBuffs: createDefaultSideBuffs(),
+      defenderBuffs: createDefaultSideBuffs(),
+    })
+
+    for (const champRes of Object.values(simResult.championResults)) {
+      expect(Number.isFinite(champRes.currentHp)).toBe(true)
+      expect(Number.isFinite(champRes.maxHp)).toBe(true)
+      expect(champRes.currentHp).toBeGreaterThanOrEqual(0)
+      expect(champRes.currentHp).toBeLessThanOrEqual(champRes.maxHp + 1e-6)
+      expect(champRes.totalDamageDealt).toBeGreaterThanOrEqual(0)
+      expect(champRes.damageTaken).toBeGreaterThanOrEqual(0)
+    }
+
+    for (const ev of simResult.events) {
+      if (typeof ev.damage === 'number') {
+        expect(Number.isFinite(ev.damage)).toBe(true)
+        expect(ev.damage).toBeGreaterThanOrEqual(0)
+      }
+      if (typeof ev.healing === 'number') {
+        expect(Number.isFinite(ev.healing)).toBe(true)
+        expect(ev.healing).toBeGreaterThanOrEqual(0)
+      }
+      if (typeof ev.shield === 'number') {
+        expect(Number.isFinite(ev.shield)).toBe(true)
+        expect(ev.shield).toBeGreaterThanOrEqual(0)
+      }
     }
   })
 })
