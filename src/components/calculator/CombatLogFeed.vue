@@ -235,7 +235,9 @@ import { getBadgeDisplay } from '@/utils/calculatorDisplay'
 
 defineProps<{
   centerViewTab: 'all' | 'actions' | 'log'
+  // biome-ignore lint/suspicious/noExplicitAny: combat event shape
   filteredEvents: any[]
+  // biome-ignore lint/suspicious/noExplicitAny: combat results shape
   combatResults: any
   actionCreatorTime: number
 }>()

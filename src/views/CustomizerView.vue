@@ -122,7 +122,7 @@
           <AbilityKitInspector v-if="activeCustomizerStats" :stats="activeCustomizerStats" />
 
           <!-- Real-Time Computed Stats Table -->
-          <StatsTable :activeCustomizerStats="activeCustomizerStats" />
+          <StatsTable :active-customizer-stats="activeCustomizerStats" />
         </BuildWorkbenchPanel>
       </div>
 
@@ -138,23 +138,23 @@
     <!-- RUNE BUILDER INTERACTIVE MODAL -->
     <RuneBuilderModal
       v-if="isRuneBuilderOpen"
-      :isOpen="isRuneBuilderOpen"
+      :is-open="isRuneBuilderOpen"
       @close="isRuneBuilderOpen = false"
     />
 
     <!-- ITEM SELECTOR MODAL -->
     <ItemSelectorModal
       v-if="isItemPickerOpen"
-      :isOpen="isItemPickerOpen"
-      :slotIdx="itemPickerSlotIndex"
+      :is-open="isItemPickerOpen"
+      :slot-idx="itemPickerSlotIndex"
       @close="isItemPickerOpen = false"
     />
 
     <!-- FLOATING RUNE TOOLTIP -->
-    <RuneTooltip :rune="hoveredRune" :mousePos="mousePos" />
+    <RuneTooltip :rune="hoveredRune" :mouse-pos="mousePos" />
 
     <!-- FLOATING ITEM TOOLTIP -->
-    <ItemTooltip :item="hoveredItem" :mousePos="mousePos" />
+    <ItemTooltip :item="hoveredItem" :mouse-pos="mousePos" />
   </div>
 </template>
 
@@ -170,12 +170,8 @@ import RuneBuilderModal from '@/components/customizer/RuneBuilderModal.vue'
 import RuneTooltip from '@/components/customizer/RuneTooltip.vue'
 import StatsTable from '@/components/customizer/StatsTable.vue'
 import TeamDraftPanel from '@/components/draft/TeamDraftPanel.vue'
-import {
-  calculateStats,
-  getChampionIconUrl,
-  getChampionPosition,
-  getChampionSplashUrl,
-} from '@/services'
+import { getChampionIconUrl, getChampionPosition, getChampionSplashUrl } from '@/data/championService'
+import { calculateStats } from '@/engine/formulas/draftService'
 import { useDraftStore } from '@/stores/draft'
 import type { Item, Rune, RuneKeystone } from '@/types'
 
@@ -188,7 +184,7 @@ onMounted(() => {
     const current = [...blueDraft.value, ...redDraft.value].find(
       (s) => s.id === selectedSlotId.value,
     )
-    if (current && current.champion) {
+    if (current?.champion) {
       activeCustomizerSlot.value = current
     } else if (!selectedSlotId.value) {
       selectedSlotId.value = 1
@@ -284,8 +280,8 @@ const activeCustomizerStats = computed(() => {
   return calculateStats(activeCustomizerSlot.value)
 })
 
-const activeLevel = computed(() => activeCustomizerSlot.value?.level ?? 1)
-const activeChampion = computed(() => activeCustomizerSlot.value?.champion || null)
+const _activeLevel = computed(() => activeCustomizerSlot.value?.level ?? 1)
+const _activeChampion = computed(() => activeCustomizerSlot.value?.champion || null)
 
 const isItemPickerOpen = ref(false)
 const itemPickerSlotIndex = ref(0)

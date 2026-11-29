@@ -510,12 +510,8 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import {
-  getChampionIconUrl,
-  getChampionPosition,
-  getChampionSplashUrl,
-  getRuneIconUrl,
-} from '@/services'
+import { getChampionIconUrl, getChampionPosition, getChampionSplashUrl } from '@/data/championService'
+import { getRuneIconUrl } from '@/data/runeService'
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import type { Rune, RuneKeystone } from '@/types'

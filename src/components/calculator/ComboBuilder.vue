@@ -346,7 +346,7 @@
 </template>
 
 <script setup lang="ts">
-import { getChampionIconUrl } from '@/services'
+import { getChampionIconUrl } from '@/data/championService'
 import type { DraftSlot } from '@/types'
 
 defineProps<{
@@ -354,6 +354,7 @@ defineProps<{
   selectedDefenderSlots: DraftSlot[]
   availableTargets: DraftSlot[]
   selectedActorSlot?: DraftSlot
+  // biome-ignore lint/suspicious/noExplicitAny: calculated stats shape
   selectedActorStats?: any
   teamfightActionsCount: number
   isSelectedSpellOnCooldown: boolean
@@ -371,7 +372,7 @@ const actionCreatorActorId = defineModel<number>('actorId', { required: true })
 const actionCreatorSpell = defineModel<'Q' | 'W' | 'E' | 'R' | 'P' | 'AA'>('spell', { required: true })
 const actionCreatorTime = defineModel<number>('time', { required: true })
 const actionCreatorTargetIds = defineModel<number[]>('targetIds', { required: true })
-const enforceCooldowns = defineModel<boolean>('enforceCooldowns', { required: true })
+const _enforceCooldowns = defineModel<boolean>('enforceCooldowns', { required: true })
 
 const emit = defineEmits<{
   selectSpell: [act: 'Q' | 'W' | 'E' | 'R' | 'AA' | 'P']

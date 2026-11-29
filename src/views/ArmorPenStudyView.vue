@@ -751,6 +751,7 @@
 
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
+import { getItemIconUrl } from '@/data/itemService'
 import {
   ARMOR_MATRIX_BONUS_HP_ROWS,
   ARMOR_MATRIX_COLUMNS,
@@ -762,8 +763,7 @@ import {
   computeArmorPenComparisonCurves,
   computeArmorPenDecisionMatrix,
   mapArmorToChartX,
-} from '@/engine/armorPenMath'
-import { getItemIconUrl } from '@/services'
+} from '@/engine/studies/armorPenMath'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragon = useDDragonStore()

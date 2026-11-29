@@ -199,7 +199,8 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
-import { getChampionPosition, getChampionSplashUrl, isChampionImplemented } from '@/services'
+import { getChampionPosition, getChampionSplashUrl } from '@/data/championService'
+import { isChampionImplemented } from '@/engine/formulas/championStatusService'
 import { useDraftStore } from '@/stores/draft'
 import type { DraftSlot } from '@/types'
 

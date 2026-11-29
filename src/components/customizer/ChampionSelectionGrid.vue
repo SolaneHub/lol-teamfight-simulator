@@ -144,7 +144,8 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, ref } from 'vue'
-import { getChampionIconUrl, isChampionImplemented } from '@/services'
+import { getChampionIconUrl } from '@/data/championService'
+import { isChampionImplemented } from '@/engine/formulas/championStatusService'
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 

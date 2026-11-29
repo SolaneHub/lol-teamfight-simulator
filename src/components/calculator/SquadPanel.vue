@@ -248,7 +248,7 @@
             >
               <img
                 v-if="getDoTIconUrl(dot)"
-                :src="getDoTIconUrl(dot)!"
+                :src="getDoTIconUrl(dot) ?? ''"
                 :alt="dot.name"
                 width="16"
                 height="16"
@@ -327,7 +327,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { getChampionIconUrl, getItemIconUrl } from '@/services'
+import { getChampionIconUrl } from '@/data/championService'
+import { getItemIconUrl } from '@/data/itemService'
 import type { DraftSlot } from '@/types'
 import { getDoTIconUrl } from '@/utils/calculatorDisplay'
 
@@ -336,7 +337,9 @@ const props = defineProps<{
   draft: DraftSlot[]
   selectedSlotIds: number[]
   selectedSlots: DraftSlot[]
+  // biome-ignore lint/suspicious/noExplicitAny: calculated stats shape
   getCalculatedStatsForSlot: (slot: DraftSlot) => any
+  // biome-ignore lint/suspicious/noExplicitAny: end state shape
   getChampionEndState: (slotId: number) => any
 }>()
 

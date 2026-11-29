@@ -950,7 +950,7 @@
         >
           <img
             v-if="championsById.get(s.championId)"
-            :src="getChampionIconUrl(championsById.get(s.championId)!)"
+            :src="getChampionIconUrl(championsById.get(s.championId) as NonNullable<ReturnType<typeof championsById.get>>)"
             alt=""
             width="16"
             height="16"
@@ -1022,7 +1022,7 @@
             >
               <img
                 v-if="championsById.get(entry.championId)"
-                :src="getChampionIconUrl(championsById.get(entry.championId)!)"
+                :src="getChampionIconUrl(championsById.get(entry.championId) as NonNullable<ReturnType<typeof championsById.get>>)"
                 alt=""
                 width="16"
                 height="16"
@@ -1043,6 +1043,8 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { getChampionIconUrl } from '@/data/championService'
+import { getItemIconUrl } from '@/data/itemService'
 import {
   applyHeliaSynergies,
   computeHeliaAnalysis,
@@ -1061,8 +1063,7 @@ import {
   type HeliaSynergies,
   type HeliaTier,
   resolvePositioningUptimeMult,
-} from '@/engine/heliaMath'
-import { getChampionIconUrl, getItemIconUrl } from '@/services'
+} from '@/engine/studies/heliaMath'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragon = useDDragonStore()

@@ -33,7 +33,7 @@
               LoL Simulator
             </span>
             <span class="text-xs text-cyan-400/90 font-mono truncate">
-              Patch {{ ddragonStore.latestPatchVersion || '16.23.1' }} · Real Data
+              Patch {{ ddragonStore.latestPatchVersion || 'latest' }} · Real Data
             </span>
           </span>
         </router-link>
@@ -68,7 +68,6 @@
             <li>
               <router-link
                 to="/"
-                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
@@ -79,7 +78,6 @@
             <li>
               <router-link
                 to="/calculator"
-                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
@@ -92,7 +90,6 @@
                 to="/helia"
                 data-testid="nav-helia"
                 data-accent="emerald"
-                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
@@ -105,7 +102,6 @@
                 to="/bloodletter"
                 data-testid="nav-bloodletter"
                 data-accent="rose"
-                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
@@ -118,7 +114,6 @@
                 to="/armor-pen"
                 data-testid="nav-armor-pen"
                 data-accent="amber"
-                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >
@@ -131,7 +126,6 @@
                 to="/adc-first-item"
                 data-testid="nav-adc-first-item"
                 data-accent="violet"
-                ariaCurrentValue="page"
                 class="site-nav-link"
                 @click="closeCollapsedMenu"
               >

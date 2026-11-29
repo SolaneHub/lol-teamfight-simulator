@@ -137,6 +137,7 @@
 import type { DraftSlot } from '@/types'
 
 defineProps<{
+  // biome-ignore lint/suspicious/noExplicitAny: combat results shape
   combatResults: any
   blueDamageSharePct: number
   selectedAttackerSlots: DraftSlot[]

@@ -41,7 +41,7 @@
               {{ activeCustomizerStats.hp.base }}
             </td>
             <td class="px-4 py-2 text-right text-emerald-500">
-              {{ activeCustomizerStats.hp.bonus > 0 ? '+' + activeCustomizerStats.hp.bonus : '-' }}
+              {{ activeCustomizerStats.hp.bonus > 0 ? `+${activeCustomizerStats.hp.bonus}` : '-' }}
             </td>
             <td class="px-4 py-2 text-right font-bold text-white">
               {{ activeCustomizerStats.hp.total }}
@@ -57,7 +57,7 @@
               {{ activeCustomizerStats.mp.base }}
             </td>
             <td class="px-4 py-2 text-right text-emerald-500">
-              {{ activeCustomizerStats.mp.bonus > 0 ? '+' + activeCustomizerStats.mp.bonus : '-' }}
+              {{ activeCustomizerStats.mp.bonus > 0 ? `+${activeCustomizerStats.mp.bonus}` : '-' }}
             </td>
             <td class="px-4 py-2 text-right font-bold text-white">
               {{ activeCustomizerStats.mp.total }}
@@ -71,7 +71,7 @@
               {{ activeCustomizerStats.ad.base }}
             </td>
             <td class="px-4 py-2 text-right text-emerald-500">
-              {{ activeCustomizerStats.ad.bonus > 0 ? '+' + activeCustomizerStats.ad.bonus : '-' }}
+              {{ activeCustomizerStats.ad.bonus > 0 ? `+${activeCustomizerStats.ad.bonus}` : '-' }}
             </td>
             <td class="px-4 py-2 text-right font-bold text-white">
               {{ activeCustomizerStats.ad.total }}
@@ -83,7 +83,7 @@
             <td class="px-4 py-2 font-semibold text-slate-300">Ability Power (AP)</td>
             <td class="px-4 py-2 text-right text-slate-400">-</td>
             <td class="px-4 py-2 text-right text-emerald-500">
-              {{ activeCustomizerStats.ap.bonus > 0 ? '+' + activeCustomizerStats.ap.bonus : '-' }}
+              {{ activeCustomizerStats.ap.bonus > 0 ? `+${activeCustomizerStats.ap.bonus}` : '-' }}
             </td>
             <td class="px-4 py-2 text-right font-bold text-white">
               {{ activeCustomizerStats.ap.total }}
@@ -99,7 +99,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.armor.bonus > 0
-                  ? '+' + activeCustomizerStats.armor.bonus
+                  ? `+${activeCustomizerStats.armor.bonus}`
                   : '-'
               }}
             </td>
@@ -115,7 +115,7 @@
               {{ activeCustomizerStats.mr.base }}
             </td>
             <td class="px-4 py-2 text-right text-emerald-500">
-              {{ activeCustomizerStats.mr.bonus > 0 ? '+' + activeCustomizerStats.mr.bonus : '-' }}
+              {{ activeCustomizerStats.mr.bonus > 0 ? `+${activeCustomizerStats.mr.bonus}` : '-' }}
             </td>
             <td class="px-4 py-2 text-right font-bold text-white">
               {{ activeCustomizerStats.mr.total }}
@@ -131,7 +131,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.as.bonus > 0
-                  ? '+' + activeCustomizerStats.as.bonus.toFixed(3)
+                  ? `+${activeCustomizerStats.as.bonus.toFixed(3)}`
                   : '-'
               }}
             </td>
@@ -147,7 +147,7 @@
               {{ activeCustomizerStats.ms.base }}
             </td>
             <td class="px-4 py-2 text-right text-emerald-500">
-              {{ activeCustomizerStats.ms.bonus > 0 ? '+' + activeCustomizerStats.ms.bonus : '-' }}
+              {{ activeCustomizerStats.ms.bonus > 0 ? `+${activeCustomizerStats.ms.bonus}` : '-' }}
             </td>
             <td class="px-4 py-2 text-right font-bold text-white">
               {{ activeCustomizerStats.ms.total }}
@@ -161,7 +161,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.abilityHaste.bonus > 0
-                  ? '+' + activeCustomizerStats.abilityHaste.bonus
+                  ? `+${activeCustomizerStats.abilityHaste.bonus}`
                   : '-'
               }}
             </td>
@@ -211,7 +211,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.crit.bonus > 0
-                  ? '+' + activeCustomizerStats.crit.bonus + '%'
+                  ? `+${activeCustomizerStats.crit.bonus}%`
                   : '-'
               }}
             </td>
@@ -227,7 +227,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.lethality.bonus > 0
-                  ? '+' + activeCustomizerStats.lethality.bonus
+                  ? `+${activeCustomizerStats.lethality.bonus}`
                   : '-'
               }}
             </td>
@@ -243,7 +243,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.armorPen.bonus > 0
-                  ? '+' + activeCustomizerStats.armorPen.bonus + '%'
+                  ? `+${activeCustomizerStats.armorPen.bonus}%`
                   : '-'
               }}
             </td>
@@ -259,7 +259,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.magicPenFlat.bonus > 0
-                  ? '+' + activeCustomizerStats.magicPenFlat.bonus
+                  ? `+${activeCustomizerStats.magicPenFlat.bonus}`
                   : '-'
               }}
             </td>
@@ -275,7 +275,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.magicPenPercent.bonus > 0
-                  ? '+' + activeCustomizerStats.magicPenPercent.bonus + '%'
+                  ? `+${activeCustomizerStats.magicPenPercent.bonus}%`
                   : '-'
               }}
             </td>
@@ -291,7 +291,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.lifeSteal.bonus > 0
-                  ? '+' + activeCustomizerStats.lifeSteal.bonus + '%'
+                  ? `+${activeCustomizerStats.lifeSteal.bonus}%`
                   : '-'
               }}
             </td>
@@ -307,7 +307,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.omnivamp.bonus > 0
-                  ? '+' + activeCustomizerStats.omnivamp.bonus + '%'
+                  ? `+${activeCustomizerStats.omnivamp.bonus}%`
                   : '-'
               }}
             </td>
@@ -323,7 +323,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.tenacity.bonus > 0
-                  ? '+' + activeCustomizerStats.tenacity.bonus + '%'
+                  ? `+${activeCustomizerStats.tenacity.bonus}%`
                   : '-'
               }}
             </td>
@@ -339,7 +339,7 @@
             <td class="px-4 py-2 text-right text-emerald-500">
               {{
                 activeCustomizerStats.healShieldPower?.bonus > 0
-                  ? '+' + activeCustomizerStats.healShieldPower.bonus + '%'
+                  ? `+${activeCustomizerStats.healShieldPower.bonus}%`
                   : '-'
               }}
             </td>
@@ -366,7 +366,7 @@
 </template>
 
 <script setup lang="ts">
-import type { calculateStats } from '@/services'
+import type { calculateStats } from '@/engine/formulas/draftService'
 
 defineProps<{
   activeCustomizerStats: ReturnType<typeof calculateStats> | null

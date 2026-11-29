@@ -81,30 +81,6 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
       const def = createDefaultSideBuffs()
       if (!rawBuffs || typeof rawBuffs !== 'object') return def
       const b = rawBuffs as Record<string, unknown>
-      const validActions = new Set(['Q', 'W', 'E', 'R', 'P', 'AA'])
-      const sanitizeActions = (rawActions: unknown): TeamfightAction[] => {
-        if (!Array.isArray(rawActions)) return defaults.teamfightActions
-        const result: TeamfightAction[] = []
-        for (const item of rawActions) {
-          if (!item || typeof item !== 'object') continue
-          const a = item as Record<string, unknown>
-          if (typeof a.actorSlotId !== 'number' || a.actorSlotId < 1 || a.actorSlotId > 10) continue
-          if (typeof a.action !== 'string' || !validActions.has(a.action)) continue
-          const targets = Array.isArray(a.targetSlotIds)
-            ? a.targetSlotIds.filter(
-                (id): id is number => typeof id === 'number' && id >= 1 && id <= 10,
-              )
-            : []
-          result.push({
-            id: typeof a.id === 'string' && a.id ? a.id : `act-${result.length + 1}`,
-            actorSlotId: a.actorSlotId,
-            action: a.action as TeamfightAction['action'],
-            targetSlotIds: targets,
-            ...(typeof a.timestamp === 'number' ? { timestamp: a.timestamp } : {}),
-          })
-        }
-        return result
-      }
 
       return {
         red: typeof b.red === 'boolean' ? b.red : def.red,

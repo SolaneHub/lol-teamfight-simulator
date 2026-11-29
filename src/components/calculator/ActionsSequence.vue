@@ -57,7 +57,7 @@
                 >
                   <img
                     v-if="getSlotById(act.actorSlotId)?.champion"
-                    :src="getChampionIconUrl(getSlotById(act.actorSlotId)!.champion!)"
+                    :src="getChampionIconUrl(getSlotById(act.actorSlotId)?.champion as NonNullable<DraftSlot['champion']>)"
                     alt=""
                     width="20"
                     height="20"
@@ -85,7 +85,7 @@
                       ? 'Basic Attack (AA)'
                       : act.action === 'P'
                         ? 'Passive'
-                        : 'Ability ' + act.action
+                        : `Ability ${act.action}`
                   }}
                 </div>
 
@@ -173,11 +173,12 @@
 </template>
 
 <script setup lang="ts">
-import { getChampionIconUrl } from '@/services'
+import { getChampionIconUrl } from '@/data/championService'
 import type { DraftSlot } from '@/types'
 
 defineProps<{
   centerViewTab: 'all' | 'actions' | 'log'
+  // biome-ignore lint/suspicious/noExplicitAny: action item shape
   teamfightActions: any[]
   getSlotById: (slotId: number) => DraftSlot | undefined
   getTargetSlots: (targetIds: number[]) => DraftSlot[]

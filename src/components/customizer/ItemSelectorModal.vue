@@ -141,7 +141,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { getItemClass, getItemIconUrl, getItemTier } from '@/services'
+import { getItemClass, getItemIconUrl, getItemTier } from '@/data/itemService'
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import type { Item } from '@/types'

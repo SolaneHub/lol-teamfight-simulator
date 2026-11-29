@@ -153,26 +153,20 @@ import CombatLogFeed from '@/components/calculator/CombatLogFeed.vue'
 import ComboBuilder from '@/components/calculator/ComboBuilder.vue'
 import MatchupScoreboard from '@/components/calculator/MatchupScoreboard.vue'
 import SquadPanel from '@/components/calculator/SquadPanel.vue'
-import {
-  calculateMonsterBuffStats,
-  calculateStats,
-  detectItemPassives,
-  getChampionDefaultAdaptiveType,
-  getChampionIconUrl,
-  getItemIconUrl,
-  getSpellEffectiveCooldown,
-  runCombatSimulation,
-} from '@/services'
+import { getChampionDefaultAdaptiveType } from '@/data/championService'
+import { getSpellEffectiveCooldown, runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import { calculateStats } from '@/engine/formulas/draftService'
+import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
+import { calculateMonsterBuffStats } from '@/engine/formulas/monsterService'
 import { useCalculatorStore } from '@/stores/calculator'
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import type { DraftSlot } from '@/types'
-import { getBadgeDisplay, getDoTIconUrl } from '@/utils/calculatorDisplay'
 
 const router = useRouter()
 const draftStore = useDraftStore()
 const calculatorStore = useCalculatorStore()
-const ddragonStore = useDDragonStore()
+const _ddragonStore = useDDragonStore()
 
 const { blueDraft, redDraft } = storeToRefs(draftStore)
 const { selectCustomizerSlot } = draftStore
@@ -289,7 +283,7 @@ const getShortAbilityName = (act: 'P' | 'Q' | 'W' | 'E' | 'R' | 'AA') => {
 }
 
 const getAbilityFullTooltip = (act: 'P' | 'Q' | 'W' | 'E' | 'R' | 'AA') => {
-  if (!selectedActorSlot.value || !selectedActorSlot.value.champion) return ''
+  if (!selectedActorSlot.value?.champion) return ''
   const cName = selectedActorSlot.value.champion.name
   if (act === 'P') {
     const pName = selectedActorSlot.value.champion.passive?.name || 'Passive'
@@ -446,7 +440,7 @@ const openWorkbenchForSlot = (slotId: number) => {
 
 // Stats helper
 const getCalculatedStatsForSlot = (slot: DraftSlot) => {
-  if (!slot || !slot.champion) return null
+  if (!slot?.champion) return null
   const base = calculateStats(slot)
   if (!base) return null
   const isAttacker = blueDraft.value.some((b) => b.id === slot.id)

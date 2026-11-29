@@ -813,6 +813,7 @@
 
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
+import { getItemIconUrl } from '@/data/itemService'
 import {
   BLOODLETTER_MAX_MR,
   BLOODLETTER_MIN_MR,
@@ -824,8 +825,7 @@ import {
   computePenDecisionMatrix,
   mapBloodletterMrToChartX,
   PEN_MATRIX_MR_COLUMNS,
-} from '@/engine/bloodletterMath'
-import { getItemIconUrl } from '@/services'
+} from '@/engine/studies/bloodletterMath'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragon = useDDragonStore()

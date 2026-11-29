@@ -338,8 +338,9 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
-import { getItemIconUrl, getRuneIconUrl } from '@/services'
-import { getEquippedStackableRunes, getRuneStackValue } from '@/services/runes/runeStackService'
+import { getItemIconUrl } from '@/data/itemService'
+import { getRuneIconUrl } from '@/data/runeService'
+import { getEquippedStackableRunes, getRuneStackValue } from '@/engine/formulas/runeStackService'
 import { useDraftStore } from '@/stores/draft'
 import type { Item, Rune, RuneKeystone } from '@/types'
 
@@ -390,10 +391,10 @@ const getCurrentRuneStacks = (runeKey: string): number => {
 const onRuneStackInput = (runeKey: string, evt: Event) => {
   const target = evt.target as HTMLInputElement
   const val = parseInt(target.value, 10)
-  setRuneStack(runeKey, isNaN(val) ? 0 : val)
+  setRuneStack(runeKey, Number.isNaN(val) ? 0 : val)
 }
 
-const shardInfoMap: Record<string, { name: string; icon: string; category: string; desc: string }> =
+const _shardInfoMap: Record<string, { name: string; icon: string; category: string; desc: string }> =
   {
     adaptive: {
       name: 'Adaptive Force Shard',
@@ -441,7 +442,7 @@ const shardInfoMap: Record<string, { name: string; icon: string; category: strin
 
 
 const isMasterwork = (idx: number): boolean => {
-  if (!activeCustomizerSlot.value || !activeCustomizerSlot.value.masterworkItems) return false
+  if (!activeCustomizerSlot.value?.masterworkItems) return false
   return !!activeCustomizerSlot.value.masterworkItems[idx]
 }
 
@@ -687,7 +688,7 @@ const handleItemStackInput = (idx: number, event: Event) => {
     return
   }
   let val = parseInt(target.value, 10)
-  if (isNaN(val)) val = 0
+  if (Number.isNaN(val)) val = 0
   if (val > max) {
     val = max
     target.value = String(max)

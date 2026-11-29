@@ -137,7 +137,7 @@ li {
 /* Always reveal hover-gated action controls on touch devices */
 @media (hover: none), (pointer: coarse) {
   .touch-visible {
-    opacity: 1 !important;
+    opacity: 1;
   }
 }
 
@@ -165,15 +165,15 @@ li {
 
 /* Visually hidden utility that becomes visible when focused (e.g. skip links) */
 .visually-hidden:where(:not(:focus-within, :active)) {
-  position: absolute !important;
-  clip-path: inset(50%) !important;
-  overflow: hidden !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: -1px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  white-space: nowrap !important;
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
 }
 
 /* Responsive site navigation bar (content-driven collapse + native popover) */
@@ -189,7 +189,7 @@ li {
 .site-header.is-measuring *,
 .site-header.is-measuring *::before,
 .site-header.is-measuring *::after {
-  transition: none !important;
+  transition: none;
 }
 
 .header-inner {
@@ -205,6 +205,7 @@ li {
 }
 
 /* Keep the row's natural width measurable so ResizeObserver detects real overflow */
+/* biome-ignore lint/style/noDescendingSpecificity: intentional reset for header children */
 .header-inner > * {
   flex-shrink: 0;
   white-space: nowrap;
@@ -376,10 +377,10 @@ li {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
   }
 }
 

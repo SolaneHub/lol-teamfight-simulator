@@ -46,7 +46,7 @@
                   <div class="flex flex-col min-w-0 grow">
                     <div class="flex items-center justify-between gap-2">
                       <h3 class="text-sm font-bold text-white truncate leading-snug">
-                        {{ activeChampion!.passive.name }}
+                        {{ activeChampion?.passive.name }}
                       </h3>
                       <span class="text-xs font-mono font-bold text-amber-400 shrink-0">P</span>
                     </div>
@@ -56,7 +56,7 @@
 
                 <!-- Spells Buttons/Rows (Q, W, E, R) -->
                 <div
-                  v-for="(spell, idx) in activeChampion!.spells"
+                  v-for="(spell, idx) in activeChampion?.spells"
                   :key="spell.id"
                   :class="[
                     'group relative p-2.5 sm:p-3 rounded-xl border transition-all flex flex-col gap-2',
@@ -167,17 +167,18 @@
                         >Passive</span
                       >
                       <h3 class="type-heading font-bold text-white leading-tight">
-                        {{ activeChampion!.passive.name }}
+                        {{ activeChampion?.passive.name }}
                       </h3>
                     </div>
                     <p
+                      v-if="activeChampion"
                       class="text-sm text-slate-200 leading-relaxed max-w-[65ch] text-start"
                       v-html="
                         interpolatePassiveDescription(
-                          activeChampion!.passive,
+                          activeChampion.passive,
                           activeLevel,
                           activeCustomizerStats,
-                          activeChampion!.id,
+                          activeChampion.id,
                           activeCustomizerSlot?.role,
                         )
                       "
@@ -189,7 +190,7 @@
                 <template
                   v-else-if="
                     typeof selectedSpellIndex === 'number' &&
-                    activeChampion!.spells[selectedSpellIndex]
+                    activeChampion?.spells[selectedSpellIndex]
                   "
                 >
                   <div class="flex flex-col gap-3">
@@ -203,7 +204,7 @@
                           {{ ['Q', 'W', 'E', 'R'][selectedSpellIndex] }}
                         </span>
                         <h3 class="type-heading font-bold text-white leading-tight">
-                          {{ activeChampion!.spells[selectedSpellIndex]?.name }}
+                          {{ activeChampion?.spells[selectedSpellIndex]?.name }}
                         </h3>
                       </div>
 
@@ -211,11 +212,11 @@
                       <div
                         class="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-slate-400 font-mono"
                       >
-                        <span v-if="activeChampion!.spells[selectedSpellIndex]?.cooldown">
+                        <span v-if="activeChampion?.spells[selectedSpellIndex]?.cooldown">
                           CD:
                           <span class="text-rose-400 font-semibold">
                             {{
-                              activeChampion!.spells[selectedSpellIndex]?.cooldown?.[
+                              activeChampion?.spells[selectedSpellIndex]?.cooldown?.[
                                 getSpellRank(selectedSpellIndex) - 1
                               ]
                             }}s
@@ -225,7 +226,7 @@
                             <span class="text-cyan-400 font-semibold">
                               {{
                                 Math.round(
-                                  (activeChampion!.spells[selectedSpellIndex]?.cooldown?.[
+                                  (activeChampion?.spells[selectedSpellIndex]?.cooldown?.[
                                     getSpellRank(selectedSpellIndex) - 1
                                   ] ?? 0) *
                                     (100 / (100 + getSpellHaste(selectedSpellIndex))) *
@@ -239,16 +240,16 @@
                           </span>
                         </span>
 
-                        <span v-if="activeChampion!.spells[selectedSpellIndex]?.cost">
+                        <span v-if="activeChampion?.spells[selectedSpellIndex]?.cost">
                           Cost:
                           <span class="text-cyan-300 font-semibold">
                             {{
-                              activeChampion!.spells[selectedSpellIndex]?.cost?.[
+                              activeChampion?.spells[selectedSpellIndex]?.cost?.[
                                 getSpellRank(selectedSpellIndex) - 1
                               ]
                             }}
                           </span>
-                          {{ activeChampion!.partype || 'Mana' }}
+                          {{ activeChampion?.partype || 'Mana' }}
                         </span>
 
                         <span
@@ -262,13 +263,14 @@
                     </div>
 
                     <p
+                      v-if="activeChampion && typeof selectedSpellIndex === 'number'"
                       class="text-sm text-slate-200 leading-relaxed max-w-[65ch] text-start"
                       v-html="
                         interpolateSpellTooltip(
-                          activeChampion!.spells[selectedSpellIndex],
+                          activeChampion.spells[selectedSpellIndex],
                           activeLevel,
                           activeCustomizerStats,
-                          activeChampion!.id,
+                          activeChampion.id,
                         )
                       "
                     ></p>
@@ -282,18 +284,14 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import {
-  type calculateStats,
-  formatTooltipTags,
-  getChampionPassiveUrl,
-  getChampionSpellUrl,
-} from '@/services'
+import { formatTooltipTags, getChampionPassiveUrl, getChampionSpellUrl } from '@/data/championService'
+import type { calculateStats } from '@/engine/formulas/draftService'
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import type { ChampionPassive, ChampionSpells } from '@/types'
 
 const props = defineProps<{
-  stats: ReturnType<typeof import('@/services').calculateStats>
+  stats: ReturnType<typeof calculateStats>
 }>()
 
 const draftStore = useDraftStore()
@@ -519,7 +517,7 @@ const interpolateSpellTooltip = (
       const parts = cleanName.split('*')
       cleanName = parts[0]?.trim() || cleanName
       const multVal = parseFloat(parts[1]?.trim() || '1')
-      if (!isNaN(multVal)) {
+      if (!Number.isNaN(multVal)) {
         multiplier = multVal
         if (multVal < 0) isNegativeMultiplier = true
       }
@@ -702,11 +700,11 @@ const interpolateSpellTooltip = (
           let val = Math.round(rawVal * effM * 100) / 100
           if (isNegativeMultiplier) val = Math.abs(val)
           replacementValue = `<span class="text-cyan-400 font-semibold">${val}</span>`
-        } else if (effectBurn && effectBurn[effIndex]) {
+        } else if (effectBurn?.[effIndex]) {
           const burnParts = effectBurn[effIndex].split('/')
           const burnVal = burnParts[rank - 1] ?? burnParts[0] ?? effectBurn[effIndex]
           const numVal = parseFloat(burnVal)
-          if (!isNaN(numVal)) {
+          if (!Number.isNaN(numVal)) {
             const effM = calcEffectiveMultiplier(numVal)
             let val = Math.round(numVal * effM * 100) / 100
             if (isNegativeMultiplier) val = Math.abs(val)
@@ -791,7 +789,7 @@ const interpolateSpellTooltip = (
       if (!replacementValue) {
         const rawSp = sp as unknown as Record<string, unknown>
         const effectBurn = rawSp.effectBurn as string[] | undefined
-        if (effectBurn && effectBurn[1]) {
+        if (effectBurn?.[1]) {
           const burnParts = effectBurn[1].split('/')
           const burnVal = burnParts[rank - 1] ?? burnParts[0] ?? effectBurn[1]
           replacementValue = `<span class="text-cyan-400 font-semibold">${burnVal}</span>`
@@ -815,7 +813,7 @@ const interpolateSpellTooltip = (
     const rawSp = sp as unknown as Record<string, unknown>
     const effectBurn = rawSp.effectBurn as string[] | undefined
     const idx = parseInt(p2, 10)
-    if (effectBurn && effectBurn[idx]) {
+    if (effectBurn?.[idx]) {
       const parts = effectBurn[idx].split('/')
       return `<span class="text-cyan-400 font-semibold">${parts[rank - 1] ?? parts[0]}</span>`
     }
@@ -860,7 +858,7 @@ const interpolatePassiveDescription = (
   text = formatTooltipTags(text)
 
   const champFormulas = spellFormulasData.value[champId]
-  if (champFormulas && champFormulas.passive) {
+  if (champFormulas?.passive) {
     const passiveConfig = champFormulas.passive as Record<string, unknown>
     const statItems: string[] = []
 

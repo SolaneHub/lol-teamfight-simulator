@@ -735,6 +735,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { getItemIconUrl } from '@/data/itemService'
 import {
   ADC_MATRIX_ARMOR_COLUMNS,
   ADC_STUDY_MAX_HP,
@@ -746,8 +747,7 @@ import {
   computeAdcFirstItemCurves,
   computeAdcFirstItemDecisionMatrix,
   mapHpToChartX,
-} from '@/engine/adcFirstItemMath'
-import { getItemIconUrl } from '@/services'
+} from '@/engine/studies/adcFirstItemMath'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragon = useDDragonStore()
