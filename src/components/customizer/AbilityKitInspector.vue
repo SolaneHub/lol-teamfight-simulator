@@ -283,7 +283,7 @@
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import {
-  calculateStats,
+  type calculateStats,
   formatTooltipTags,
   getChampionPassiveUrl,
   getChampionSpellUrl,
@@ -1037,6 +1037,4 @@ const interpolatePassiveDescription = (
 
   return text
 }
-</script>
-
 </script>

@@ -942,4 +942,3 @@ export const getDoTIconUrl = (dot: { type?: string; name: string }): string | nu
   }
   return null
 }
-
