@@ -1,22 +1,40 @@
 import type { Item, ItemStats } from '@/types'
 import itemIconMap from './itemIconMap.json'
 
-export const parseItemStatsFromDescription = (description: string): ItemStats => {
-  const stats: ItemStats = {}
-  if (!description) return stats
+function forEachDescriptionStat(
+  description: string,
+  options: { statsBlockOnly?: boolean; includeSignedText?: boolean },
+  onStat: (name: string, val: number, isPercent: boolean) => void,
+): void {
+  if (!description) return
 
-  const statsMatch = description.match(/<stats>([\s\S]*?)<\/stats>/i)
-  const textToParse = statsMatch && statsMatch[1] ? statsMatch[1] : description
+  let textToParse = description
+  if (options.statsBlockOnly) {
+    const statsMatch = description.match(/<stats>([\s\S]*?)<\/stats>/i)
+    textToParse = statsMatch?.[1] ? statsMatch[1] : description
+  }
 
-  const regex = /<attention>\s*([+-\d%.]+)\s*%?<\/attention>\s*([^<]+)/gi
+  const regex = options.includeSignedText
+    ? /(?:<attention>\s*([+-\d%.]+)\s*%?<\/attention>|([+-]\d+(?:\.\d+)?%?))\s*([^<]+)/gi
+    : /<attention>\s*([+-\d%.]+)\s*%?<\/attention>\s*([^<]+)/gi
+
   for (const match of textToParse.matchAll(regex)) {
-    if (!match[1] || !match[2]) continue
-    const valStr = match[1].trim()
-    const nameStr = match[2].trim().toLowerCase()
-    const isPercent = valStr.includes('%')
-    const val = parseFloat(valStr.replace('%', ''))
+    const valStr = options.includeSignedText ? match[1] || match[2] : match[1]
+    const nameStr = options.includeSignedText ? match[3] : match[2]
+    if (!valStr || !nameStr) continue
+
+    const trimmedVal = valStr.trim()
+    const isPercent = trimmedVal.includes('%')
+    const val = parseFloat(trimmedVal.replace('%', ''))
     if (isNaN(val)) continue
 
+    onStat(nameStr.trim().toLowerCase(), val, isPercent)
+  }
+}
+
+export const parseItemStatsFromDescription = (description: string): ItemStats => {
+  const stats: ItemStats = {}
+  forEachDescriptionStat(description, { statsBlockOnly: true }, (nameStr, val, isPercent) => {
     if (nameStr.includes('ability power')) {
       stats.FlatMagicDamageMod = val
     } else if (nameStr.includes('attack damage')) {
@@ -56,7 +74,7 @@ export const parseItemStatsFromDescription = (description: string): ItemStats =>
     } else if (nameStr.includes('lethality')) {
       stats.rFlatArmorPenetrationMod = val
     }
-  }
+  })
 
   return stats
 }
@@ -76,19 +94,7 @@ export const parseStatsFromDescription = (description: string) => {
     manaRegenPercent: 0,
     healShieldPower: 0,
   }
-  if (!description) return result
-
-  const regex = /(?:<attention>\s*([+-\d%.]+)\s*%?<\/attention>|([+-]\d+(?:\.\d+)?%?))\s*([^<]+)/gi
-  for (const match of description.matchAll(regex)) {
-    const valStr = match[1] || match[2]
-    const nameStr = match[3]
-    if (!valStr || !nameStr) continue
-
-    const name = nameStr.trim().toLowerCase()
-    const isPercent = valStr.includes('%')
-    const val = parseFloat(valStr.replace('%', ''))
-    if (isNaN(val)) continue
-
+  forEachDescriptionStat(description, { includeSignedText: true }, (name, val, isPercent) => {
     if (name.includes('lethality')) {
       result.lethality += val
     } else if (name.includes('armor penetration')) {
@@ -113,7 +119,7 @@ export const parseStatsFromDescription = (description: string) => {
     } else if (name.includes('heal and shield power') || name.includes('heal & shield power')) {
       result.healShieldPower += val
     }
-  }
+  })
   return result
 }
 
