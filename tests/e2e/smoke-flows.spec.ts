@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test as it } from '@playwright/test'
 
 const ROUTES = [
   { path: '#/', name: 'Draft & Workshop' },
@@ -11,8 +11,14 @@ const ROUTES = [
   { path: '#/adc-first-item', name: 'ADC First Item Study Lab' },
 ]
 
-test.describe('Pre-release Smoke Flows', () => {
-  test('all 6 public routes render with zero console errors, pageerrors, or local 404s', async ({
+const AATROX_RE = /Aatrox/iu
+const ADD_ACTION_BTN_RE = /Add Action to Sequence/iu
+const ACTION_SEQUENCE_ONE_RE = /Action Sequence\s*\(1\)/iu
+const DIGITS_RE = /\d+/u
+const HELIA_HASH_RE = /#\/helia/u
+
+it.describe('Pre-release Smoke Flows', () => {
+  it('all 6 public routes render with zero console errors, pageerrors, or local 404s', async ({
     page,
   }) => {
     const consoleErrors: string[] = []
@@ -45,7 +51,7 @@ test.describe('Pre-release Smoke Flows', () => {
     expect(local404s, 'Local 404 assets').toEqual([])
   })
 
-  test('main flow: Draft & Workshop -> Damage Calculator -> add combo action -> KPI updates', async ({
+  it('main flow: Draft & Workshop -> Damage Calculator -> add combo action -> KPI updates', async ({
     page,
   }) => {
     const pageErrors: string[] = []
@@ -55,7 +61,7 @@ test.describe('Pre-release Smoke Flows', () => {
     await expect(page.locator('main')).toBeVisible()
 
     // Select a champion in Draft & Workshop
-    const championBtn = page.getByRole('button', { name: /Aatrox/i }).first()
+    const championBtn = page.getByRole('button', { name: AATROX_RE }).first()
     await expect(championBtn).toBeVisible()
     await championBtn.click()
 
@@ -65,26 +71,26 @@ test.describe('Pre-release Smoke Flows', () => {
 
     // Add a combo action to the sequence
     const addActionBtn = page.getByRole('button', {
-      name: /Add Action to Sequence/i,
+      name: ADD_ACTION_BTN_RE,
     })
     await expect(addActionBtn).toBeVisible()
     await addActionBtn.click()
 
     // Verify damage KPI and Action Sequence (1) are rendered before reload
-    await expect(page.locator('main')).toContainText(/Action Sequence\s*\(1\)/i)
+    await expect(page.locator('main')).toContainText(ACTION_SEQUENCE_ONE_RE)
     const mainText = await page.locator('main').textContent()
-    expect(mainText).toMatch(/\d+/)
+    expect(mainText).toMatch(DIGITS_RE)
 
     // Reload and verify localStorage persistence and clean render
     await page.reload()
     await expect(page.locator('main')).toBeVisible()
-    const storageLength = await page.evaluate(() => window.localStorage.length)
+    const storageLength = await page.evaluate(() => globalThis.localStorage.length)
     expect(storageLength).toBeGreaterThan(0)
 
     expect(pageErrors).toEqual([])
   })
 
-  test('study lab interactive slider works without errors', async ({ page }) => {
+  it('study lab interactive slider works without errors', async ({ page }) => {
     const consoleErrors: string[] = []
     const pageErrors: string[] = []
     page.on('console', (msg) => {
@@ -111,10 +117,10 @@ test.describe('Pre-release Smoke Flows', () => {
     expect(pageErrors).toEqual([])
   })
 
-  test('mobile navigation popover opens and navigates on mobile viewport', async ({
+  it('mobile navigation popover opens and navigates on mobile viewport', async ({
     page,
   }, testInfo) => {
-    test.skip(testInfo.project.name !== 'chromium-mobile', 'Mobile-only popover navigation check')
+    it.skip(testInfo.project.name !== 'chromium-mobile', 'Mobile-only popover navigation check')
 
     await page.goto('#/')
     const menuToggle = page.locator('button[popovertarget="site-menu"]')
@@ -128,10 +134,10 @@ test.describe('Pre-release Smoke Flows', () => {
     await expect(heliaLink).toBeVisible()
     await heliaLink.click()
 
-    await expect(page).toHaveURL(/#\/helia/)
+    await expect(page).toHaveURL(HELIA_HASH_RE)
   })
 
-  test('production dist contains valid manifest.webmanifest and service worker', async ({
+  it('production dist contains valid manifest.webmanifest and service worker', async ({
     page,
     request,
   }) => {

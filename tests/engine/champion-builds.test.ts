@@ -16,14 +16,14 @@ describe('Champion Build Stat Computations', () => {
 
     // Map items by ID, and process their descriptions to set stats
     const itemsMap = new Map<string, Item>()
-    itemsData.forEach((rawItem) => {
+    for (const rawItem of itemsData) {
       const item: Item = {
-        id: String(rawItem.id),
-        name: (rawItem.name as string) || '',
-        description: (rawItem.description as string) || '',
+        id: String(rawItem['id']),
+        name: (rawItem['name'] as string) || '',
+        description: (rawItem['description'] as string) || '',
         colloq: '',
         image: {
-          full: (rawItem.iconPath as string)?.split('/').pop()?.toLowerCase() || '',
+          full: (rawItem['iconPath'] as string | undefined)?.split('/').pop()?.toLowerCase() || '',
           sprite: '',
           group: 'item',
           x: 0,
@@ -32,20 +32,20 @@ describe('Champion Build Stat Computations', () => {
           h: 48,
         },
         gold: {
-          base: (rawItem.price as number) || 0,
-          total: (rawItem.priceTotal as number) || 0,
-          sell: (rawItem.price as number) || 0,
-          purchasable: (rawItem.inStore as boolean) ?? false,
+          base: (rawItem['price'] as number) || 0,
+          total: (rawItem['priceTotal'] as number) || 0,
+          sell: (rawItem['price'] as number) || 0,
+          purchasable: (rawItem['inStore'] as boolean | undefined) ?? false,
         },
-        tags: (rawItem.categories as string[]) || [],
-        stats: parseItemStatsFromDescription((rawItem.description as string) || ''),
+        tags: (rawItem['categories'] as string[]) || [],
+        stats: parseItemStatsFromDescription((rawItem['description'] as string) || ''),
         maps: {},
-        inStore: rawItem.inStore as boolean,
-        from: ((rawItem.from as (string | number)[]) || []).map((x) => x.toString()),
-        into: ((rawItem.to as (string | number)[]) || []).map((x) => x.toString()),
+        inStore: rawItem['inStore'] as boolean,
+        from: ((rawItem['from'] as (string | number)[]) || []).map((x) => x.toString()),
+        into: ((rawItem['to'] as (string | number)[]) || []).map((x) => x.toString()),
       }
       itemsMap.set(item.id, item)
-    })
+    }
 
     // Test builds
     const testBuilds = [
@@ -57,22 +57,21 @@ describe('Champion Build Stat Computations', () => {
       { champ: 'Aatrox', level: 18, items: ['3047', '6610', '3071', '3053', '6333', '3065'] },
     ]
 
-    testBuilds.forEach((t) => {
-      const rawChamp = championsData[t.champ]
+    for (const t of testBuilds) {
+      const rawChamp = championsData[t.champ]!
       expect(rawChamp).toBeDefined()
 
       // Map raw champion structure to what DraftSlot expects
-      const slotItems = t.items.map((id) => itemsMap.get(id)).filter((item): item is Item => !!item)
+      const slotItems = t.items
+        .map((id) => itemsMap.get(id))
+        .filter((item): item is Item => Boolean(item))
 
       const mockSlot: DraftSlot = {
+        id: 1,
+        side: 'blue',
+        role: 'Mid',
         champion: {
-          id: rawChamp.id,
-          key: rawChamp.key,
-          name: rawChamp.name,
-          title: rawChamp.title,
-          image: rawChamp.image,
-          tags: rawChamp.tags,
-          partype: rawChamp.partype,
+          ...rawChamp,
           stats: {
             hp: rawChamp.stats.hp,
             hpperlevel: rawChamp.stats.hpperlevel,
@@ -81,8 +80,8 @@ describe('Champion Build Stat Computations', () => {
             movespeed: rawChamp.stats.movespeed,
             armor: rawChamp.stats.armor,
             armorperlevel: rawChamp.stats.armorperlevel,
-            magicResist: rawChamp.stats.spellblock,
-            magicResistPerLevel: rawChamp.stats.spellblockperlevel,
+            magicResist: rawChamp.stats.spellblock ?? 30,
+            magicResistPerLevel: rawChamp.stats.spellblockperlevel ?? 1.3,
             attackrange: rawChamp.stats.attackrange,
             hpregen: rawChamp.stats.hpregen,
             hpregenperlevel: rawChamp.stats.hpregenperlevel,
@@ -97,6 +96,7 @@ describe('Champion Build Stat Computations', () => {
             attackspeedratio: rawChamp.stats.attackspeedratio || rawChamp.stats.attackspeed,
           },
           spells: [],
+          passive: { name: '', description: '' },
         },
         level: t.level,
         items: slotItems,
@@ -104,10 +104,12 @@ describe('Champion Build Stat Computations', () => {
         shardOffensive: 'adaptive',
         shardFlex: 'adaptive',
         shardDefensive: 'flat_hp',
+        primaryPath: null,
         primaryKeystone: null,
         primaryRune1: null,
         primaryRune2: null,
         primaryRune3: null,
+        secondaryPath: null,
         secondaryRune1: null,
         secondaryRune2: null,
       }
@@ -115,10 +117,10 @@ describe('Champion Build Stat Computations', () => {
       const totalStats = calculateStats(mockSlot)
       expect(totalStats).not.toBeNull()
       if (totalStats) {
-        expect(totalStats.hp.total).toBeGreaterThan(mockSlot.champion?.stats.hp)
-        expect(totalStats.armor.total).toBeGreaterThan(mockSlot.champion?.stats.armor)
-        expect(totalStats.ad.total).toBeGreaterThanOrEqual(mockSlot.champion?.stats.attackdamage)
+        expect(totalStats.hp.total).toBeGreaterThan(mockSlot.champion!.stats.hp)
+        expect(totalStats.armor.total).toBeGreaterThan(mockSlot.champion!.stats.armor)
+        expect(totalStats.ad.total).toBeGreaterThanOrEqual(mockSlot.champion!.stats.attackdamage)
       }
-    })
+    }
   })
 })

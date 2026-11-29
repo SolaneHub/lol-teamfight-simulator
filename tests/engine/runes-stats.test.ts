@@ -3,10 +3,24 @@ import { getItemIconUrl, mapItem } from '@/data/itemService'
 import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { calculateStats } from '@/engine/formulas/draftService'
 import { getEquippedStackableRunes, getRuneStackValue } from '@/engine/formulas/runeStackService'
-import type { Champion, DraftSlot, Rune } from '@/types'
-import { getLatestPatch } from '../helpers/ddragonFixture'
+import type { Champion, DraftSlot, Item, Rune } from '@/types'
 
-const mockChampionAP: Champion = {
+const mockItemBase = {
+  colloq: '',
+  image: { full: 'item.png', sprite: '', group: 'item', x: 0, y: 0, w: 48, h: 48 },
+  maps: {},
+}
+
+const makeRune = (id: number, key: string, name: string): Rune => ({
+  id,
+  key,
+  name,
+  icon: '',
+  shortDesc: '',
+  longDesc: '',
+})
+
+const mockChampionAp: Champion = {
   id: 'Ahri',
   key: '103',
   name: 'Ahri',
@@ -37,9 +51,10 @@ const mockChampionAP: Champion = {
     attackspeed: 0.668,
   },
   spells: [],
+  passive: { name: '', description: '' },
 }
 
-const mockChampionAD: Champion = {
+const mockChampionAd: Champion = {
   id: 'Darius',
   key: '122',
   name: 'Darius',
@@ -70,6 +85,7 @@ const mockChampionAD: Champion = {
     attackspeed: 0.625,
   },
   spells: [],
+  passive: { name: '', description: '' },
 }
 
 const createSlot = (
@@ -107,16 +123,16 @@ describe('Precision Tree Runes', () => {
     }
 
     // Ahri (AP) at 12 stacks level 1
-    const slotAP = createSlot(mockChampionAP, [conqueror], 1, { conquerorStacks: 12 })
-    const statsAP = calculateStats(slotAP)
-    expect(statsAP?.ap.total).toBe(22)
-    expect(statsAP?.omnivamp.total).toBe(5) // Ranged
+    const slotAp = createSlot(mockChampionAp, [conqueror], 1, { conquerorStacks: 12 })
+    const statsAp = calculateStats(slotAp)
+    expect(statsAp?.ap.total).toBe(22)
+    expect(statsAp?.omnivamp.total).toBe(5) // Ranged
 
     // Darius (AD) at 12 stacks level 1 (Melee)
-    const slotAD = createSlot(mockChampionAD, [conqueror], 1, { conquerorStacks: 12 })
-    const statsAD = calculateStats(slotAD)
-    expect(statsAD?.ad.total).toBe(64 + Math.round(12 * 1.8 * 0.6))
-    expect(statsAD?.omnivamp.total).toBe(8) // Melee
+    const slotAd = createSlot(mockChampionAd, [conqueror], 1, { conquerorStacks: 12 })
+    const statsAd = calculateStats(slotAd)
+    expect(statsAd?.ad.total).toBe(64 + Math.round(12 * 1.8 * 0.6))
+    expect(statsAd?.omnivamp.total).toBe(8) // Melee
   })
 
   it('should calculate Lethal Tempo Attack Speed stacks correctly', () => {
@@ -128,7 +144,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: '',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAP, [lethalTempo], 1, { lethalTempoStacks: 6 })
+    const slot = createSlot(mockChampionAp, [lethalTempo], 1, { lethalTempoStacks: 6 })
     const stats = calculateStats(slot)
     const baseAs = 0.668
     const expectedAs = Math.round((baseAs + baseAs * 0.3) * 1000) / 1000
@@ -144,7 +160,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: '',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAP, [null as unknown as Rune, legendHaste])
+    const slot = createSlot(mockChampionAp, [null as unknown as Rune, legendHaste])
     const stats = calculateStats(slot)
     expect(stats?.abilityHaste.basicAbilityHaste).toBe(15)
   })
@@ -158,7 +174,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: '',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAP, [null as unknown as Rune, legendAlacrity])
+    const slot = createSlot(mockChampionAp, [null as unknown as Rune, legendAlacrity])
     const stats = calculateStats(slot)
     const baseAs = 0.668
     const expectedAs = Math.round((baseAs + baseAs * 0.18) * 1000) / 1000
@@ -174,7 +190,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: '',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAP, [null as unknown as Rune, legendBloodline])
+    const slot = createSlot(mockChampionAp, [null as unknown as Rune, legendBloodline])
     const stats = calculateStats(slot)
     expect(stats?.lifeSteal.total).toBe(5)
     expect(stats?.hp.total).toBe(590 + 85)
@@ -189,7 +205,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: 'Hitting an enemy champion 3 times procs bonus damage.',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAD, [pta])
+    const slot = createSlot(mockChampionAd, [pta])
     expect(slot.primaryKeystone?.name).toBe('Press the Attack')
 
     // PtA Proc Bonus Damage formula check at Level 1 (40 dmg) vs Level 18 (180 dmg)
@@ -207,7 +223,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: 'Deal 8% more damage to champions below 40% health.',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAD, [
+    const slot = createSlot(mockChampionAd, [
       null as unknown as Rune,
       null as unknown as Rune,
       null as unknown as Rune,
@@ -229,7 +245,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: 'Deal 8% more damage to champions above 60% health.',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAD, [
+    const slot = createSlot(mockChampionAd, [
       null as unknown as Rune,
       null as unknown as Rune,
       null as unknown as Rune,
@@ -251,7 +267,7 @@ describe('Precision Tree Runes', () => {
       shortDesc: 'Deal 5% to 11% more damage while low health.',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAD, [
+    const slot = createSlot(mockChampionAd, [
       null as unknown as Rune,
       null as unknown as Rune,
       null as unknown as Rune,
@@ -260,7 +276,9 @@ describe('Precision Tree Runes', () => {
     expect(slot.primaryRune3?.name).toBe('Last Stand')
 
     const getLastStandBonusPct = (attackerHpPct: number) => {
-      if (attackerHpPct >= 60) return 0
+      if (attackerHpPct >= 60) {
+        return 0
+      }
       return Math.round(5 + Math.min(6, ((60 - attackerHpPct) / 30) * 6))
     }
     expect(getLastStandBonusPct(70)).toBe(0)
@@ -280,7 +298,7 @@ describe('Domination Tree Runes', () => {
         'Hitting a champion with 3 separate attacks or abilities within 3s deals bonus adaptive damage.',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAP, [electrocute])
+    const slot = createSlot(mockChampionAp, [electrocute])
     expect(slot.primaryKeystone?.name).toBe('Electrocute')
 
     const getElectrocuteRawDmg = (level: number, ap: number, bonusAd: number, isAp: boolean) => {
@@ -305,26 +323,30 @@ describe('Domination Tree Runes', () => {
       shortDesc: 'Damaging a champion below 50% health deals adaptive damage and reaps their soul.',
       longDesc: '',
     }
-    const slot = createSlot(mockChampionAP, [darkHarvest], 1, { darkHarvestStacks: 10 })
+    const slot = createSlot(mockChampionAp, [darkHarvest], 1, { darkHarvestStacks: 10 })
     expect(slot.primaryKeystone?.name).toBe('Dark Harvest')
 
-    const getDarkHarvestRawDmg = (
-      level: number,
-      stacks: number,
-      ap: number,
-      bonusAd: number,
-      isAp: boolean,
-    ) => {
-      const baseDhDmg = 20 + (level - 1) * (40 / 17) + stacks * 9
-      const bonusDhDmg = isAp ? ap * 0.05 : bonusAd * 0.1
+    const getDarkHarvestRawDmg = (params: {
+      level: number
+      stacks: number
+      ap: number
+      bonusAd: number
+      isAp: boolean
+    }) => {
+      const baseDhDmg = 20 + (params.level - 1) * (40 / 17) + params.stacks * 9
+      const bonusDhDmg = params.isAp ? params.ap * 0.05 : params.bonusAd * 0.1
       return Math.round(baseDhDmg + Math.max(0, bonusDhDmg))
     }
 
     // Level 1 Ahri (10 stacks, 100 AP) => 20 + (10 * 9) + (100 * 0.05) = 20 + 90 + 5 = 115 raw damage
-    expect(getDarkHarvestRawDmg(1, 10, 100, 0, true)).toBe(115)
+    expect(getDarkHarvestRawDmg({ level: 1, stacks: 10, ap: 100, bonusAd: 0, isAp: true })).toBe(
+      115,
+    )
 
     // Level 18 Darius (20 stacks, 100 bonus AD) => 60 + (20 * 9) + (100 * 0.10) = 60 + 180 + 10 = 250 raw damage
-    expect(getDarkHarvestRawDmg(18, 20, 0, 100, false)).toBe(250)
+    expect(getDarkHarvestRawDmg({ level: 18, stacks: 20, ap: 0, bonusAd: 100, isAp: false })).toBe(
+      250,
+    )
   })
 
   it('should apply Hail of Blades attack speed bonus (+110% melee / +80% ranged)', () => {
@@ -338,14 +360,14 @@ describe('Domination Tree Runes', () => {
     }
 
     // Melee (Darius) => +110% AS
-    const slotMelee = createSlot(mockChampionAD, [hailOfBlades], 1, { hailOfBladesActive: true })
+    const slotMelee = createSlot(mockChampionAd, [hailOfBlades], 1, { hailOfBladesActive: true })
     const statsMelee = calculateStats(slotMelee)
     const baseAsMelee = 0.625
     const expectedAsMelee = Math.round((baseAsMelee + baseAsMelee * 1.1) * 1000) / 1000
     expect(statsMelee?.as.total).toBe(expectedAsMelee)
 
     // Ranged (Ahri) => +80% AS
-    const slotRanged = createSlot(mockChampionAP, [hailOfBlades], 1, { hailOfBladesActive: true })
+    const slotRanged = createSlot(mockChampionAp, [hailOfBlades], 1, { hailOfBladesActive: true })
     const statsRanged = calculateStats(slotRanged)
     const baseAsRanged = 0.668
     const expectedAsRanged = Math.round((baseAsRanged + baseAsRanged * 0.8) * 1000) / 1000
@@ -354,7 +376,8 @@ describe('Domination Tree Runes', () => {
 
   it('should apply Mid Lane Quest bonus (+8% Bonus AD and +8% AP) when completed', () => {
     // AP Champion (Ahri) with items
-    const mockItemAP = {
+    const mockItemAp: Item = {
+      ...mockItemBase,
       id: '3116',
       name: "Rylai's Crystal Scepter",
       description: '<stats><attention>75</attention> Ability Power</stats>',
@@ -363,19 +386,20 @@ describe('Domination Tree Runes', () => {
       tags: [],
     }
 
-    const slotMidAP = createSlot(mockChampionAP, [], 1, {
+    const slotMidAp = createSlot(mockChampionAp, [], 1, {
       role: 'Mid',
       questCompleted: true,
-      items: [mockItemAP],
+      items: [mockItemAp],
     })
 
-    const statsMidAP = calculateStats(slotMidAP)
+    const statsMidAp = calculateStats(slotMidAp)
     // 100 AP * 1.08 = 108 AP
-    expect(statsMidAP?.ap.bonus).toBe(108)
-    expect(statsMidAP?.ap.total).toBe(108)
+    expect(statsMidAp?.ap.bonus).toBe(108)
+    expect(statsMidAp?.ap.total).toBe(108)
 
     // AD Champion (Darius) with bonus AD items
-    const mockItemAD = {
+    const mockItemAd: Item = {
+      ...mockItemBase,
       id: '3071',
       name: 'Black Cleaver',
       description: '<stats><attention>55</attention> Attack Damage</stats>',
@@ -384,21 +408,22 @@ describe('Domination Tree Runes', () => {
       tags: [],
     }
 
-    const slotMidAD = createSlot(mockChampionAD, [], 1, {
+    const slotMidAd = createSlot(mockChampionAd, [], 1, {
       role: 'Mid',
       questCompleted: true,
-      items: [mockItemAD],
+      items: [mockItemAd],
     })
 
-    const statsMidAD = calculateStats(slotMidAD)
+    const statsMidAd = calculateStats(slotMidAd)
     // 100 Bonus AD * 1.08 = 108 Bonus AD
-    expect(statsMidAD?.ad.bonus).toBe(108)
-    expect(statsMidAD?.ad.total).toBe(64 + 108)
+    expect(statsMidAd?.ad.bonus).toBe(108)
+    expect(statsMidAd?.ad.total).toBe(64 + 108)
   })
 
   it('should calculate Heal and Shield Power correctly from items and passives', () => {
     // Redemption (+10% Heal & Shield Power)
-    const redemption = {
+    const redemption: Item = {
+      ...mockItemBase,
       id: '3107',
       name: 'Redemption',
       description:
@@ -410,7 +435,8 @@ describe('Domination Tree Runes', () => {
 
     // Dawncore (+20% base H&S Power + 2% per 100% Base Mana Regen)
     // Redemption gives 100% base mana regen, Dawncore gives 150% = 250% total -> floor(250/100) = 2 stacks = +4% H&S Power
-    const dawncore = {
+    const dawncore: Item = {
+      ...mockItemBase,
       id: '6620',
       name: 'Dawncore',
       description:
@@ -420,7 +446,7 @@ describe('Domination Tree Runes', () => {
       tags: [],
     }
 
-    const slot = createSlot(mockChampionAP, [], 1, {
+    const slot = createSlot(mockChampionAp, [], 1, {
       items: [redemption, dawncore],
     })
 
@@ -463,23 +489,18 @@ describe('Domination Tree Runes', () => {
     expect(mapped.maps['11']).toBe(true)
     expect(mapped.stats.FlatPhysicalDamageMod).toBe(80)
     expect(mapped.stats.FlatCritChanceMod).toBe(0.25)
-    expect(getItemIconUrl(mapped, getLatestPatch())).toContain('3031_marksman_t3_infinityedge.png')
+    expect(getItemIconUrl(mapped)).toContain('3031_marksman_t3_infinityedge.png')
   })
 })
 
 describe('Stackable Runes Service & Detection', () => {
   it('detects equipped stackable runes on a slot', () => {
-    const darkHarvest: Rune = { id: 8128, key: 'DarkHarvest', name: 'Dark Harvest', icon: '' }
-    const grasp: Rune = {
-      id: 8437,
-      key: 'GraspOfTheUndying',
-      name: 'Grasp of the Undying',
-      icon: '',
-    }
-    const alacrity: Rune = { id: 9104, key: 'LegendAlacrity', name: 'Legend: Alacrity', icon: '' }
-    const overgrowth: Rune = { id: 8451, key: 'Overgrowth', name: 'Overgrowth', icon: '' }
+    const darkHarvest = makeRune(8128, 'DarkHarvest', 'Dark Harvest')
+    const grasp = makeRune(8437, 'GraspOfTheUndying', 'Grasp of the Undying')
+    const alacrity = makeRune(9104, 'LegendAlacrity', 'Legend: Alacrity')
+    const overgrowth = makeRune(8451, 'Overgrowth', 'Overgrowth')
 
-    const slot = createSlot(mockChampionAD, [darkHarvest, alacrity, overgrowth, grasp])
+    const slot = createSlot(mockChampionAd, [darkHarvest, alacrity, overgrowth, grasp])
     const equipped = getEquippedStackableRunes(slot)
     const keys = equipped.map((e) => e.key)
 
@@ -490,7 +511,7 @@ describe('Stackable Runes Service & Detection', () => {
   })
 
   it('reads configured stack value with defaults fallback', () => {
-    const slot = createSlot(mockChampionAD, [], 1, {
+    const slot = createSlot(mockChampionAd, [], 1, {
       runeStacks: {
         darkHarvest: 18,
         grasp: 30,
@@ -506,22 +527,17 @@ describe('Stackable Runes Service & Detection', () => {
 
 describe('Stackable Runes Dynamic Stats Scaling', () => {
   it('scales Grasp of the Undying HP with runeStacks (melee vs ranged)', () => {
-    const grasp: Rune = {
-      id: 8437,
-      key: 'GraspOfTheUndying',
-      name: 'Grasp of the Undying',
-      icon: '',
-    }
+    const grasp = makeRune(8437, 'GraspOfTheUndying', 'Grasp of the Undying')
 
     // Darius is melee (attack range 175 <= 225) -> +7 HP per stack
-    const slotMelee = createSlot(mockChampionAD, [grasp], 1, {
+    const slotMelee = createSlot(mockChampionAd, [grasp], 1, {
       runeStacks: { grasp: 10 },
     })
     const statsMelee = calculateStats(slotMelee)
     expect(statsMelee?.hp.bonus).toBe(70)
 
     // Ahri is ranged (attack range 550 > 225) -> +4 HP per stack
-    const slotRanged = createSlot(mockChampionAP, [grasp], 1, {
+    const slotRanged = createSlot(mockChampionAp, [grasp], 1, {
       runeStacks: { grasp: 10 },
     })
     const statsRanged = calculateStats(slotRanged)
@@ -529,10 +545,10 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
   })
 
   it('scales Overgrowth HP and activates +3.5% max HP multiplier at >= 15 stacks', () => {
-    const overgrowth: Rune = { id: 8451, key: 'Overgrowth', name: 'Overgrowth', icon: '' }
+    const overgrowth = makeRune(8451, 'Overgrowth', 'Overgrowth')
 
     // 10 stacks: +30 flat HP, no % bonus
-    const slot10 = createSlot(mockChampionAD, [overgrowth], 1, {
+    const slot10 = createSlot(mockChampionAd, [overgrowth], 1, {
       runeStacks: { overgrowth: 10 },
     })
     const stats10 = calculateStats(slot10)
@@ -540,7 +556,7 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
     expect(stats10?.hp.total).toBe(652 + 30)
 
     // 20 stacks: +60 flat HP, +3.5% max HP bonus
-    const slot20 = createSlot(mockChampionAD, [overgrowth], 1, {
+    const slot20 = createSlot(mockChampionAd, [overgrowth], 1, {
       runeStacks: { overgrowth: 20 },
     })
     const stats20 = calculateStats(slot20)
@@ -549,39 +565,34 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
   })
 
   it('scales Legend: Alacrity attack speed with runeStacks', () => {
-    const alacrity: Rune = { id: 9104, key: 'LegendAlacrity', name: 'Legend: Alacrity', icon: '' }
+    const alacrity = makeRune(9104, 'LegendAlacrity', 'Legend: Alacrity')
 
     // 0 stacks: base 3% AS
-    const slot0 = createSlot(mockChampionAD, [alacrity], 1, {
+    const slot0 = createSlot(mockChampionAd, [alacrity], 1, {
       runeStacks: { legendAlacrity: 0 },
     })
-    const stats0 = calculateStats(slot0)
+    const stats0 = calculateStats(slot0)!
 
     // 10 stacks: 3% + 15% = 18% AS
-    const slot10 = createSlot(mockChampionAD, [alacrity], 1, {
+    const slot10 = createSlot(mockChampionAd, [alacrity], 1, {
       runeStacks: { legendAlacrity: 10 },
     })
-    const stats10 = calculateStats(slot10)
-    expect(stats10?.as.total).toBeGreaterThan(stats0?.as.total)
-    expect(stats10?.as.total).toBeCloseTo(0.738, 2)
+    const stats10 = calculateStats(slot10)!
+    expect(stats10.as.total).toBeGreaterThan(stats0.as.total)
+    expect(stats10.as.total).toBeCloseTo(0.738, 2)
   })
 
   it('scales Legend: Bloodline lifesteal and grants +85 HP at 15 stacks', () => {
-    const bloodline: Rune = {
-      id: 9103,
-      key: 'LegendBloodline',
-      name: 'Legend: Bloodline',
-      icon: '',
-    }
+    const bloodline = makeRune(9103, 'LegendBloodline', 'Legend: Bloodline')
 
-    const slot5 = createSlot(mockChampionAD, [bloodline], 1, {
+    const slot5 = createSlot(mockChampionAd, [bloodline], 1, {
       runeStacks: { legendBloodline: 5 },
     })
     const stats5 = calculateStats(slot5)
     expect(stats5?.lifeSteal.bonus).toBeCloseTo(1.75, 2)
     expect(stats5?.hp.bonus).toBe(0)
 
-    const slot15 = createSlot(mockChampionAD, [bloodline], 1, {
+    const slot15 = createSlot(mockChampionAd, [bloodline], 1, {
       runeStacks: { legendBloodline: 15 },
     })
     const stats15 = calculateStats(slot15)
@@ -590,10 +601,10 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
   })
 
   it('scales Jack of All Trades ability haste and adaptive force milestones', () => {
-    const joat: Rune = { id: 8306, key: 'JackOfAllTrades', name: 'Jack of All Trades', icon: '' }
+    const joat = makeRune(8306, 'JackOfAllTrades', 'Jack of All Trades')
 
     // 4 stacks: +4 AH, 0 AP/AD
-    const slot4 = createSlot(mockChampionAP, [joat], 1, {
+    const slot4 = createSlot(mockChampionAp, [joat], 1, {
       runeStacks: { jackOfAllTrades: 4 },
     })
     const stats4 = calculateStats(slot4)
@@ -601,7 +612,7 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
     expect(stats4?.ap.bonus).toBe(0)
 
     // 5 stacks: +5 AH, +10 AP (Mage adaptive)
-    const slot5 = createSlot(mockChampionAP, [joat], 1, {
+    const slot5 = createSlot(mockChampionAp, [joat], 1, {
       runeStacks: { jackOfAllTrades: 5 },
     })
     const stats5 = calculateStats(slot5)
@@ -609,7 +620,7 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
     expect(stats5?.ap.bonus).toBe(10)
 
     // 10 stacks: +10 AH, +25 AP
-    const slot10 = createSlot(mockChampionAP, [joat], 1, {
+    const slot10 = createSlot(mockChampionAp, [joat], 1, {
       runeStacks: { jackOfAllTrades: 10 },
     })
     const stats10 = calculateStats(slot10)
@@ -618,20 +629,15 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
   })
 
   it('scales Gathering Storm adaptive stats across 10-minute intervals', () => {
-    const gatheringStorm: Rune = {
-      id: 8237,
-      key: 'GatheringStorm',
-      name: 'Gathering Storm',
-      icon: '',
-    }
+    const gatheringStorm = makeRune(8237, 'GatheringStorm', 'Gathering Storm')
 
-    const slot20 = createSlot(mockChampionAP, [gatheringStorm], 1, {
+    const slot20 = createSlot(mockChampionAp, [gatheringStorm], 1, {
       runeStacks: { gatheringStorm: 20 },
     })
     const stats20 = calculateStats(slot20)
     expect(stats20?.ap.bonus).toBe(24)
 
-    const slot40 = createSlot(mockChampionAP, [gatheringStorm], 1, {
+    const slot40 = createSlot(mockChampionAp, [gatheringStorm], 1, {
       runeStacks: { gatheringStorm: 40 },
     })
     const stats40 = calculateStats(slot40)
@@ -641,15 +647,15 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
 
 describe('Combat Simulation Rune Triggers & Badges', () => {
   it('triggers Arcane Comet on ability damage and records badge', () => {
-    const comet: Rune = { id: 8229, key: 'ArcaneComet', name: 'Arcane Comet', icon: '' }
-    const attacker = createSlot(mockChampionAP, [comet], 6, { id: 1, side: 'blue' })
-    const defender = createSlot(mockChampionAD, [], 6, { id: 2, side: 'red' })
+    const comet = makeRune(8229, 'ArcaneComet', 'Arcane Comet')
+    const attacker = createSlot(mockChampionAp, [comet], 6, { id: 1, side: 'blue' })
+    const defender = createSlot(mockChampionAd, [], 6, { id: 2, side: 'red' })
 
     const result = runCombatSimulation({
       allSlots: [attacker, defender],
       activeBlueSlotIds: [1],
       activeRedSlotIds: [2],
-      actions: [{ actorSlotId: 1, action: 'Q', timestamp: 0.1 }],
+      actions: [{ id: 'a1', actorSlotId: 1, action: 'Q', targetSlotIds: [2], timestamp: 0.1 }],
       duration: 2,
     })
 
@@ -659,15 +665,15 @@ describe('Combat Simulation Rune Triggers & Badges', () => {
   })
 
   it('triggers Summon Aery on ability or attack and records badge', () => {
-    const aery: Rune = { id: 8214, key: 'SummonAery', name: 'Summon Aery', icon: '' }
-    const attacker = createSlot(mockChampionAP, [aery], 6, { id: 1, side: 'blue' })
-    const defender = createSlot(mockChampionAD, [], 6, { id: 2, side: 'red' })
+    const aery = makeRune(8214, 'SummonAery', 'Summon Aery')
+    const attacker = createSlot(mockChampionAp, [aery], 6, { id: 1, side: 'blue' })
+    const defender = createSlot(mockChampionAd, [], 6, { id: 2, side: 'red' })
 
     const result = runCombatSimulation({
       allSlots: [attacker, defender],
       activeBlueSlotIds: [1],
       activeRedSlotIds: [2],
-      actions: [{ actorSlotId: 1, action: 'Q', timestamp: 0.1 }],
+      actions: [{ id: 'a1', actorSlotId: 1, action: 'Q', targetSlotIds: [2], timestamp: 0.1 }],
       duration: 2,
     })
 
@@ -677,20 +683,15 @@ describe('Combat Simulation Rune Triggers & Badges', () => {
   })
 
   it('triggers Grasp of the Undying on basic attack and records badge with heal', () => {
-    const grasp: Rune = {
-      id: 8437,
-      key: 'GraspOfTheUndying',
-      name: 'Grasp of the Undying',
-      icon: '',
-    }
-    const attacker = createSlot(mockChampionAD, [grasp], 6, { id: 1, side: 'blue' })
-    const defender = createSlot(mockChampionAP, [], 6, { id: 2, side: 'red' })
+    const grasp = makeRune(8437, 'GraspOfTheUndying', 'Grasp of the Undying')
+    const attacker = createSlot(mockChampionAd, [grasp], 6, { id: 1, side: 'blue' })
+    const defender = createSlot(mockChampionAp, [], 6, { id: 2, side: 'red' })
 
     const result = runCombatSimulation({
       allSlots: [attacker, defender],
       activeBlueSlotIds: [1],
       activeRedSlotIds: [2],
-      actions: [{ actorSlotId: 1, action: 'AA', timestamp: 0.1 }],
+      actions: [{ id: 'a1', actorSlotId: 1, action: 'AA', targetSlotIds: [2], timestamp: 0.1 }],
       duration: 2,
     })
 
@@ -700,15 +701,15 @@ describe('Combat Simulation Rune Triggers & Badges', () => {
   })
 
   it('triggers Fleet Footwork on basic attack and records badge with heal', () => {
-    const fleet: Rune = { id: 8021, key: 'FleetFootwork', name: 'Fleet Footwork', icon: '' }
-    const attacker = createSlot(mockChampionAD, [fleet], 6, { id: 1, side: 'blue' })
-    const defender = createSlot(mockChampionAP, [], 6, { id: 2, side: 'red' })
+    const fleet = makeRune(8021, 'FleetFootwork', 'Fleet Footwork')
+    const attacker = createSlot(mockChampionAd, [fleet], 6, { id: 1, side: 'blue' })
+    const defender = createSlot(mockChampionAp, [], 6, { id: 2, side: 'red' })
 
     const result = runCombatSimulation({
       allSlots: [attacker, defender],
       activeBlueSlotIds: [1],
       activeRedSlotIds: [2],
-      actions: [{ actorSlotId: 1, action: 'AA', timestamp: 0.1 }],
+      actions: [{ id: 'a1', actorSlotId: 1, action: 'AA', targetSlotIds: [2], timestamp: 0.1 }],
       duration: 2,
     })
 
@@ -718,8 +719,9 @@ describe('Combat Simulation Rune Triggers & Badges', () => {
   })
 
   it('triggers Dark Harvest scaling with user-configured stacks and records stack badge', () => {
-    const darkHarvest: Rune = { id: 8128, key: 'DarkHarvest', name: 'Dark Harvest', icon: '' }
-    const bfSword = {
+    const darkHarvest = makeRune(8128, 'DarkHarvest', 'Dark Harvest')
+    const bfSword: Item = {
+      ...mockItemBase,
       id: '1038',
       name: 'B.F. Sword',
       stats: { FlatPhysicalDamageMod: 500 },
@@ -727,13 +729,13 @@ describe('Combat Simulation Rune Triggers & Badges', () => {
       gold: { total: 1300, base: 1300, purchasable: true, sell: 910 },
       tags: [],
     }
-    const attacker = createSlot(mockChampionAD, [darkHarvest], 1, {
+    const attacker = createSlot(mockChampionAd, [darkHarvest], 1, {
       id: 1,
       side: 'blue',
       items: [bfSword],
       runeStacks: { darkHarvest: 15 },
     })
-    const defender = createSlot(mockChampionAP, [], 1, { id: 2, side: 'red' })
+    const defender = createSlot(mockChampionAp, [], 1, { id: 2, side: 'red' })
 
     // First AA brings defender below 50% HP; second AA procs Dark Harvest
     const result = runCombatSimulation({
@@ -741,8 +743,8 @@ describe('Combat Simulation Rune Triggers & Badges', () => {
       activeBlueSlotIds: [1],
       activeRedSlotIds: [2],
       actions: [
-        { actorSlotId: 1, action: 'AA', timestamp: 0.1 },
-        { actorSlotId: 1, action: 'AA', timestamp: 2.0 },
+        { id: 'a1', actorSlotId: 1, action: 'AA', targetSlotIds: [2], timestamp: 0.1 },
+        { id: 'a2', actorSlotId: 1, action: 'AA', targetSlotIds: [2], timestamp: 2.0 },
       ],
       duration: 4,
     })
@@ -753,17 +755,17 @@ describe('Combat Simulation Rune Triggers & Badges', () => {
   })
 
   it('triggers Bone Plating on defender taking damage and blocks incoming damage', () => {
-    const bonePlating: Rune = { id: 8473, key: 'BonePlating', name: 'Bone Plating', icon: '' }
-    const attacker = createSlot(mockChampionAD, [], 6, { id: 1, side: 'blue' })
-    const defender = createSlot(mockChampionAP, [bonePlating], 6, { id: 2, side: 'red' })
+    const bonePlating = makeRune(8473, 'BonePlating', 'Bone Plating')
+    const attacker = createSlot(mockChampionAd, [], 6, { id: 1, side: 'blue' })
+    const defender = createSlot(mockChampionAp, [bonePlating], 6, { id: 2, side: 'red' })
 
     const result = runCombatSimulation({
       allSlots: [attacker, defender],
       activeBlueSlotIds: [1],
       activeRedSlotIds: [2],
       actions: [
-        { actorSlotId: 1, action: 'AA', timestamp: 0.1 },
-        { actorSlotId: 1, action: 'AA', timestamp: 1.0 },
+        { id: 'a1', actorSlotId: 1, action: 'AA', targetSlotIds: [2], timestamp: 0.1 },
+        { id: 'a2', actorSlotId: 1, action: 'AA', targetSlotIds: [2], timestamp: 1.0 },
       ],
       duration: 3,
     })

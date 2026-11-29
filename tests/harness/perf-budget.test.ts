@@ -20,7 +20,9 @@ function measureP95(
   warmupRuns = 5,
   measuredRuns = 25,
 ): { p50: number; p95: number; max: number } {
-  for (let i = 0; i < warmupRuns; i++) fn()
+  for (let i = 0; i < warmupRuns; i++) {
+    fn()
+  }
 
   const samples: number[] = []
   for (let i = 0; i < measuredRuns; i++) {
@@ -33,7 +35,7 @@ function measureP95(
   const p50 = samples[Math.floor(samples.length * 0.5)]!
   const p95Index = Math.min(samples.length - 1, Math.ceil(samples.length * 0.95) - 1)
   const p95 = samples[p95Index]!
-  const max = samples[samples.length - 1]!
+  const max = samples.at(-1)!
   return { p50, p95, max }
 }
 
@@ -43,73 +45,64 @@ describe('Harness: Micro-Benchmark Performance Budget Gates', () => {
   it('Study Labs full sweeps (Helia, Bloodletter, ArmorPen, AdcFirstItem) stay under p95 < 16 ms', () => {
     const stats = measureP95(() => {
       computeHeliaAnalysis({
-        championLevel: 11,
-        baseAp: 90,
-        baseHsp: 0.16,
-        baseAh: 35,
-        preMitDps: 180,
-        fightDurationSec: 8,
-        allyHealCastIntervalSec: 3,
-        targetMr: 70,
-        positioningMode: 'front_to_back',
-        fightSizeMode: 'teamfight',
+        level: 11,
+        preMitigationDamage: 450,
+        targetResistance: 70,
+        healShieldPowerPct: 16,
+        grievousWoundsPct: 0,
+        preMitigationDps: 180,
+        baseProcCooldownSec: 3,
+        abilityHaste: 35,
+        spellHitRatePct: 85,
+        positioning: 'front_to_back',
+        fightSize: 'teamfight',
       })
 
       const blInput = {
-        championLevel: 13,
-        baseAp: 280,
-        baseAh: 40,
-        baseHp: 2100,
         targetMr: 110,
-        targetHp: 2600,
+        currentAp: 280,
+        baseMagicDamage: 1200,
+        vileDecayStacks: 4,
+        alliedApSources: 2,
         fightDurationSec: 8,
-        spellCadenceSec: 1.5,
-        apAlliesCount: 2,
-        alliesPreMitDps: 450,
-        selfPreMitDps: 500,
-        hasLiandrys: true,
-        hasNashors: false,
-        hasShadowflame: false,
+        spellHitRatePct: 85,
+        baseAbilityHaste: 40,
+        flatMagicPen: 12,
       }
       computePenComparisonCurves(blInput)
       computePenDecisionMatrix(blInput)
 
       const apInput = {
-        championLevel: 13,
-        baseAd: 95,
-        bonusAd: 160,
-        attackSpeed: 1.7,
-        critChance: 0.5,
+        currentAd: 255,
+        existingCritPct: 50,
         hasInfinityEdge: true,
         targetArmor: 140,
-        targetMaxHp: 2800,
         targetBonusHp: 900,
-        fightDurationSec: 8,
-        targetHealingInFight: 300,
-        isRanged: true,
+        attackCount: 6,
+        equalizeGold: true,
+        allyHasGrievousWounds: false,
+        includeCollectorExecute: true,
       }
       computeArmorPenComparisonCurves(apInput)
       computeArmorPenDecisionMatrix(apInput)
 
       const adcInput = {
-        championLevel: 9,
-        baseAd: 76,
-        baseAttackSpeed: 0.658,
-        bonusAsFromRunesAndGrowth: 0.28,
-        bonusAdFromRunes: 5.4,
-        targetArmor: 90,
-        targetMaxHp: 2200,
-        fightDurationSec: 7,
-        isRanged: true,
         mode: 'single_item' as const,
+        championLevel: 9,
+        baseAd: 82,
+        existingBonusAsPct: 28,
+        existingCritPct: 0,
+        hasInfinityEdge: false,
+        armorPenPct: 0,
+        yunTalStacked: true,
+        isRanged: true,
+        targetMaxHp: 2200,
+        targetArmor: 90,
+        fightDurationSec: 7,
       }
       computeAdcFirstItemCurves(adcInput)
       computeAdcFirstItemDecisionMatrix(adcInput)
     })
-
-    console.info(
-      `[PERF] Study Labs full sweeps — p50: ${stats.p50.toFixed(2)}ms | p95: ${stats.p95.toFixed(2)}ms | max: ${stats.max.toFixed(2)}ms (budget < 16ms)`,
-    )
     expect(stats.p95).toBeLessThan(16)
   })
 
@@ -233,10 +226,6 @@ describe('Harness: Micro-Benchmark Performance Budget Gates', () => {
         defenderBuffs: createDefaultSideBuffs(),
       })
     })
-
-    console.info(
-      `[PERF] Extended 5v5 (15s, 10 champs) — p50: ${stats.p50.toFixed(2)}ms | p95: ${stats.p95.toFixed(2)}ms | max: ${stats.max.toFixed(2)}ms (budget < 10ms)`,
-    )
     expect(stats.p95).toBeLessThan(10)
   })
 })

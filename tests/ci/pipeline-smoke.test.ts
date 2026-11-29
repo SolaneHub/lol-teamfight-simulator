@@ -12,12 +12,13 @@ function readJson<T = unknown>(relativePath: string): T {
   return JSON.parse(raw) as T
 }
 
+const PATCH_VERSION_RE = /^\d+\.\d+\.\d+$/u
 const LATEST_PATCH = readJson<{ patch: string }>('public/ddragon/latest.json').patch
 
 describe('Data Pipeline Contracts', () => {
   it('validates public/ddragon/latest.json', () => {
     const latest = readJson<{ patch: string; syncedAt: string }>('public/ddragon/latest.json')
-    expect(latest.patch).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(latest.patch).toMatch(PATCH_VERSION_RE)
     expect(Number.isNaN(Date.parse(latest.syncedAt))).toBe(false)
   })
 
@@ -43,7 +44,7 @@ describe('Data Pipeline Contracts', () => {
     const champions = Object.values(champFull.data)
     expect(champions.length).toBeGreaterThan(150)
 
-    const sample = champions[0]
+    const sample = champions[0]!
     expect(typeof sample.id).toBe('string')
     expect(typeof sample.key).toBe('string')
     expect(typeof sample.name).toBe('string')
@@ -65,7 +66,7 @@ describe('Data Pipeline Contracts', () => {
     const items = Object.values(itemJson.data)
     expect(items.length).toBeGreaterThan(100)
 
-    const sample = items[0]
+    const sample = items[0]!
     expect(typeof sample.name).toBe('string')
     expect(typeof sample.gold?.total).toBe('number')
     expect(sample.stats).toBeTruthy()
@@ -90,8 +91,8 @@ describe('Data Pipeline Contracts', () => {
       expect(typeof tree.name).toBe('string')
       expect(Array.isArray(tree.slots)).toBe(true)
       expect(tree.slots.length).toBeGreaterThan(0)
-      expect(Array.isArray(tree.slots[0].runes)).toBe(true)
-      expect(tree.slots[0].runes.length).toBeGreaterThan(0)
+      expect(Array.isArray(tree.slots[0]!.runes)).toBe(true)
+      expect(tree.slots[0]!.runes.length).toBeGreaterThan(0)
     }
   })
 
@@ -103,9 +104,9 @@ describe('Data Pipeline Contracts', () => {
     const champKeys = Object.keys(formulas)
     expect(champKeys.length).toBeGreaterThan(150)
 
-    const aatrox = formulas.Aatrox
+    const aatrox = formulas['Aatrox']!
     expect(aatrox).toBeTruthy()
-    expect(aatrox.passive).toBeTruthy()
+    expect(aatrox['passive']).toBeTruthy()
   })
 
   it('validates public/data/championHudMap.json', () => {
@@ -116,7 +117,7 @@ describe('Data Pipeline Contracts', () => {
     const keys = Object.keys(hudMap)
     expect(keys.length).toBeGreaterThan(150)
 
-    const sample = hudMap[keys[0]]
+    const sample = hudMap[keys[0]!]!
     expect(typeof sample.passive).toBe('string')
     expect(Array.isArray(sample.spells)).toBe(true)
     expect(sample.spells.length).toBe(4)
@@ -169,7 +170,7 @@ describe('Pipeline Script Smoke Tests (Offline / Temp Dir)', () => {
           '--to-patch',
           LATEST_PATCH,
         ],
-        { cwd: ROOT_DIR, encoding: 'utf8', timeout: 15000 },
+        { cwd: ROOT_DIR, encoding: 'utf8', timeout: 15_000 },
       )
 
       expect(result.status).toBe(0)
@@ -241,7 +242,7 @@ describe('Pipeline Script Smoke Tests (Offline / Temp Dir)', () => {
       const result = spawnSync(
         process.execPath,
         [path.join(tmpScripts, 'generate-spell-formulas.cjs'), '--patch', LATEST_PATCH],
-        { cwd: tmpDir, encoding: 'utf8', timeout: 15000 },
+        { cwd: tmpDir, encoding: 'utf8', timeout: 15_000 },
       )
 
       expect(result.status).toBe(0)

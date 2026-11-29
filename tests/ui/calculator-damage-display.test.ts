@@ -125,17 +125,17 @@ describe('Calculator Damage Display & Timeline Integration', () => {
     expect(dmgQ).toBe(160)
 
     // Step 3: AA (Auto Attack) -> 150 AD -> 150 * 0.5 = 75 dmg
-    const stepAA = calculateSpellDamage({
+    const stepAa = calculateSpellDamage({
       champion: jarvan,
       action: 'AA',
       spellRanks: { q: 5, w: 1, e: 1, r: 2 },
       attacker: dummyAttackerStats,
       defender: defenderState,
     })
-    const dmgAA = Math.round(stepAA.rawDmg * stepAA.hitMult)
-    expect(stepAA.rawDmg).toBe(150)
-    expect(stepAA.dmgType).toBe('physical')
-    expect(dmgAA).toBe(75)
+    const dmgAa = Math.round(stepAa.rawDmg * stepAa.hitMult)
+    expect(stepAa.rawDmg).toBe(150)
+    expect(stepAa.dmgType).toBe('physical')
+    expect(dmgAa).toBe(75)
 
     // Step 4: R (Cataclysm) Rank 2 -> 325 base + 180% bonus AD (50 * 1.8 = 90) = 415 raw -> 415 * 0.5 = 208 dmg
     const stepR = calculateSpellDamage({
@@ -151,7 +151,7 @@ describe('Calculator Damage Display & Timeline Integration', () => {
     expect(dmgR).toBe(208)
 
     // Total combo damage calculation
-    const totalComboDmg = dmgE + dmgQ + dmgAA + dmgR
+    const totalComboDmg = dmgE + dmgQ + dmgAa + dmgR
     expect(totalComboDmg).toBe(53 + 160 + 75 + 208) // 496 total damage
   })
 

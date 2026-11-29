@@ -6,6 +6,7 @@ import { computeAdcFirstItemAnalysis } from '@/engine/studies/adcFirstItemMath'
 import { computeArmorPenAnalysis } from '@/engine/studies/armorPenMath'
 import { computeBloodletterAnalysis } from '@/engine/studies/bloodletterMath'
 import { computeHeliaAnalysis } from '@/engine/studies/heliaMath'
+import type { DraftSlot } from '@/types'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
 /**
@@ -14,10 +15,10 @@ import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './he
 function createSeededRng(seed: number) {
   let state = seed >>> 0
   const next = (): number => {
-    state = (state + 0x6d2b79f5) >>> 0
+    state = (state + 0x6d_2b_79_f5) >>> 0
     let t = Math.imul(state ^ (state >>> 15), 1 | state)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t)
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296
   }
   const range = (min: number, max: number): number => min + next() * (max - min)
   const int = (min: number, maxInclusive: number): number =>
@@ -50,7 +51,7 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
   const dataset = loadDDragonDataset()
 
   it('computeEffectiveResistance: 300 seeded profiles satisfy Riot 4-step order, finiteness, and monotonicity', () => {
-    const rng = createSeededRng(0x1337beef)
+    const rng = createSeededRng(0x13_37_be_ef)
 
     for (let i = 0; i < 300; i++) {
       const baseRes = rng.range(0, 400)
@@ -96,7 +97,7 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
   })
 
   it('calculateSpellDamage: 200 seeded profiles satisfy finiteness and resistance monotonicity', () => {
-    const rng = createSeededRng(0xdeadcafe)
+    const rng = createSeededRng(0xde_ad_ca_fe)
     const actions = ['Q', 'W', 'E', 'R', 'AA'] as const
 
     for (let i = 0; i < 200; i++) {
@@ -160,7 +161,7 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
   })
 
   it('runCombatSimulation: 120 seeded 1v1/2v2/5v5 profiles satisfy HP bounds, finiteness, and damageDealtByType coherence', () => {
-    const rng = createSeededRng(0xc0ffee42)
+    const rng = createSeededRng(0xc0_ff_ee_42)
     const itemIds = Object.keys(dataset.items).filter((id) => {
       const item = dataset.items[id]
       return item?.gold?.purchasable && (item.gold?.total ?? 0) >= 2400
@@ -168,10 +169,10 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
 
     for (let i = 0; i < 120; i++) {
       const teamSize = rng.pick([1, 2, 5] as const)
-      const allSlots = []
+      const allSlots: DraftSlot[] = []
       const activeBlueSlotIds: number[] = []
       const activeRedSlotIds: number[] = []
-      const roles = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT']
+      const roles = ['TOP', 'JUNGLE', 'MID', 'ADC', 'SUPPORT'] as const
 
       for (let s = 0; s < teamSize; s++) {
         const blueId = s + 1
@@ -239,68 +240,64 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
   })
 
   it('4 Study Lab engines (heliaMath, bloodletterMath, armorPenMath, adcFirstItemMath): 100 seeded profiles each produce finite, valid outputs', () => {
-    const rng = createSeededRng(0x51a7b00b)
+    const rng = createSeededRng(0x51_a7_b0_0b)
 
     for (let i = 0; i < 100; i++) {
       const heliaRes = computeHeliaAnalysis({
-        championLevel: rng.int(1, 18),
-        baseAp: rng.range(0, 250),
-        baseHsp: rng.range(0, 0.35),
-        baseAh: rng.range(0, 80),
-        preMitDps: rng.range(40, 450),
-        fightDurationSec: rng.range(3, 15),
-        allyHealCastIntervalSec: rng.range(1.5, 6),
-        targetMr: rng.range(30, 180),
-        positioningMode: rng.pick(['free_poke', 'front_to_back', 'heavy_dive'] as const),
-        fightSizeMode: rng.pick(['lane', 'skirmish', 'teamfight'] as const),
+        level: rng.int(1, 18),
+        preMitigationDamage: rng.range(80, 900),
+        targetResistance: rng.range(30, 180),
+        healShieldPowerPct: rng.range(0, 35),
+        grievousWoundsPct: rng.pick([0, 40] as const),
+        preMitigationDps: rng.range(40, 450),
+        baseProcCooldownSec: rng.range(1.5, 8),
+        abilityHaste: rng.range(0, 80),
+        spellHitRatePct: rng.range(40, 100),
+        positioning: rng.pick(['free_poke', 'front_to_back', 'heavy_dive'] as const),
+        fightSize: rng.pick(['lane', 'skirmish', 'teamfight'] as const),
       })
       assertAllFinite(heliaRes, `helia[${i}]`)
 
       const blRes = computeBloodletterAnalysis({
-        championLevel: rng.int(6, 18),
-        baseAp: rng.range(60, 500),
-        baseAh: rng.range(0, 90),
-        baseHp: rng.range(1200, 3200),
         targetMr: rng.range(35, 240),
-        targetHp: rng.range(1400, 4500),
+        currentAp: rng.range(100, 600),
+        baseMagicDamage: rng.range(400, 2200),
+        vileDecayStacks: rng.int(1, 4),
+        alliedApSources: rng.int(0, 3),
         fightDurationSec: rng.range(3, 14),
-        spellCadenceSec: rng.range(0.8, 3.5),
-        apAlliesCount: rng.int(0, 4),
-        alliesPreMitDps: rng.range(0, 900),
-        selfPreMitDps: rng.range(120, 900),
-        hasLiandrys: rng.next() > 0.5,
-        hasNashors: rng.next() > 0.5,
-        hasShadowflame: rng.next() > 0.5,
+        spellHitRatePct: rng.range(30, 100),
+        baseAbilityHaste: rng.range(0, 90),
+        flatMagicPen: rng.pick([0, 12, 27] as const),
+        championRole: rng.pick(['frontline_aura', 'backline_dot', 'backline_burst'] as const),
       })
       assertAllFinite(blRes, `bloodletter[${i}]`)
 
       const armorPenRes = computeArmorPenAnalysis({
-        championLevel: rng.int(6, 18),
-        baseAd: rng.range(65, 130),
-        bonusAd: rng.range(40, 250),
-        attackSpeed: rng.range(0.8, 2.5),
-        critChance: rng.range(0, 0.75),
+        currentAd: rng.range(100, 420),
+        existingCritPct: rng.pick([0, 25, 50, 75] as const),
         hasInfinityEdge: rng.next() > 0.5,
         targetArmor: rng.range(40, 300),
-        targetMaxHp: rng.range(1600, 5000),
         targetBonusHp: rng.range(0, 2000),
-        fightDurationSec: rng.range(3, 12),
-        targetHealingInFight: rng.range(0, 1200),
-        isRanged: rng.next() > 0.3,
+        attackCount: rng.int(3, 10),
+        equalizeGold: rng.next() > 0.5,
+        allyHasGrievousWounds: rng.next() > 0.5,
+        includeCollectorExecute: rng.next() > 0.5,
       })
       assertAllFinite(armorPenRes, `armorPen[${i}]`)
 
       const adcRes = computeAdcFirstItemAnalysis({
-        championLevel: rng.int(1, 13),
-        baseAd: rng.range(55, 95),
-        baseAttackSpeed: rng.range(0.625, 0.7),
-        bonusAsFromRunesAndGrowth: rng.range(0, 0.45),
-        bonusAdFromRunes: rng.range(0, 20),
-        targetArmor: rng.range(30, 220),
-        targetMaxHp: rng.range(1600, 5000),
-        fightDurationSec: rng.range(3, 12),
-        isRanged: rng.next() > 0.2,
         mode: rng.pick(['single_item', 'two_item_core'] as const),
+        championLevel: rng.int(1, 18),
+        baseAd: rng.range(70, 220),
+        existingBonusAsPct: rng.range(0, 80),
+        existingCritPct: rng.pick([0, 25, 50, 75] as const),
+        hasInfinityEdge: rng.next() > 0.5,
+        armorPenPct: rng.pick([0, 30, 35] as const),
+        yunTalStacked: rng.next() > 0.5,
+        isRanged: rng.next() > 0.2,
+        targetMaxHp: rng.range(1600, 5000),
+        targetArmor: rng.range(40, 260),
+        fightDurationSec: rng.range(3, 12),
       })
       assertAllFinite(adcRes, `adcFirstItem[${i}]`)
     }
@@ -421,8 +418,8 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
   })
 
   it('calculateSpellDamage: effectiveArmor and effectiveMr with Black Cleaver / Vile Decay stacks match computeEffectiveResistance', () => {
-    const rng = createSeededRng(0xbeef1234)
-    const champ = dataset.champions.Jinx!
+    const rng = createSeededRng(0xbe_ef_12_34)
+    const champ = dataset.champions['Jinx']!
 
     for (let i = 0; i < 50; i++) {
       const armor = rng.range(40, 320)
@@ -544,17 +541,15 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
     }
 
     for (const ev of simResult.events) {
-      if (typeof ev.damage === 'number') {
-        expect(Number.isFinite(ev.damage)).toBe(true)
-        expect(ev.damage).toBeGreaterThanOrEqual(0)
+      expect(Number.isFinite(ev.amount)).toBe(true)
+      expect(ev.amount).toBeGreaterThanOrEqual(0)
+      if (typeof ev.healAmount === 'number') {
+        expect(Number.isFinite(ev.healAmount)).toBe(true)
+        expect(ev.healAmount).toBeGreaterThanOrEqual(0)
       }
-      if (typeof ev.healing === 'number') {
-        expect(Number.isFinite(ev.healing)).toBe(true)
-        expect(ev.healing).toBeGreaterThanOrEqual(0)
-      }
-      if (typeof ev.shield === 'number') {
-        expect(Number.isFinite(ev.shield)).toBe(true)
-        expect(ev.shield).toBeGreaterThanOrEqual(0)
+      if (typeof ev.shieldAmount === 'number') {
+        expect(Number.isFinite(ev.shieldAmount)).toBe(true)
+        expect(ev.shieldAmount).toBeGreaterThanOrEqual(0)
       }
     }
   })

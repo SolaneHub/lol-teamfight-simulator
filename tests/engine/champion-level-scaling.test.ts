@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { calculateStats } from '@/engine/formulas/draftService'
+import type { DraftSlot } from '@/types'
 import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
@@ -16,20 +17,26 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
 
     let checkedPassives = 0
 
-    allChampionIds.forEach((champId) => {
+    for (const champId of allChampionIds) {
       const champFormulas = (spellFormulasData as Record<string, Record<string, unknown>>)[champId]
-      if (!champFormulas?.passive) return
+      if (!champFormulas?.['passive']) {
+        continue
+      }
 
-      const passiveConfig = champFormulas.passive as Record<string, unknown>
+      const passiveConfig = champFormulas['passive'] as Record<string, unknown>
       checkedPassives++
 
       for (const [key, config] of Object.entries(passiveConfig)) {
-        if (key.startsWith('{')) continue
-        if (!config || typeof config !== 'object') continue
+        if (key.startsWith('{')) {
+          continue
+        }
+        if (!config || typeof config !== 'object') {
+          continue
+        }
 
-        const baseArr = ((config as Record<string, unknown>).base as number[]) || []
+        const baseArr = ((config as Record<string, unknown>)['base'] as number[]) || []
         const scalings =
-          ((config as Record<string, unknown>).scalings as Array<{
+          ((config as Record<string, unknown>)['scalings'] as Array<{
             stat: string
             ratio: number | number[]
           }>) || []
@@ -38,7 +45,7 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
           // Level 1, Level 9, Level 18
           const valLvl1 = baseArr[0]
           const valLvl9 = baseArr[Math.min(8, baseArr.length - 1)]
-          const valLvl18 = baseArr[baseArr.length - 1]
+          const valLvl18 = baseArr.at(-1)
 
           expect(typeof valLvl1).toBe('number')
           expect(Number.isNaN(valLvl1)).toBe(false)
@@ -48,11 +55,11 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
           expect(Number.isNaN(valLvl18)).toBe(false)
         }
 
-        scalings.forEach((scale) => {
+        for (const scale of scalings) {
           expect(scale.stat).toBeDefined()
           if (Array.isArray(scale.ratio)) {
             const r1 = scale.ratio[0]
-            const r18 = scale.ratio[scale.ratio.length - 1]
+            const r18 = scale.ratio.at(-1)
             expect(typeof r1).toBe('number')
             expect(Number.isNaN(r1)).toBe(false)
             expect(typeof r18).toBe('number')
@@ -60,9 +67,9 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
           } else if (typeof scale.ratio === 'number') {
             expect(Number.isNaN(scale.ratio)).toBe(false)
           }
-        })
+        }
       }
-    })
+    }
 
     expect(checkedPassives).toBeGreaterThanOrEqual(150)
   })
@@ -70,29 +77,33 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
   it('should verify active spell rank scaling (Rank 1 to 5) for ALL 173 champions', () => {
     let checkedSpells = 0
 
-    allChampionIds.forEach((champId) => {
+    for (const champId of allChampionIds) {
       const champFormulas = (spellFormulasData as Record<string, Record<string, unknown>>)[champId]
-      if (!champFormulas) return
+      if (!champFormulas) {
+        continue
+      }
 
       const spellKeys = Object.keys(champFormulas).filter((k) => k !== 'passive')
 
-      spellKeys.forEach((spellKey) => {
+      for (const spellKey of spellKeys) {
         const spellObj = champFormulas[spellKey] as Record<string, unknown>
         checkedSpells++
 
         for (const [, config] of Object.entries(spellObj)) {
-          if (!config || typeof config !== 'object') continue
+          if (!config || typeof config !== 'object') {
+            continue
+          }
 
-          const baseArr = ((config as Record<string, unknown>).base as number[]) || []
+          const baseArr = ((config as Record<string, unknown>)['base'] as number[]) || []
           const scalings =
-            ((config as Record<string, unknown>).scalings as Array<{
+            ((config as Record<string, unknown>)['scalings'] as Array<{
               stat: string
               ratio: number | number[]
             }>) || []
 
           if (baseArr.length > 0) {
             const valRank1 = baseArr[0]
-            const valMaxRank = baseArr[baseArr.length - 1]
+            const valMaxRank = baseArr.at(-1)
 
             expect(typeof valRank1).toBe('number')
             expect(Number.isNaN(valRank1)).toBe(false)
@@ -100,11 +111,11 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
             expect(Number.isNaN(valMaxRank)).toBe(false)
           }
 
-          scalings.forEach((scale) => {
+          for (const scale of scalings) {
             expect(scale.stat).toBeDefined()
             if (Array.isArray(scale.ratio)) {
               const r1 = scale.ratio[0]
-              const rMax = scale.ratio[scale.ratio.length - 1]
+              const rMax = scale.ratio.at(-1)
               expect(typeof r1).toBe('number')
               expect(Number.isNaN(r1)).toBe(false)
               expect(typeof rMax).toBe('number')
@@ -112,18 +123,20 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
             } else if (typeof scale.ratio === 'number') {
               expect(Number.isNaN(scale.ratio)).toBe(false)
             }
-          })
+          }
         }
-      })
-    })
+      }
+    }
 
     expect(checkedSpells).toBeGreaterThanOrEqual(670)
   })
 
   it('should verify stat calculation level scaling (Level 1 to 18) for ALL 173 champions', () => {
-    allChampionIds.forEach((champId) => {
+    for (const champId of allChampionIds) {
       const rawChamp = championsData[champId]
-      if (!rawChamp) return
+      if (!rawChamp) {
+        continue
+      }
 
       const champStats = {
         hp: rawChamp.stats.hp,
@@ -133,8 +146,8 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
         movespeed: rawChamp.stats.movespeed,
         armor: rawChamp.stats.armor,
         armorperlevel: rawChamp.stats.armorperlevel,
-        magicResist: rawChamp.stats.spellblock,
-        magicResistPerLevel: rawChamp.stats.spellblockperlevel,
+        magicResist: rawChamp.stats.spellblock ?? 30,
+        magicResistPerLevel: rawChamp.stats.spellblockperlevel ?? 1.3,
         attackrange: rawChamp.stats.attackrange,
         hpregen: rawChamp.stats.hpregen,
         hpregenperlevel: rawChamp.stats.hpregenperlevel,
@@ -200,16 +213,14 @@ describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
         runes: [],
       }
 
-      const statsLvl1 = calculateStats(mockSlotLvl1)
-      const statsLvl18 = calculateStats(mockSlotLvl18)
+      const statsLvl1 = calculateStats(mockSlotLvl1)!
+      const statsLvl18 = calculateStats(mockSlotLvl18)!
 
       // HP, AD, Armor, MR must be >= at level 18 than at level 1
       expect(statsLvl18.hp.total).toBeGreaterThan(statsLvl1.hp.total)
       expect(statsLvl18.ad.total).toBeGreaterThanOrEqual(statsLvl1.ad.total)
       expect(statsLvl18.armor.total).toBeGreaterThanOrEqual(statsLvl1.armor.total)
-      expect((statsLvl18.mr || statsLvl18.magicResist).total).toBeGreaterThanOrEqual(
-        (statsLvl1.mr || statsLvl1.magicResist).total,
-      )
-    })
+      expect(statsLvl18.mr.total).toBeGreaterThanOrEqual(statsLvl1.mr.total)
+    }
   })
 })

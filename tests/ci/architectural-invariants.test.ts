@@ -6,7 +6,9 @@ const ROOT_DIR = path.resolve(__dirname, '..', '..')
 const SRC_DIR = path.join(ROOT_DIR, 'src')
 
 function walkFiles(dir: string, out: string[] = []): string[] {
-  if (!fs.existsSync(dir)) return out
+  if (!fs.existsSync(dir)) {
+    return out
+  }
   for (const entry of fs.readdirSync(dir)) {
     const full = path.join(dir, entry)
     if (fs.statSync(full).isDirectory()) {
@@ -20,10 +22,12 @@ function walkFiles(dir: string, out: string[] = []): string[] {
 
 function extractImports(content: string): string[] {
   const specs: string[] = []
-  const re = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g
+  const re = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/gu
   let match: RegExpExecArray | null = re.exec(content)
   while (match !== null) {
-    if (match[1]) specs.push(match[1])
+    if (match[1]) {
+      specs.push(match[1])
+    }
     match = re.exec(content)
   }
   return specs
@@ -65,7 +69,9 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
     const violations: string[] = []
     for (const file of srcFiles) {
       const rel = toPosixRel(file)
-      if (!rel.startsWith('src/engine/')) continue
+      if (!rel.startsWith('src/engine/')) {
+        continue
+      }
       const imports = extractImports(fs.readFileSync(file, 'utf8'))
       for (const spec of imports) {
         if (UI_OR_STATE_PREFIXES.some((prefix) => spec.startsWith(prefix))) {
@@ -80,7 +86,9 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
     const violations: string[] = []
     for (const file of srcFiles) {
       const rel = toPosixRel(file)
-      if (!rel.startsWith('src/data/')) continue
+      if (!rel.startsWith('src/data/')) {
+        continue
+      }
       const imports = extractImports(fs.readFileSync(file, 'utf8'))
       for (const spec of imports) {
         if (UI_OR_STATE_PREFIXES.some((prefix) => spec.startsWith(prefix))) {
@@ -95,7 +103,9 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
     const violations: string[] = []
     for (const file of srcFiles) {
       const rel = toPosixRel(file)
-      if (!rel.startsWith('src/stores/')) continue
+      if (!rel.startsWith('src/stores/')) {
+        continue
+      }
       const imports = extractImports(fs.readFileSync(file, 'utf8'))
       for (const spec of imports) {
         if (spec.startsWith('@/views/') || spec.startsWith('@/components/')) {

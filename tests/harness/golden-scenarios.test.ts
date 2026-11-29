@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
-import type { DraftSlot, SideBuffs } from '@/types'
+import type { SideBuffs } from '@/engine/formulas/monsterService'
+import type { DraftSlot } from '@/types'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
 // Common DDragon 16.23.1 item IDs
@@ -549,13 +550,13 @@ describe('Harness: Golden Regression Scenarios (DDragon 16.23.1)', () => {
   it('Scenario 9: 5v5 Dragon, Baron & Elder Buffs Teamfight', () => {
     const blueBuffs: SideBuffs = {
       ...createDefaultSideBuffs(),
-      infernalStacks: 3,
-      baronBuff: true,
-      elderBuff: true,
+      infernal: 3,
+      baron: true,
+      elder: true,
     }
     const redBuffs: SideBuffs = {
       ...createDefaultSideBuffs(),
-      mountainStacks: 2,
+      mountain: 2,
     }
 
     const res = runScenario(

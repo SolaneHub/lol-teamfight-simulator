@@ -63,24 +63,28 @@ describe('ddragonStore.loadData() integration', () => {
     const mem = createMemoryStorage()
     vi.stubGlobal('localStorage', mem.storage)
 
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input)
       if (url.endsWith('/ddragon/latest.json')) {
-        return jsonResponse(readPublicJson('ddragon/latest.json'))
+        return Promise.resolve(jsonResponse(readPublicJson('ddragon/latest.json')))
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/championFull.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/championFull.json`))
+        return Promise.resolve(
+          jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/championFull.json`)),
+        )
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/item.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/item.json`))
+        return Promise.resolve(jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/item.json`)))
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/runesReforged.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/runesReforged.json`))
+        return Promise.resolve(
+          jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/runesReforged.json`)),
+        )
       }
       if (url.includes('/data/spellFormulas')) {
-        return jsonResponse({})
+        return Promise.resolve(jsonResponse({}))
       }
-      return htmlResponse(404)
+      return Promise.resolve(htmlResponse(404))
     })
     vi.stubGlobal('fetch', fetchMock)
 
@@ -101,24 +105,28 @@ describe('ddragonStore.loadData() integration', () => {
 
   it('falls back to online Riot versions.json when local latest.json is unavailable', async () => {
     const previousPatch = '16.22.1'
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input)
       if (url.endsWith('/ddragon/latest.json')) {
-        return htmlResponse(404)
+        return Promise.resolve(htmlResponse(404))
       }
       if (url === 'https://ddragon.leagueoflegends.com/api/versions.json') {
-        return jsonResponse(['16.23.1_PBE', LATEST_PATCH, previousPatch])
+        return Promise.resolve(jsonResponse(['16.23.1_PBE', LATEST_PATCH, previousPatch]))
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/championFull.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/championFull.json`))
+        return Promise.resolve(
+          jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/championFull.json`)),
+        )
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/item.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/item.json`))
+        return Promise.resolve(jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/item.json`)))
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/runesReforged.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/runesReforged.json`))
+        return Promise.resolve(
+          jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/runesReforged.json`)),
+        )
       }
-      return htmlResponse(404)
+      return Promise.resolve(htmlResponse(404))
     })
     vi.stubGlobal('fetch', fetchMock)
 
@@ -149,21 +157,25 @@ describe('ddragonStore.loadData() integration', () => {
     const mem = createMemoryStorage()
     vi.stubGlobal('localStorage', mem.storage)
 
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input)
       if (url.endsWith('/ddragon/latest.json')) {
-        return jsonResponse(readPublicJson('ddragon/latest.json'))
+        return Promise.resolve(jsonResponse(readPublicJson('ddragon/latest.json')))
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/championFull.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/championFull.json`))
+        return Promise.resolve(
+          jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/championFull.json`)),
+        )
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/item.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/item.json`))
+        return Promise.resolve(jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/item.json`)))
       }
       if (url.includes(`/ddragon/${LATEST_PATCH}/runesReforged.json`)) {
-        return jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/runesReforged.json`))
+        return Promise.resolve(
+          jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/runesReforged.json`)),
+        )
       }
-      return htmlResponse(404)
+      return Promise.resolve(htmlResponse(404))
     })
     vi.stubGlobal('fetch', fetchMock)
 

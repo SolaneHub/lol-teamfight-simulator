@@ -15,10 +15,12 @@ function makeItem(
     id,
     name,
     description: desc,
-    plaintext: '',
+    colloq: '',
+    image: { full: `${id}.png`, sprite: '', group: 'item', x: 0, y: 0, w: 48, h: 48 },
     gold: { base: 3000, total: 3000, sell: 2100, purchasable: true },
     tags: [],
     stats,
+    maps: {},
   }
 }
 
@@ -64,13 +66,21 @@ const baseSlot: DraftSlot = {
       attackspeedperlevel: 2.5,
       attackspeed: 0.651,
     },
+    spells: [],
+    passive: { name: '', description: '' },
   },
   items: [null, null, null, null, null, null],
   itemStacks: [],
   level: 18,
-  spells: [null, null],
   runes: [],
-  statShards: [],
+  primaryPath: null,
+  primaryKeystone: null,
+  primaryRune1: null,
+  primaryRune2: null,
+  primaryRune3: null,
+  secondaryPath: null,
+  secondaryRune1: null,
+  secondaryRune2: null,
 }
 
 const baseManaSlot: DraftSlot = {
@@ -81,7 +91,7 @@ const baseManaSlot: DraftSlot = {
     partype: 'Mana',
     tags: ['Mage'],
     stats: {
-      ...baseSlot.champion?.stats,
+      ...baseSlot.champion!.stats,
       mp: 400,
       mpperlevel: 45,
       attackrange: 525,
@@ -519,7 +529,7 @@ describe('Remaining Items Implementation & Verification', () => {
 
       const blockedEvent = res.events.find((e) => e.badges?.includes('Edge of Night Blocked'))
       expect(blockedEvent).toBeDefined()
-      expect(res.championResults[2]?.currentHp).toBeLessThan(res.championResults[2]?.maxHp)
+      expect(res.championResults[2]!.currentHp).toBeLessThan(res.championResults[2]!.maxHp)
     })
 
     it("stores damage with Death's Dance Ignore Pain and cleanses on takedown with Defy", () => {

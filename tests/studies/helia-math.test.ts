@@ -128,8 +128,8 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
   it('evaluates real DDragon champions into BUILD (Nami/Sona) vs SKIP (Jinx)', () => {
     const champsData = loadChampionsData()
 
-    const nami = champsData.Nami!
-    const jinx = champsData.Jinx!
+    const nami = champsData['Nami']!
+    const jinx = champsData['Jinx']!
 
     const namiProfile = extractHeliaChampionProfile(nami, 11)
     expect(namiProfile.canTriggerNatively).toBe(true)
@@ -204,7 +204,7 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
 
   it('uses real level-scaled spell ranks and calculateSpellDamage for Pre-Mit DPS', () => {
     const champs = loadChampionsData()
-    const soraka = champs.Soraka!
+    const soraka = champs['Soraka']!
 
     // Soraka W cooldown in DDragon is [6, 5, 4, 3, 2]: Lv 1 => 6s, Lv 11 => 2s
     const sorakaLv1 = extractHeliaChampionProfile(soraka, 1, 20)
@@ -214,8 +214,8 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     expect(sorakaLv11.estimatedPreMitDps).toBeGreaterThan(sorakaLv1.estimatedPreMitDps)
 
     // Non-mana melee non-support (Lee Sin) must be penalized below enchanters like Seraphine
-    const lee = champs.LeeSin!
-    const sera = champs.Seraphine!
+    const lee = champs['LeeSin']!
+    const sera = champs['Seraphine']!
     const leeProf = extractHeliaChampionProfile(lee, 11, 45)
     const seraProf = extractHeliaChampionProfile(sera, 11, 45)
     const leeRes = computeHeliaAnalysis({
@@ -466,20 +466,20 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     expect(computeSonaAccelerandoAh(20)).toBe(60)
 
     // Sona W proc CD at Lv 11 should be noticeably faster than raw Rank 5 W (6.2s) due to Accelerando
-    const sonaLv11 = extractHeliaChampionProfile(champs.Sona!, 11, 20)
+    const sonaLv11 = extractHeliaChampionProfile(champs['Sona']!, 11, 20)
     expect(sonaLv11.baseProcCooldownSec).toBeLessThan(6.2)
 
     // Senna Q proc CD should be noticeably faster than raw Rank 5 Q (7.5s) due to AA CD refund
-    const sennaLv11 = extractHeliaChampionProfile(champs.Senna!, 11, 20)
+    const sennaLv11 = extractHeliaChampionProfile(champs['Senna']!, 11, 20)
     expect(sennaLv11.baseProcCooldownSec).toBeLessThan(5.5)
 
     // Teamfight AoE scaling increases DPS for AoE supports (Seraphine/Karma) but not single-target Yuumi
-    const seraLane = extractHeliaChampionProfile(champs.Seraphine!, 11, 20, undefined, 'lane')
-    const seraTf = extractHeliaChampionProfile(champs.Seraphine!, 11, 20, undefined, 'teamfight')
+    const seraLane = extractHeliaChampionProfile(champs['Seraphine']!, 11, 20, undefined, 'lane')
+    const seraTf = extractHeliaChampionProfile(champs['Seraphine']!, 11, 20, undefined, 'teamfight')
     expect(seraTf.estimatedPreMitDps).toBeGreaterThan(seraLane.estimatedPreMitDps)
 
-    const yuumiLane = extractHeliaChampionProfile(champs.Yuumi!, 11, 20, undefined, 'lane')
-    const yuumiTf = extractHeliaChampionProfile(champs.Yuumi!, 11, 20, undefined, 'teamfight')
+    const yuumiLane = extractHeliaChampionProfile(champs['Yuumi']!, 11, 20, undefined, 'lane')
+    const yuumiTf = extractHeliaChampionProfile(champs['Yuumi']!, 11, 20, undefined, 'teamfight')
     expect(yuumiTf.estimatedPreMitDps).toBe(yuumiLane.estimatedPreMitDps)
 
     // Spell cast times: instant-cast kits (Sona, Orianna) = 0s; standard casters = 0.25s; Senna Q = 0.35s
@@ -496,8 +496,8 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     const champs = loadChampionsData()
 
     // Annie: native E ally shield (10s CD), Q/W/E reflect poke DPS, instant E cast, AoE W scaling
-    const annie = extractHeliaChampionProfile(champs.Annie!, 11, 20, undefined, 'lane')
-    const annieTf = extractHeliaChampionProfile(champs.Annie!, 11, 20, undefined, 'teamfight')
+    const annie = extractHeliaChampionProfile(champs['Annie']!, 11, 20, undefined, 'lane')
+    const annieTf = extractHeliaChampionProfile(champs['Annie']!, 11, 20, undefined, 'teamfight')
     expect(annie.canTriggerNatively).toBe(true)
     expect(annie.procSpellKey).toBe('E')
     expect(annie.baseProcCooldownSec).toBe(10)
@@ -506,8 +506,8 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     expect(getSpellCastTimeSec('Annie', 2)).toBe(0)
 
     // Mel: native W ally shield (Rebuttal), Searing Brilliance passive, AoE Q/E scaling
-    const melLane = extractHeliaChampionProfile(champs.Mel!, 11, 20, undefined, 'lane')
-    const melTf = extractHeliaChampionProfile(champs.Mel!, 11, 20, undefined, 'teamfight')
+    const melLane = extractHeliaChampionProfile(champs['Mel']!, 11, 20, undefined, 'lane')
+    const melTf = extractHeliaChampionProfile(champs['Mel']!, 11, 20, undefined, 'teamfight')
     expect(melLane.canTriggerNatively).toBe(true)
     expect(melLane.procSpellKey).toBe('W')
     expect(melTf.estimatedPreMitDps).toBeGreaterThan(melLane.estimatedPreMitDps)
@@ -517,7 +517,7 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     ).toBeGreaterThan(15)
 
     // Fiddlesticks: no native heal/shield and no ally buff for Aery -> SKIP even with Aery, active with Diadem
-    const fiddle = extractHeliaChampionProfile(champs.Fiddlesticks!, 11, 20)
+    const fiddle = extractHeliaChampionProfile(champs['Fiddlesticks']!, 11, 20)
     expect(fiddle.canTriggerNatively).toBe(false)
     expect(fiddle.canTriggerWithAery).toBe(false)
     const fiddleAnalysis = computeHeliaAnalysis({
@@ -550,7 +550,7 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     expect(fiddleWithDiadem.score).toBeGreaterThan(fiddleWithAery.score)
 
     // Zilean: no native heal/shield, but E triggers Summon Aery and W Rewind lowers E proc CD below 15s
-    const zilean = extractHeliaChampionProfile(champs.Zilean!, 11, 20)
+    const zilean = extractHeliaChampionProfile(champs['Zilean']!, 11, 20)
     expect(zilean.canTriggerNatively).toBe(false)
     expect(zilean.canTriggerWithAery).toBe(true)
     expect(zilean.baseProcCooldownSec).toBeLessThan(12)
@@ -634,20 +634,20 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
 
     // Strictly increasing below cap (indices 0..3)
     for (let i = 1; i <= 3; i++) {
-      expect(results[i]?.effectiveHeal).toBeGreaterThan(results[i - 1]?.effectiveHeal)
-      expect(results[i]?.overcapWasteCharges).toBe(0)
+      expect(results[i]!.effectiveHeal).toBeGreaterThan(results[i - 1]!.effectiveHeal)
+      expect(results[i]!.overcapWasteCharges).toBe(0)
     }
 
     // Plateau above cap (indices 4..5)
-    expect(results[4]?.isSaturated).toBe(true)
-    expect(results[5]?.isSaturated).toBe(true)
-    expect(results[5]?.effectiveHeal).toBeCloseTo(results[4]?.effectiveHeal, 4)
-    expect(results[5]?.overcapWasteCharges).toBeGreaterThan(results[4]?.overcapWasteCharges)
+    expect(results[4]!.isSaturated).toBe(true)
+    expect(results[5]!.isSaturated).toBe(true)
+    expect(results[5]!.effectiveHeal).toBeCloseTo(results[4]!.effectiveHeal, 4)
+    expect(results[5]!.overcapWasteCharges).toBeGreaterThan(results[4]!.overcapWasteCharges)
 
     // Consistency with computeEffectiveResistance
     const expectedMit = computeEffectiveResistance(base.targetResistance)
-    expect(results[0]?.postMitDamageAtCap).toBeCloseTo(
-      results[0]?.damageCapThreshold * expectedMit.damageMultiplier,
+    expect(results[0]!.postMitDamageAtCap).toBeCloseTo(
+      results[0]!.damageCapThreshold * expectedMit.damageMultiplier,
       2,
     )
   })

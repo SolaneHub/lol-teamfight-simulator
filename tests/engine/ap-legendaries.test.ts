@@ -40,6 +40,8 @@ const mockMageChampion: Champion = {
     attackspeed: 0.669,
   },
   image: { full: 'Seraphine.png', sprite: '', group: 'champion', x: 0, y: 0, w: 48, h: 48 },
+  spells: [],
+  passive: { name: '', description: '' },
 }
 
 const mockEnemyChampion: Champion = {
@@ -72,6 +74,8 @@ const mockEnemyChampion: Champion = {
     attackspeed: 0.625,
   },
   image: { full: 'Jinx.png', sprite: '', group: 'champion', x: 0, y: 0, w: 48, h: 48 },
+  spells: [],
+  passive: { name: '', description: '' },
 }
 
 const makeItem = (
@@ -88,8 +92,10 @@ const makeItem = (
   gold: { base: 1000, total: 3000, sell: 2100, purchasable: true },
   tags: ['SpellDamage', 'Mage'],
   stats,
+  maps: {},
 })
 
+// biome-ignore lint/complexity/useMaxParams: positional API signature
 const createTestSlot = (
   id: number,
   side: 'blue' | 'red',
@@ -104,7 +110,7 @@ const createTestSlot = (
   champion: champ,
   level,
   items,
-  itemStacks,
+  ...(itemStacks !== undefined ? { itemStacks } : {}),
   masterworkItems: items.map(() => false),
   shardOffensive: null,
   shardFlex: null,
@@ -139,20 +145,6 @@ function runTestSimulation({
     activeRedSlotIds: redSlots.map((s) => s.id),
     actions: actions.map((a, idx) => ({ id: `act-${idx}`, ...a })),
     duration: 3,
-    attackerBuffs: {
-      baron: false,
-      elder: false,
-      redBuff: false,
-      blueBuff: false,
-      dragons: { infernal: 0, mountain: 0, ocean: 0, cloud: 0, hextech: 0, chemtech: 0 },
-    },
-    defenderBuffs: {
-      baron: false,
-      elder: false,
-      redBuff: false,
-      blueBuff: false,
-      dragons: { infernal: 0, mountain: 0, ocean: 0, cloud: 0, hextech: 0, chemtech: 0 },
-    },
   })
 }
 
@@ -265,7 +257,7 @@ describe('AP Legendary Items Full Implementation', () => {
         { FlatMagicDamageMod: 80, FlatMPPoolMod: 1000 },
       )
       const slot = createTestSlot(1, 'blue', mockMageChampion, [archangel])
-      const stats = calculateStats(slot)
+      const stats = calculateStats(slot)!
       // Base AP: 80 from item. Bonus MP: 1000. 1% of 1000 = 10 AP. Total AP: 90.
       expect(stats.ap.total).toBe(90)
     })
@@ -278,7 +270,7 @@ describe('AP Legendary Items Full Implementation', () => {
         { FlatMagicDamageMod: 80, FlatMPPoolMod: 1000 },
       )
       const slot = createTestSlot(1, 'blue', mockMageChampion, [seraph])
-      const stats = calculateStats(slot)
+      const stats = calculateStats(slot)!
       // Base AP: 80 from item. Bonus MP: 1000. 2% of 1000 = 20 AP. Total AP: 100.
       expect(stats.ap.total).toBe(100)
     })
@@ -324,7 +316,7 @@ describe('AP Legendary Items Full Implementation', () => {
         FlatMagicDamageMod: 50,
       })
       const slot = createTestSlot(1, 'blue', mockMageChampion, [roa], 1)
-      const stats = calculateStats(slot)
+      const stats = calculateStats(slot)!
       // Base champ lvl 1: HP 600, MP 500, AP 0
       // Item base: HP 400, MP 400, AP 50
       // 10 stacks default: +100 HP, +300 MP, +30 AP
@@ -343,7 +335,7 @@ describe('AP Legendary Items Full Implementation', () => {
         FlatMagicDamageMod: 50,
       })
       const slot = createTestSlot(1, 'blue', mockMageChampion, [roa], 1, [5])
-      const stats = calculateStats(slot)
+      const stats = calculateStats(slot)!
       // 5 stacks: +50 HP, +150 MP, +15 AP
       expect(stats.hp.total).toBe(600 + 400 + 50)
       expect(stats.mp.total).toBe(500 + 400 + 150)
@@ -358,7 +350,7 @@ describe('AP Legendary Items Full Implementation', () => {
         FlatHPPoolMod: 100,
       })
       const slotMax = createTestSlot(1, 'blue', mockMageChampion, [mejai], 1, [25])
-      const statsMax = calculateStats(slotMax)
+      const statsMax = calculateStats(slotMax)!
       expect(statsMax.ap.total).toBe(20 + 125) // 145 AP
       expect(statsMax.ms.total).toBeGreaterThan(mockMageChampion.stats.movespeed) // +10% MS
     })
@@ -369,7 +361,7 @@ describe('AP Legendary Items Full Implementation', () => {
       })
       // If user inputs 99, clamp should limit to 25 -> 25 * 5 = +125 AP
       const slotOver = createTestSlot(1, 'blue', mockMageChampion, [mejai], 1, [99])
-      const statsOver = calculateStats(slotOver)
+      const statsOver = calculateStats(slotOver)!
       expect(statsOver.ap.total).toBe(20 + 125)
     })
   })
@@ -382,22 +374,22 @@ describe('AP Legendary Items Full Implementation', () => {
       })
       // 10 stacks (default / max) -> 10 * 4 = +40 AP -> 15 + 40 = 55 AP
       const slotDefault = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1)
-      const statsDefault = calculateStats(slotDefault)
+      const statsDefault = calculateStats(slotDefault)!
       expect(statsDefault.ap.total).toBe(15 + 40)
 
       // Custom 5 stacks -> 5 * 4 = +20 AP -> 15 + 20 = 35 AP
       const slot5 = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1, [5])
-      const stats5 = calculateStats(slot5)
+      const stats5 = calculateStats(slot5)!
       expect(stats5.ap.total).toBe(15 + 20)
 
       // Clamp limit to 10 stacks even if 50 is provided
       const slotOver = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1, [50])
-      const statsOver = calculateStats(slotOver)
+      const statsOver = calculateStats(slotOver)!
       expect(statsOver.ap.total).toBe(15 + 40)
 
       // 0 stacks -> 15 AP
       const slotZero = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1, [0])
-      const statsZero = calculateStats(slotZero)
+      const statsZero = calculateStats(slotZero)!
       expect(statsZero.ap.total).toBe(15)
     })
 
@@ -406,7 +398,7 @@ describe('AP Legendary Items Full Implementation', () => {
         FlatMagicDamageMod: 15,
       })
       const slot = createTestSlot(1, 'blue', mockMageChampion, [darkSealIt], 1, [8])
-      const stats = calculateStats(slot)
+      const stats = calculateStats(slot)!
       expect(stats.ap.total).toBe(15 + 8 * 4)
     })
   })
@@ -471,11 +463,11 @@ describe('AP Legendary Items Full Implementation', () => {
       const magicHits = result.events.filter((e) => e.actorSlotId === 1 && e.action === 'Q')
       expect(magicHits.length).toBeGreaterThanOrEqual(2)
 
-      const firstHit = magicHits[0]
+      const firstHit = magicHits[0]!
       expect(firstHit.amount).toBe(0)
       expect(firstHit.badges).toContain('🛡️ Banshee Blocked')
 
-      const secondHit = magicHits[1]
+      const secondHit = magicHits[1]!
       expect(secondHit.amount).toBeGreaterThan(0)
       expect(secondHit.badges || []).not.toContain('🛡️ Banshee Blocked')
     })
@@ -503,7 +495,21 @@ describe('AP Legendary Items Full Implementation', () => {
   describe('Horizon Focus & Actualizer', () => {
     it('should amplify damage by 10% via Horizon Focus in calculateSpellDamage', () => {
       const withoutHorizon = calculateSpellDamage({
-        attacker: { ad: 50, ap: 200, level: 10, crit: 0, hp: 1000, maxHp: 1000 },
+        champion: null,
+        attacker: {
+          ad: 50,
+          ap: 200,
+          level: 10,
+          crit: 0,
+          hp: 1000,
+          maxHp: 1000,
+          mana: 500,
+          armorPen: 0,
+          lethality: 0,
+          magicPenPercent: 0,
+          magicPenFlat: 0,
+          adaptiveType: 'AP',
+        },
         defender: {
           armor: 40,
           mr: 40,
@@ -517,7 +523,21 @@ describe('AP Legendary Items Full Implementation', () => {
       })
 
       const withHorizon = calculateSpellDamage({
-        attacker: { ad: 50, ap: 200, level: 10, crit: 0, hp: 1000, maxHp: 1000 },
+        champion: null,
+        attacker: {
+          ad: 50,
+          ap: 200,
+          level: 10,
+          crit: 0,
+          hp: 1000,
+          maxHp: 1000,
+          mana: 500,
+          armorPen: 0,
+          lethality: 0,
+          magicPenPercent: 0,
+          magicPenFlat: 0,
+          adaptiveType: 'AP',
+        },
         defender: {
           armor: 40,
           mr: 40,
@@ -664,7 +684,7 @@ describe('AP Legendary Items Full Implementation', () => {
       )
 
       const slot = createTestSlot(1, 'blue', mockMageChampion, [dawncore, otherManaRegenItem]) // 200% mana regen total -> 2 stacks
-      const stats = calculateStats(slot)
+      const stats = calculateStats(slot)!
       // Base item AP = 60. Stacks = 2 -> +20 AP. Total AP = 80.
       expect(stats.ap.total).toBe(80)
       expect(stats.healShieldPower.total).toBe(4) // 2 stacks * 2% = 4%

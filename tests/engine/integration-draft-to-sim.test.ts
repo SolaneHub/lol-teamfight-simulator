@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { CALCULATOR_STORAGE_KEY, useCalculatorStore } from '@/stores/calculator'
 import { useDraftStore } from '@/stores/draft'
-import type { Champion, Item, RuneTree } from '@/types'
+import type { Champion, Item, RuneKeystone } from '@/types'
 
 interface DDragonChampionFile {
   data: Record<string, Champion>
@@ -24,23 +24,29 @@ const DDRAGON_DIR = resolve(process.cwd(), 'public/ddragon', LATEST_PATCH)
 
 let championsById: Record<string, Champion>
 let itemsById: Record<string, Item>
-let runeTrees: RuneTree[]
+let runeTrees: RuneKeystone[]
 
 function getChampion(id: string): Champion {
   const champ = championsById[id]
-  if (!champ) throw new Error(`Missing champion ${id} in DDragon ${LATEST_PATCH}`)
+  if (!champ) {
+    throw new Error(`Missing champion ${id} in DDragon ${LATEST_PATCH}`)
+  }
   return champ
 }
 
 function getItem(id: string): Item {
   const item = itemsById[id]
-  if (!item) throw new Error(`Missing item ${id} in DDragon ${LATEST_PATCH}`)
+  if (!item) {
+    throw new Error(`Missing item ${id} in DDragon ${LATEST_PATCH}`)
+  }
   return item
 }
 
-function getRuneTree(key: string): RuneTree {
+function getRuneTree(key: string): RuneKeystone {
   const tree = runeTrees.find((t) => t.key === key)
-  if (!tree) throw new Error(`Missing rune tree ${key} in DDragon ${LATEST_PATCH}`)
+  if (!tree) {
+    throw new Error(`Missing rune tree ${key} in DDragon ${LATEST_PATCH}`)
+  }
   return tree
 }
 
@@ -59,7 +65,7 @@ beforeAll(() => {
 
   runeTrees = JSON.parse(
     readFileSync(resolve(DDRAGON_DIR, 'runesReforged.json'), 'utf-8'),
-  ) as RuneTree[]
+  ) as RuneKeystone[]
 })
 
 beforeEach(() => {
@@ -74,7 +80,7 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
 
     const darius = getChampion('Darius')
     expect(darius.name).toBe('Darius')
-    expect(darius.spells?.length).toBeGreaterThanOrEqual(4)
+    expect(darius.spells.length).toBeGreaterThanOrEqual(4)
 
     const blackCleaver = getItem('3071')
     expect(blackCleaver.name).toContain('Black Cleaver')
@@ -94,10 +100,10 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     const sunfire = getItem('3068')
     const thornmail = getItem('3075')
     const precision = getRuneTree('Precision')
-    const resolve = getRuneTree('Resolve')
+    const resolveTree = getRuneTree('Resolve')
 
     // Populate Blue Top (slot 1)
-    draft.selectCustomizerSlot(1)
+    draft.selectCustomizerSlot(draft.blueDraft[0]!)
     draft.selectedSlotId = 1
     draft.assignChampion(darius)
     draft.blueDraft[0]!.level = 11
@@ -105,21 +111,25 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     draft.selectItemForSlot(1, steraks)
     draft.selectPrimaryPath(precision)
     const conqueror = precision.slots[0]?.runes[2]
-    if (!conqueror) throw new Error('Missing Conqueror rune')
+    if (!conqueror) {
+      throw new Error('Missing Conqueror rune')
+    }
     draft.selectPrimaryRune(0, conqueror) // Conqueror
-    draft.setSpellRank('Q', 5)
-    draft.setSpellRank('R', 2)
+    draft.setSpellRank(0, 5)
+    draft.setSpellRank(3, 2)
 
     // Populate Red Top (slot 6)
-    draft.selectCustomizerSlot(6)
+    draft.selectCustomizerSlot(draft.redDraft[0]!)
     draft.selectedSlotId = 6
     draft.assignChampion(malphite)
     draft.redDraft[0]!.level = 11
     draft.selectItemForSlot(0, sunfire)
     draft.selectItemForSlot(1, thornmail)
-    draft.selectPrimaryPath(resolve)
-    const grasp = resolve.slots[0]?.runes[0]
-    if (!grasp) throw new Error('Missing Grasp rune')
+    draft.selectPrimaryPath(resolveTree)
+    const grasp = resolveTree.slots[0]?.runes[0]
+    if (!grasp) {
+      throw new Error('Missing Grasp rune')
+    }
     draft.selectPrimaryRune(0, grasp) // Grasp of the Undying
 
     // Configure Calculator 1v1
@@ -175,8 +185,8 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       defenderBuffs: calc.defenderBuffs,
     })
 
-    expect(buffedResult.championResults[1]?.totalDamageDealt).toBeGreaterThan(
-      baseResult.championResults[1]?.totalDamageDealt,
+    expect(buffedResult.championResults[1]!.totalDamageDealt).toBeGreaterThan(
+      baseResult.championResults[1]!.totalDamageDealt,
     )
   })
 
@@ -189,24 +199,24 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     const blueItems = ['3071', '3078', '6653', '3031', '3190']
     const redItems = ['3068', '3053', '3089', '3031', '3075']
 
-    blueChamps.forEach((champId, idx) => {
+    for (const [idx, champId] of blueChamps.entries()) {
       const slotId = idx + 1
-      draft.selectCustomizerSlot(slotId)
+      draft.selectCustomizerSlot(draft.blueDraft[idx]!)
       draft.selectedSlotId = slotId
       draft.assignChampion(getChampion(champId))
       draft.blueDraft[idx]!.level = 13
       draft.selectItemForSlot(0, getItem(blueItems[idx]!))
       draft.setItemStack(0, 5)
-    })
+    }
 
-    redChamps.forEach((champId, idx) => {
+    for (const [idx, champId] of redChamps.entries()) {
       const slotId = idx + 6
-      draft.selectCustomizerSlot(slotId)
+      draft.selectCustomizerSlot(draft.redDraft[idx]!)
       draft.selectedSlotId = slotId
       draft.assignChampion(getChampion(champId))
       draft.redDraft[idx]!.level = 13
       draft.selectItemForSlot(0, getItem(redItems[idx]!))
-    })
+    }
 
     calc.setPresetScenario('5v5')
     calc.testDuration = 8

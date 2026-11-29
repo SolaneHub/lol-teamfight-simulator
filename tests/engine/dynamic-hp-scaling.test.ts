@@ -53,7 +53,7 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
     passive: {} as ChampionPassive,
   }
 
-  const attackerAP = {
+  const attackerAp = {
     ad: 60,
     baseAd: 60,
     ap: 200,
@@ -94,7 +94,7 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
       champion: seraphine,
       action: 'Q',
       spellRanks: { q: 1, w: 1, e: 1, r: 1 },
-      attacker: attackerAP,
+      attacker: attackerAp,
       defender: defenderFullHp,
     })
 
@@ -104,7 +104,7 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
       champion: seraphine,
       action: 'Q',
       spellRanks: { q: 1, w: 1, e: 1, r: 1 },
-      attacker: attackerAP,
+      attacker: attackerAp,
       defender: defenderLowHp,
     })
 
@@ -118,7 +118,7 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
     const hit1 = calculateSpellDamage({
       champion: jarvan,
       action: 'P',
-      attacker: attackerAP,
+      attacker: attackerAp,
       defender: defenderFullHp,
     })
 
@@ -126,7 +126,7 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
     const hit2 = calculateSpellDamage({
       champion: jarvan,
       action: 'P',
-      attacker: attackerAP,
+      attacker: attackerAp,
       defender: defenderLowHp,
     })
 
@@ -141,7 +141,7 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
       champion: garen,
       action: 'R',
       spellRanks: { q: 1, w: 1, e: 1, r: 1 },
-      attacker: attackerAP,
+      attacker: attackerAp,
       defender: defenderFullHp,
     })
 
@@ -150,7 +150,7 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
       champion: garen,
       action: 'R',
       spellRanks: { q: 1, w: 1, e: 1, r: 1 },
-      attacker: attackerAP,
+      attacker: attackerAp,
       defender: defenderLowHp,
     })
 

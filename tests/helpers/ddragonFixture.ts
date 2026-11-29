@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Champion, Item, RuneTree } from '@/types'
+import type { Champion, Item, RuneKeystone } from '@/types'
 
 const LATEST_PATCH = (
   JSON.parse(
@@ -12,7 +12,7 @@ const DDRAGON_PATCH_DIR = path.resolve(__dirname, `../../public/ddragon/${LATEST
 
 let cachedChampionsData: Record<string, Champion> | null = null
 let cachedItemsData: Record<string, Item> | null = null
-let cachedRunesData: RuneTree[] | null = null
+let cachedRunesData: RuneKeystone[] | null = null
 
 /** Returns the active DDragon patch string from `public/ddragon/latest.json`. */
 export function getLatestPatch(): string {
@@ -47,10 +47,10 @@ export function loadItemsData(): Record<string, Item> {
  * Loads the canonical DDragon `runesReforged.json` array.
  * Caches the parsed array for the lifetime of the test worker.
  */
-export function loadRunesData(): RuneTree[] {
+export function loadRunesData(): RuneKeystone[] {
   if (!cachedRunesData) {
     const raw = fs.readFileSync(path.join(DDRAGON_PATCH_DIR, 'runesReforged.json'), 'utf8')
-    cachedRunesData = JSON.parse(raw) as RuneTree[]
+    cachedRunesData = JSON.parse(raw) as RuneKeystone[]
   }
   return cachedRunesData
 }

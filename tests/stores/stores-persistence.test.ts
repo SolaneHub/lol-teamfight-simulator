@@ -278,8 +278,8 @@ describe('calculatorStore full serialization round-trip', () => {
 describe('draftStore integration and reset', () => {
   it('assigns real DDragon champions, prevents duplicates, and resets all 10 slots cleanly', () => {
     const champions = loadChampionsData()
-    const ahri = champions.Ahri
-    const jinx = champions.Jinx
+    const ahri = champions['Ahri']
+    const jinx = champions['Jinx']
     expect(ahri).toBeDefined()
     expect(jinx).toBeDefined()
 

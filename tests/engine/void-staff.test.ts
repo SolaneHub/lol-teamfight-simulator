@@ -69,7 +69,7 @@ describe('Void Staff Item Implementation', () => {
 
   it('should calculate champion stats with 40% magic penetration when Void Staff is equipped', () => {
     const championsData = loadChampionsData()
-    const ahri = championsData.Ahri
+    const ahri = championsData['Ahri']!
     expect(ahri).toBeDefined()
 
     const voidStaff: Item = {
@@ -90,13 +90,7 @@ describe('Void Staff Item Implementation', () => {
       side: 'blue',
       role: 'Mid',
       champion: {
-        id: ahri.id,
-        key: ahri.key,
-        name: ahri.name,
-        title: ahri.title,
-        image: ahri.image,
-        tags: ahri.tags,
-        partype: ahri.partype,
+        ...ahri,
         stats: {
           hp: ahri.stats.hp,
           hpperlevel: ahri.stats.hpperlevel,
@@ -105,8 +99,8 @@ describe('Void Staff Item Implementation', () => {
           movespeed: ahri.stats.movespeed,
           armor: ahri.stats.armor,
           armorperlevel: ahri.stats.armorperlevel,
-          magicResist: ahri.stats.spellblock,
-          magicResistPerLevel: ahri.stats.spellblockperlevel,
+          magicResist: ahri.stats.spellblock ?? 30,
+          magicResistPerLevel: ahri.stats.spellblockperlevel ?? 1.3,
           attackrange: ahri.stats.attackrange,
           hpregen: ahri.stats.hpregen,
           hpregenperlevel: ahri.stats.hpregenperlevel,
@@ -121,6 +115,7 @@ describe('Void Staff Item Implementation', () => {
           attackspeedratio: ahri.stats.attackspeedratio || ahri.stats.attackspeed,
         },
         spells: [],
+        passive: { name: '', description: '' },
       },
       level: 18,
       items: [voidStaff, null, null, null, null, null],
@@ -153,11 +148,15 @@ describe('Void Staff Item Implementation', () => {
     // With 40% Magic Penetration: effective MR = 100 * (1 - 0.40) = 60 -> multiplier = 100 / (100 + 60) = 0.625 (62.5%)
 
     const withoutPen = calculateSpellDamage({
+      champion: null,
       attacker: {
         ad: 100,
         ap: 500,
         level: 18,
         crit: 0,
+        hp: 2000,
+        maxHp: 2000,
+        mana: 1000,
         armorPen: 0,
         lethality: 0,
         magicPenFlat: 0,
@@ -169,6 +168,8 @@ describe('Void Staff Item Implementation', () => {
         mr: 100,
         currentHp: 2000,
         maxHp: 2000,
+        blackCleaverStacks: 0,
+        vileDecayStacks: 0,
       },
       action: 'Q',
     })
@@ -177,11 +178,15 @@ describe('Void Staff Item Implementation', () => {
     expect(withoutPen.magicMult).toBe(0.5)
 
     const withVoidStaff = calculateSpellDamage({
+      champion: null,
       attacker: {
         ad: 100,
         ap: 500,
         level: 18,
         crit: 0,
+        hp: 2000,
+        maxHp: 2000,
+        mana: 1000,
         armorPen: 0,
         lethality: 0,
         magicPenFlat: 0,
@@ -193,6 +198,8 @@ describe('Void Staff Item Implementation', () => {
         mr: 100,
         currentHp: 2000,
         maxHp: 2000,
+        blackCleaverStacks: 0,
+        vileDecayStacks: 0,
       },
       action: 'Q',
     })
@@ -212,11 +219,15 @@ describe('Void Staff Item Implementation', () => {
     // Multiplier = 100 / (100 + 42) = 100 / 142 = ~0.704225
 
     const withVoidAndSorcs = calculateSpellDamage({
+      champion: null,
       attacker: {
         ad: 100,
         ap: 500,
         level: 18,
         crit: 0,
+        hp: 2000,
+        maxHp: 2000,
+        mana: 1000,
         armorPen: 0,
         lethality: 0,
         magicPenFlat: 18,
@@ -228,6 +239,8 @@ describe('Void Staff Item Implementation', () => {
         mr: 100,
         currentHp: 2000,
         maxHp: 2000,
+        blackCleaverStacks: 0,
+        vileDecayStacks: 0,
       },
       action: 'Q',
     })
@@ -238,8 +251,8 @@ describe('Void Staff Item Implementation', () => {
 
   it('should verify Void Staff impact in combat simulation', () => {
     const championsData = loadChampionsData()
-    const ahri = championsData.Ahri
-    const malphite = championsData.Malphite
+    const ahri = championsData['Ahri']!
+    const malphite = championsData['Malphite']!
 
     const voidStaff: Item = {
       id: '3135',
@@ -330,20 +343,6 @@ describe('Void Staff Item Implementation', () => {
         },
       ],
       duration: 3,
-      attackerBuffs: {
-        baron: false,
-        elder: false,
-        redBuff: false,
-        blueBuff: false,
-        dragons: { infernal: 0, mountain: 0, ocean: 0, cloud: 0, hextech: 0, chemtech: 0 },
-      },
-      defenderBuffs: {
-        baron: false,
-        elder: false,
-        redBuff: false,
-        blueBuff: false,
-        dragons: { infernal: 0, mountain: 0, ocean: 0, cloud: 0, hextech: 0, chemtech: 0 },
-      },
     })
 
     const simResultWithoutVoid = runCombatSimulation({
@@ -360,20 +359,6 @@ describe('Void Staff Item Implementation', () => {
         },
       ],
       duration: 3,
-      attackerBuffs: {
-        baron: false,
-        elder: false,
-        redBuff: false,
-        blueBuff: false,
-        dragons: { infernal: 0, mountain: 0, ocean: 0, cloud: 0, hextech: 0, chemtech: 0 },
-      },
-      defenderBuffs: {
-        baron: false,
-        elder: false,
-        redBuff: false,
-        blueBuff: false,
-        dragons: { infernal: 0, mountain: 0, ocean: 0, cloud: 0, hextech: 0, chemtech: 0 },
-      },
     })
 
     expect(simResultWithVoid.blueTeamTotalDamage).toBeGreaterThan(0)

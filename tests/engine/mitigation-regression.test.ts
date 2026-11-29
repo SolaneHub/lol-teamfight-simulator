@@ -14,10 +14,12 @@ function makeItem(name: string, id: string, desc: string): Item {
     id,
     name,
     description: desc,
-    plaintext: '',
+    colloq: '',
+    image: { full: `${id}.png`, sprite: '', group: 'item', x: 0, y: 0, w: 48, h: 48 },
     gold: { base: 3000, total: 3000, sell: 2100, purchasable: true },
     tags: [],
     stats: {},
+    maps: {},
   }
 }
 
@@ -51,6 +53,8 @@ const champ = (id: string): DraftSlot['champion'] => ({
     attackspeedperlevel: 0,
     attackspeed: 0.65,
   },
+  spells: [],
+  passive: { name: '', description: '' },
 })
 
 const slot = (id: number, side: 'blue' | 'red', items: (Item | null)[]): DraftSlot => ({
@@ -61,9 +65,15 @@ const slot = (id: number, side: 'blue' | 'red', items: (Item | null)[]): DraftSl
   items: [...items, null, null, null, null, null, null].slice(0, 6),
   itemStacks: [],
   level: 1,
-  spells: [null, null],
   runes: [],
-  statShards: [],
+  primaryPath: null,
+  primaryKeystone: null,
+  primaryRune1: null,
+  primaryRune2: null,
+  primaryRune3: null,
+  secondaryPath: null,
+  secondaryRune1: null,
+  secondaryRune2: null,
 })
 
 const PEN_ITEM = () => makeItem('Pen Test', '9001', '<attention>40</attention> Magic Penetration')
@@ -79,7 +89,7 @@ function thornDamage(attackerItems: (Item | null)[], defenderItems: (Item | null
   })
   const ev = res.events.find((e) => e.action.includes('Thornmail Reflect'))
   expect(ev).toBeDefined()
-  return ev?.amount
+  return ev!.amount
 }
 
 describe('Thornmail reflect mitigation', () => {

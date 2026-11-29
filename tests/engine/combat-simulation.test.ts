@@ -2,8 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { mapItem } from '@/data/itemService'
 import { type CombatAction, runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { calculateStats } from '@/engine/formulas/draftService'
-import type { Champion, DraftSlot } from '@/types'
+import type { Champion, DraftSlot, Item } from '@/types'
 import { loadChampionsData, loadItemsData } from '../helpers/ddragonFixture'
+
+const makeMockItem = (id: string, name: string, description: string): Item => ({
+  id,
+  name,
+  description,
+  colloq: '',
+  image: { full: `${id}.png`, sprite: '', group: 'item', x: 0, y: 0, w: 48, h: 48 },
+  gold: { base: 3000, total: 3000, sell: 2100, purchasable: true },
+  tags: [],
+  stats: {},
+  maps: {},
+})
 
 describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   const dariusChamp: Champion = {
@@ -153,11 +165,11 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     champion: dariusChamp,
     level: 11,
     items: [
-      {
-        id: '3071',
-        name: 'Black Cleaver',
-        description: '<attention>+400</attention> Health <attention>+55</attention> Attack Damage',
-      },
+      makeMockItem(
+        '3071',
+        'Black Cleaver',
+        '<attention>+400</attention> Health <attention>+55</attention> Attack Damage',
+      ),
       null,
       null,
       null,
@@ -188,11 +200,11 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     champion: garenChamp,
     level: 11,
     items: [
-      {
-        id: '3068',
-        name: 'Sunfire Aegis',
-        description: '<attention>+500</attention> Health <attention>+50</attention> Armor',
-      },
+      makeMockItem(
+        '3068',
+        'Sunfire Aegis',
+        '<attention>+500</attention> Health <attention>+50</attention> Armor',
+      ),
       null,
       null,
       null,
@@ -235,8 +247,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
 
     expect(result.duration).toBe(5.0)
 
-    const dariusResult = result.championResults[1]
-    const garenResult = result.championResults[6]
+    const dariusResult = result.championResults[1]!
+    const garenResult = result.championResults[6]!
 
     expect(dariusResult).toBeDefined()
     expect(garenResult).toBeDefined()
@@ -282,8 +294,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     expect(sunfireEvents.length).toBeGreaterThanOrEqual(3)
 
     // Verify timestamps are incremental and not all 0
-    expect(bleedEvents[0].timestamp).toBeGreaterThan(0)
-    expect(bleedEvents[1].timestamp).toBeGreaterThan(bleedEvents[0].timestamp)
+    expect(bleedEvents[0]!.timestamp).toBeGreaterThan(0)
+    expect(bleedEvents[1]!.timestamp).toBeGreaterThan(bleedEvents[0]!.timestamp)
   })
 
   it('correctly applies and refreshes Liandry and Blackfire burns', () => {
@@ -294,17 +306,16 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       champion: dariusChamp, // using dummy champ stats
       level: 11,
       items: [
-        {
-          id: '3151',
-          name: "Liandry's Torment",
-          description:
-            '<attention>+90</attention> Ability Power <attention>+300</attention> Health',
-        },
-        {
-          id: '2503',
-          name: 'Blackfire Torch',
-          description: '<attention>+90</attention> Ability Power <attention>+600</attention> Mana',
-        },
+        makeMockItem(
+          '3151',
+          "Liandry's Torment",
+          '<attention>+90</attention> Ability Power <attention>+300</attention> Health',
+        ),
+        makeMockItem(
+          '2503',
+          'Blackfire Torch',
+          '<attention>+90</attention> Ability Power <attention>+600</attention> Mana',
+        ),
         null,
         null,
         null,
@@ -329,7 +340,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Mid',
       champion: garenChamp,
       level: 11,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -366,6 +377,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       id: 'Seraphine',
       key: '147',
       name: 'Seraphine',
+      passive: { name: 'Stage Presence', description: '' },
       stats: {
         hp: 600,
         hpperlevel: 104,
@@ -430,11 +442,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       champion: seraChamp,
       level: 11,
       items: [
-        {
-          id: '3089',
-          name: "Rabadon's Deathcap",
-          description: '<attention>+140</attention> Ability Power',
-        },
+        makeMockItem('3089', "Rabadon's Deathcap", '<attention>+140</attention> Ability Power'),
         null,
         null,
         null,
@@ -460,7 +468,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Mid',
       champion: garenChamp,
       level: 11,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -504,17 +512,17 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     // 3rd cast: Q (Echo => single unified action with Echo badge and amplified double damage)
     const thirdQEvents = result.events.filter((e) => e.timestamp === 1.0 && e.action === 'Q')
     expect(thirdQEvents.length).toBe(1)
-    expect(thirdQEvents[0].action).toBe('Q')
-    expect(thirdQEvents[0].badges).toContain('🎶 Echo')
+    expect(thirdQEvents[0]!.action).toBe('Q')
+    expect(thirdQEvents[0]!.badges).toContain('🎶 Echo')
     // The Echo Q must deal MORE than 2x the first Q hit because the second soundwave scales with missing HP execute!
-    expect(thirdQEvents[0].amount).toBeGreaterThan(firstQEvents[0].amount * 2)
+    expect(thirdQEvents[0]!.amount).toBeGreaterThan(firstQEvents[0]!.amount * 2)
 
     // 4th action: AA fires Notes Volley
     const noteEvents = result.events.filter(
       (e) => e.action.includes('Notes') && e.timestamp === 1.5,
     )
     expect(noteEvents.length).toBe(1)
-    expect(noteEvents[0].amount).toBeGreaterThan(0)
+    expect(noteEvents[0]!.amount).toBeGreaterThan(0)
   })
 
   it('calculates spell cooldowns and scales with Ability Haste', async () => {
@@ -525,7 +533,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       champion: dariusChamp,
       level: 11,
       items: [
-        { id: '3071', name: 'Black Cleaver', description: '+20 Ability Haste' },
+        makeMockItem('3071', 'Black Cleaver', '+20 Ability Haste'),
         null,
         null,
         null,
@@ -564,7 +572,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Top',
       champion: dariusChamp,
       level: 11,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -584,7 +592,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Top',
       champion: garenChamp,
       level: 11,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -640,7 +648,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Top',
       champion: lowHpChamp,
       level: 1,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -668,8 +676,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     })
 
     // Target must be KO at t = 0.0s
-    expect(result.championResults[6].isKo).toBe(true)
-    expect(result.championResults[6].currentHp).toBe(0)
+    expect(result.championResults[6]!.isKo).toBe(true)
+    expect(result.championResults[6]!.currentHp).toBe(0)
     expect(result.terminationReason).toBe('ko')
     expect(result.timeToKill).toBe(0.0)
 
@@ -681,7 +689,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   it('terminates cleanly when combo sequence concludes without K.O. (combo_complete)', () => {
     const tankyChamp: Champion = {
       ...garenChamp,
-      stats: { ...garenChamp.stats, hp: 20000 },
+      stats: { ...garenChamp.stats, hp: 20_000 },
     }
 
     const giantTarget: DraftSlot = {
@@ -690,7 +698,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Top',
       champion: tankyChamp,
       level: 18,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -720,7 +728,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       defenderBuffs: defaultBuffs,
     })
 
-    expect(result.championResults[6].isKo).toBe(false)
+    expect(result.championResults[6]!.isKo).toBe(false)
     // Hemorrhage lasts 5s from 0.5s => ends at 5.5s
     expect(result.terminationReason).toBe('combo_complete')
     expect(result.timeToKill).toBeNull()
@@ -748,7 +756,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Jungle',
       champion: jarvanChamp,
       level: 10,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -768,7 +776,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Top',
       champion: garenChamp,
       level: 10,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -829,7 +837,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Support',
       champion: seraphineChamp,
       level: 10,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -849,7 +857,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       role: 'Top',
       champion: garenChamp,
       level: 10,
-      items: Array(6).fill(null),
+      items: new Array(6).fill(null),
       primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
@@ -883,7 +891,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     expect(wEventNormal?.healAmount).toBeUndefined()
     expect(wEventNormal?.badges).toBeUndefined()
 
-    const seraResult = res.championResults[1]
+    const seraResult = res.championResults[1]!
     expect(seraResult.currentShield).toBeGreaterThan(50)
     // When at full HP and gaining shield, total effective health percentage exceeds 100%!
     expect(seraResult.hpPct).toBeGreaterThan(100)
@@ -916,7 +924,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     const dftMage: DraftSlot = {
       id: 2,
       side: 'blue',
-      role: 'MID',
+      role: 'Mid',
       champion: {
         id: 'Lux',
         key: '99',
@@ -947,20 +955,21 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       } as Champion,
       level: 13,
       items: [
-        {
-          id: '3089',
-          name: "Rabadon's Deathcap",
-          description: '<attention>+140</attention> Ability Power',
-        },
+        makeMockItem('3089', "Rabadon's Deathcap", '<attention>+140</attention> Ability Power'),
       ],
       primaryKeystone: {
         id: 8992,
+        key: 'DeathfireTouch',
         name: 'Deathfire Touch',
         icon: 'perk-images/Styles/Sorcery/DeathfireTouch/DEATHFIRE_TOUCH_KEYSTONE.png',
+        shortDesc: '',
+        longDesc: '',
       },
+      primaryPath: null,
       primaryRune1: null,
       primaryRune2: null,
       primaryRune3: null,
+      secondaryPath: null,
       secondaryRune1: null,
       secondaryRune2: null,
       shardOffensive: null,
@@ -971,7 +980,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     const dummyEnemy: DraftSlot = {
       id: 7,
       side: 'red',
-      role: 'MID',
+      role: 'Mid',
       champion: {
         id: 'TargetDummy',
         key: '999',
@@ -1002,10 +1011,12 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       } as Champion,
       level: 13,
       items: [],
+      primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
       primaryRune2: null,
       primaryRune3: null,
+      secondaryPath: null,
       secondaryRune1: null,
       secondaryRune2: null,
       shardOffensive: null,
@@ -1037,8 +1048,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     expect(empoweredTicks.length).toBeGreaterThan(0)
 
     // Empowered tick damage should be significantly higher (~1.75x)
-    const normalDmg = normalTicks[0]?.amount
-    const empDmg = empoweredTicks[0]?.amount
+    const normalDmg = normalTicks[0]!.amount
+    const empDmg = empoweredTicks[0]!.amount
     expect(empDmg).toBeGreaterThan(normalDmg * 1.5)
   })
 
@@ -1046,7 +1057,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     const mageSlot: DraftSlot = {
       id: 1,
       side: 'blue',
-      role: 'MID',
+      role: 'Mid',
       champion: {
         id: 'Lux',
         key: '99',
@@ -1077,16 +1088,18 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       } as Champion,
       level: 11,
       items: [
-        {
-          id: '2503',
-          name: 'Blackfire Torch',
-          description: '<attention>+90</attention> Ability Power <attention>+600</attention> Mana',
-        },
+        makeMockItem(
+          '2503',
+          'Blackfire Torch',
+          '<attention>+90</attention> Ability Power <attention>+600</attention> Mana',
+        ),
       ],
+      primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
       primaryRune2: null,
       primaryRune3: null,
+      secondaryPath: null,
       secondaryRune1: null,
       secondaryRune2: null,
       shardOffensive: null,
@@ -1097,7 +1110,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     const dummyEnemy: DraftSlot = {
       id: 6,
       side: 'red',
-      role: 'MID',
+      role: 'Mid',
       champion: {
         id: 'TargetDummy',
         key: '999',
@@ -1128,10 +1141,12 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       } as Champion,
       level: 11,
       items: [],
+      primaryPath: null,
       primaryKeystone: null,
       primaryRune1: null,
       primaryRune2: null,
       primaryRune3: null,
+      secondaryPath: null,
       secondaryRune1: null,
       secondaryRune2: null,
       shardOffensive: null,
@@ -1253,17 +1268,28 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       name: 'Redemption',
       description: '<attention>+10%</attention> Heal and Shield Power',
     }
-    const bonusHspItem = {
-      id: '3114',
-      name: 'Forbidden Idol',
-      description: '<attention>+8%</attention> Heal and Shield Power',
-    }
+    const bonusHspItem = makeMockItem(
+      '3114',
+      'Forbidden Idol',
+      '<attention>+8%</attention> Heal and Shield Power',
+    )
 
     // Baseline: Darius without HSP items
     const baseActor: DraftSlot = {
       ...blueDariusSlot,
       id: 1,
-      items: [baseRedemptionItem, null, null, null, null, null],
+      items: [
+        makeMockItem(
+          baseRedemptionItem.id,
+          baseRedemptionItem.name,
+          baseRedemptionItem.description,
+        ),
+        null,
+        null,
+        null,
+        null,
+        null,
+      ],
     }
     const target: DraftSlot = {
       ...redGarenSlot,
@@ -1285,7 +1311,18 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     const boostedActor: DraftSlot = {
       ...blueDariusSlot,
       id: 1,
-      items: [baseRedemptionItem, bonusHspItem, null, null, null, null],
+      items: [
+        makeMockItem(
+          baseRedemptionItem.id,
+          baseRedemptionItem.name,
+          baseRedemptionItem.description,
+        ),
+        bonusHspItem,
+        null,
+        null,
+        null,
+        null,
+      ],
     }
 
     const resBoosted = runCombatSimulation({
@@ -1318,13 +1355,14 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
   const champs = loadChampionsData()
   const rawItems = loadItemsData()
 
-  const makeRealSlot = (
-    id: number,
-    team: 'blue' | 'red',
-    champKey: string,
-    itemIds: string[],
-    level = 11,
-  ): DraftSlot => {
+  const makeRealSlot = (params: {
+    id: number
+    team: 'blue' | 'red'
+    champKey: string
+    itemIds: string[]
+    level?: number
+  }): DraftSlot => {
+    const { id, team, champKey, itemIds, level = 11 } = params
     const champion = champs[champKey]!
     const items = Array.from({ length: 6 }, (_, i) => {
       const itemId = itemIds[i]
@@ -1333,20 +1371,40 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
     })
     return {
       id,
-      team,
-      role: team === 'blue' ? 'TOP' : 'MID',
+      side: team,
+      role: team === 'blue' ? 'Top' : 'Mid',
       champion,
       level,
       items,
       runes: [],
-      skillRanks: { Q: 5, W: 3, E: 1, R: 2 },
+      spellRanks: { q: 5, w: 3, e: 1, r: 2 },
+      primaryPath: null,
+      primaryKeystone: null,
+      primaryRune1: null,
+      primaryRune2: null,
+      primaryRune3: null,
+      secondaryPath: null,
+      secondaryRune1: null,
+      secondaryRune2: null,
     }
   }
 
   it('verifies shred, DoT, lifeline, cooldowns, and KO on real DDragon champions and items', () => {
     // Darius with Black Cleaver (3071) & Sterak's Gage (3053) vs Lux with Liandry's Torment (6653)
-    const darius = makeRealSlot(1, 'blue', 'Darius', ['3071', '3053'], 11)
-    const lux = makeRealSlot(6, 'red', 'Lux', ['6653'], 11)
+    const darius = makeRealSlot({
+      id: 1,
+      team: 'blue',
+      champKey: 'Darius',
+      itemIds: ['3071', '3053'],
+      level: 11,
+    })
+    const lux = makeRealSlot({
+      id: 6,
+      team: 'red',
+      champKey: 'Lux',
+      itemIds: ['6653'],
+      level: 11,
+    })
 
     const dariusStats = calculateStats(darius)
     const luxStats = calculateStats(lux)
@@ -1366,14 +1424,12 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
       duration: 10.0,
       enableAutoAttacks: true,
       autoCastSpells: true,
-      attackerBuffs: { conquerorStacks: 0, ptaExposed: false, lethalTempoStacks: 0 },
-      defenderBuffs: { conquerorStacks: 0, ptaExposed: false, lethalTempoStacks: 0 },
     })
 
     expect(res.terminationReason).toBeDefined()
-    if (typeof res.koTime === 'number') {
+    if (typeof res.timeToKill === 'number') {
       expect(res.terminationReason).toBe('ko')
-      expect(res.koTime).toBeLessThanOrEqual(10.0)
+      expect(res.timeToKill).toBeLessThanOrEqual(10.0)
     }
   })
 })
