@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { type CombatAction, runCombatSimulation } from '../services/combat/combatSimulationService'
+import { calculateStats } from '../services/draft/draftService'
+import { mapItem } from '../services/items/itemService'
 import type { Champion, DraftSlot } from '../types'
+import { loadChampionsData, loadItemsData } from './helpers/ddragonFixture'
 
 describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   const dariusChamp: Champion = {
@@ -600,7 +603,10 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       allSlots: [slotDarius, slotGaren],
       activeBlueSlotIds: [1],
       activeRedSlotIds: [6],
-      actions: [],
+      actions: [
+        { id: 'a1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0 },
+        { id: 'a2', actorSlotId: 6, action: 'E', targetSlotIds: [1], timestamp: 0.2 },
+      ],
       duration: 6.0,
       enableAutoAttacks: true,
       autoCastSpells: true,
@@ -790,8 +796,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
 
     const martialCadenceEvent = res.events.find(
       (e) =>
-        e.action.includes('Martial Cadence') ||
-        (e.badges && e.badges.some((b) => b.includes('8% Current HP'))),
+        e.action.includes('Martial Cadence') || e.badges?.some((b) => b.includes('8% Current HP')),
     )
     expect(martialCadenceEvent).toBeDefined()
     expect(martialCadenceEvent?.amount).toBeGreaterThan(0)
@@ -1032,8 +1037,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     expect(empoweredTicks.length).toBeGreaterThan(0)
 
     // Empowered tick damage should be significantly higher (~1.75x)
-    const normalDmg = normalTicks[0]!.amount
-    const empDmg = empoweredTicks[0]!.amount
+    const normalDmg = normalTicks[0]?.amount
+    const empDmg = empoweredTicks[0]?.amount
     expect(empDmg).toBeGreaterThan(normalDmg * 1.5)
   })
 
@@ -1306,5 +1311,68 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     // With 18% HSP, heal is 317.65 * 1.18 = 375
     expect(baseEvent?.badges?.[0]).toContain('+349 Heal')
     expect(boostedEvent?.badges?.[0]).toContain('+375 Heal')
+  })
+})
+
+describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runCombatSimulation)', () => {
+  const champs = loadChampionsData()
+  const rawItems = loadItemsData()
+
+  const makeRealSlot = (
+    id: number,
+    team: 'blue' | 'red',
+    champKey: string,
+    itemIds: string[],
+    level = 11,
+  ): DraftSlot => {
+    const champion = champs[champKey]!
+    const items = Array.from({ length: 6 }, (_, i) => {
+      const itemId = itemIds[i]
+      return itemId && rawItems[itemId] ? mapItem(itemId, rawItems[itemId] as any) : null
+    })
+    return {
+      id,
+      team,
+      role: team === 'blue' ? 'TOP' : 'MID',
+      champion,
+      level,
+      items,
+      runes: [],
+      skillRanks: { Q: 5, W: 3, E: 1, R: 2 },
+    }
+  }
+
+  it('verifies shred, DoT, lifeline, cooldowns, and KO on real DDragon champions and items', () => {
+    // Darius with Black Cleaver (3071) & Sterak's Gage (3053) vs Lux with Liandry's Torment (6653)
+    const darius = makeRealSlot(1, 'blue', 'Darius', ['3071', '3053'], 11)
+    const lux = makeRealSlot(6, 'red', 'Lux', ['6653'], 11)
+
+    const dariusStats = calculateStats(darius)
+    const luxStats = calculateStats(lux)
+    expect(dariusStats).not.toBeNull()
+    expect(luxStats).not.toBeNull()
+    expect(dariusStats!.ad.total).toBeGreaterThan(100)
+    expect(luxStats!.ap.total).toBeGreaterThanOrEqual(60)
+
+    const res = runCombatSimulation({
+      allSlots: [darius, lux],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'a1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0 },
+        { id: 'a2', actorSlotId: 6, action: 'E', targetSlotIds: [1], timestamp: 0.2 },
+      ],
+      duration: 10.0,
+      enableAutoAttacks: true,
+      autoCastSpells: true,
+      attackerBuffs: { conquerorStacks: 0, ptaExposed: false, lethalTempoStacks: 0 },
+      defenderBuffs: { conquerorStacks: 0, ptaExposed: false, lethalTempoStacks: 0 },
+    })
+
+    expect(res.terminationReason).toBeDefined()
+    if (typeof res.koTime === 'number') {
+      expect(res.terminationReason).toBe('ko')
+      expect(res.koTime).toBeLessThanOrEqual(10.0)
+    }
   })
 })

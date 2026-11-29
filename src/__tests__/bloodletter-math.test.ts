@@ -1,5 +1,3 @@
-import fs from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   BLOODLETTER_TIERS,
@@ -12,14 +10,8 @@ import {
   extractBloodletterChampionProfile,
   mapBloodletterMrToChartX,
 } from '@/engine/bloodletterMath'
-import type { Champion } from '@/types'
-
-const latestPatch = (
-  JSON.parse(fs.readFileSync(path.resolve('public/ddragon/latest.json'), 'utf8')) as {
-    patch: string
-  }
-).patch
-const champsJsonPath = path.resolve(`public/ddragon/${latestPatch}/championFull.json`)
+import { computeEffectiveResistance } from '@/engine/mitigation'
+import { loadChampionsData } from './helpers/ddragonFixture'
 
 describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
   it('computes exact 4-stack MR shred (30%) and Riot 4-step mitigation order before flat pen', () => {
@@ -97,10 +89,7 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
   })
 
   it('classifies all 24 curated AP bruisers & DoT mages into Z–G tiers and rates Brand/Rumble BUILD', () => {
-    const champsData = JSON.parse(fs.readFileSync(champsJsonPath, 'utf8')).data as Record<
-      string,
-      Champion
-    >
+    const champsData = loadChampionsData()
     const allChamps = Object.values(champsData)
 
     const groups = computeBloodletterTierList(allChamps, {
@@ -117,8 +106,8 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
     expect(total).toBe(27)
 
     // Frontline aura (Amumu) must outrank backline burst (Lux) as a Bloodletter carrier
-    const amumuProf = extractBloodletterChampionProfile(champsData['Amumu']!)
-    const luxProf = extractBloodletterChampionProfile(champsData['Lux']!)
+    const amumuProf = extractBloodletterChampionProfile(champsData.Amumu!)
+    const luxProf = extractBloodletterChampionProfile(champsData.Lux!)
     expect(amumuProf.role).toBe('frontline_aura')
     expect(luxProf.role).toBe('backline_burst')
     const amumuRes = computeBloodletterAnalysis({
@@ -145,7 +134,7 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
       evaluateBloodletterChampionFit(luxProf, luxRes, 1).score,
     )
 
-    const brandProf = extractBloodletterChampionProfile(champsData['Brand']!)
+    const brandProf = extractBloodletterChampionProfile(champsData.Brand!)
     const brandRes = computeBloodletterAnalysis({
       targetMr: 120,
       baseMagicDamage: brandProf.baseRotationMagicDmg,
@@ -252,9 +241,9 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
       championStackRatePerSec: 3.2,
     })
     expect(matrix).toHaveLength(4)
-    expect(matrix[0]!.cells).toHaveLength(4)
+    expect(matrix[0]?.cells).toHaveLength(4)
     // Quad AP vs Tank (220 MR) must always favor Bloodletter's Curse
-    expect(matrix[3]!.cells[3]!.winner).toBe('BLOODLETTER')
+    expect(matrix[3]?.cells[3]?.winner).toBe('BLOODLETTER')
 
     const curves = computePenComparisonCurves({
       targetMr: 100,
@@ -268,5 +257,53 @@ describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {
     expect(curves.bloodletterPolyline.split(' ')).toHaveLength(9)
     expect(curves.voidStaffPolyline.split(' ')).toHaveLength(9)
     expect(curves.cryptbloomPolyline.split(' ')).toHaveLength(9)
+  })
+
+  it('maintains monotonicity, crossover, and consistency with computeEffectiveResistance', () => {
+    const base = {
+      baseMagicDamage: 1000,
+      vileDecayStacks: 4,
+      alliedApSources: 1,
+      fightDurationSec: 6,
+      spellHitRatePct: 90,
+      championStackRatePerSec: 3.5,
+    }
+
+    const mrSweep = [40, 80, 140, 220]
+    const mrResults = mrSweep.map((targetMr) =>
+      computeBloodletterAnalysis({ ...base, targetMr }, { sorcerersShoes: true }),
+    )
+    for (let i = 1; i < mrResults.length; i++) {
+      expect(mrResults[i]!.bloodletterPersonalDmg).toBeLessThan(
+        mrResults[i - 1]!.bloodletterPersonalDmg,
+      )
+      expect(mrResults[i]!.voidStaffPersonalDmg).toBeLessThan(
+        mrResults[i - 1]!.voidStaffPersonalDmg,
+      )
+    }
+
+    for (let i = 0; i < mrSweep.length; i++) {
+      const expected = computeEffectiveResistance(mrSweep[i]!, {
+        percentShreds: [mrResults[i]!.shredPct / 100],
+        flatPen: 12,
+      })
+      expect(mrResults[i]!.effectiveMrAfterShred).toBeCloseTo(expected.effectiveResistance, 4)
+    }
+
+    // Crossover: Void Staff wins solo (0 allies), Bloodletter overtakes with allied AP sources
+    const allySweep = [0, 1, 2, 3]
+    const allyResults = allySweep.map((alliedApSources) =>
+      computeBloodletterAnalysis({ ...base, targetMr: 140, alliedApSources }),
+    )
+    for (let i = 1; i < allyResults.length; i++) {
+      expect(allyResults[i]!.bloodletterTeamDmg).toBeGreaterThan(
+        allyResults[i - 1]!.bloodletterTeamDmg,
+      )
+      expect(allyResults[i]!.bloodletterVsVoidTeamPct).toBeGreaterThan(
+        allyResults[i - 1]!.bloodletterVsVoidTeamPct,
+      )
+    }
+    expect(allyResults[0]!.bloodletterVsVoidTeamPct).toBeLessThan(0)
+    expect(allyResults[allyResults.length - 1]!.bloodletterVsVoidTeamPct).toBeGreaterThan(0)
   })
 })
