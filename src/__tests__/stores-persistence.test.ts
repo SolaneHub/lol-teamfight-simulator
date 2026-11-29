@@ -7,6 +7,7 @@ import {
   resetActivePatch,
   setActivePatch,
 } from '@/services/champions/championService'
+import { runeService } from '@/services/runes/runeService'
 import {
   CALCULATOR_PERSIST_DEBOUNCE_MS,
   CALCULATOR_SCHEMA_VERSION,
@@ -16,6 +17,9 @@ import {
   useCalculatorStore,
 } from '@/stores/calculator'
 import { useDDragonStore } from '@/stores/ddragon'
+import { useDraftStore } from '@/stores/draft'
+import { readStorage, writeStorage } from '@/stores/persistence'
+import { loadChampionsData } from './helpers/ddragonFixture'
 
 const createMemoryStorage = (seed: Record<string, string> = {}) => {
   const data = new Map(Object.entries(seed))
@@ -223,5 +227,99 @@ describe('ddragon patch persistence and activePatch', () => {
     setActivePatch('../evil')
     expect(getActivePatch()).toBe('14.1.1')
     expect(getChampionIconUrl('Ahri', '13.1.1')).toContain('/cdn/13.1.1/')
+  })
+
+  it('runeService.getRunes returns [] gracefully when offline (all fetches fail)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Network offline')))
+    const runes = await runeService.getRunes('16.99.1')
+    expect(runes).toEqual([])
+  })
+})
+
+describe('calculatorStore full serialization round-trip', () => {
+  it('persists and rehydrates all calculator state fields across fresh stores', async () => {
+    const mem = createMemoryStorage()
+    vi.stubGlobal('localStorage', mem.storage)
+
+    const calc1 = useCalculatorStore()
+    calc1.selectedAttackerSlotId = 3
+    calc1.selectedDefenderSlotId = 8
+    calc1.selectedAttackerSlotIds = [3, 4]
+    calc1.selectedDefenderSlotIds = [8, 9]
+    calc1.testDuration = 12
+    calc1.enforceCooldowns = false
+    calc1.attackerBuffs.baron = true
+    calc1.attackerBuffs.infernal = 3
+    calc1.defenderBuffs.mountain = 2
+    calc1.addTeamfightAction(3, 'Q', [8, 9])
+    calc1.addTeamfightAction(4, 'AA', [8])
+
+    await flushPersist()
+    expect(mem.setItem).toHaveBeenCalledTimes(1)
+
+    setActivePinia(createPinia())
+    const calc2 = useCalculatorStore()
+    expect(calc2.selectedAttackerSlotId).toBe(3)
+    expect(calc2.selectedDefenderSlotId).toBe(8)
+    expect(calc2.selectedAttackerSlotIds).toEqual([3, 4])
+    expect(calc2.selectedDefenderSlotIds).toEqual([8, 9])
+    expect(calc2.testDuration).toBe(12)
+    expect(calc2.enforceCooldowns).toBe(false)
+    expect(calc2.attackerBuffs.baron).toBe(true)
+    expect(calc2.attackerBuffs.infernal).toBe(3)
+    expect(calc2.defenderBuffs.mountain).toBe(2)
+    expect(calc2.teamfightActions).toEqual([
+      { id: 'act-1', actorSlotId: 3, action: 'Q', targetSlotIds: [8, 9] },
+      { id: 'act-2', actorSlotId: 4, action: 'AA', targetSlotIds: [8] },
+    ])
+  })
+})
+
+describe('draftStore integration and reset', () => {
+  it('assigns real DDragon champions, prevents duplicates, and resets all 10 slots cleanly', () => {
+    const champions = loadChampionsData()
+    const ahri = champions.Ahri
+    const jinx = champions.Jinx
+    expect(ahri).toBeDefined()
+    expect(jinx).toBeDefined()
+
+    const draft = useDraftStore()
+    expect(draft.selectedSlotId).toBe(1)
+
+    draft.assignChampion(ahri!)
+    expect(draft.blueDraft[0]?.champion?.id).toBe('Ahri')
+    expect(draft.activeCustomizerSlot?.id).toBe(1)
+
+    // Duplicate champion is ignored
+    draft.autoAdvance()
+    expect(draft.selectedSlotId).toBe(2)
+    draft.assignChampion(ahri!)
+    expect(draft.blueDraft[1]?.champion).toBeNull()
+
+    // Assign second champion
+    draft.assignChampion(jinx!)
+    expect(draft.blueDraft[1]?.champion?.id).toBe('Jinx')
+
+    // Reset clears all 10 slots, preserves Bot 7-slot invariant, and resets selection
+    draft.resetDraft()
+    expect(draft.selectedSlotId).toBe(1)
+    expect(draft.activeCustomizerSlot).toBeNull()
+    expect(draft.blueDraft.every((s) => s.champion === null && s.level === 1)).toBe(true)
+    expect(draft.redDraft.every((s) => s.champion === null && s.level === 1)).toBe(true)
+    expect(draft.blueDraft.find((s) => s.role === 'Bot')?.items).toHaveLength(7)
+    expect(draft.blueDraft.find((s) => s.role === 'Top')?.items).toHaveLength(6)
+    expect(draft.redDraft.find((s) => s.role === 'Bot')?.items).toHaveLength(7)
+  })
+})
+
+describe('persistence.ts helpers', () => {
+  it('reads and writes when localStorage is available and degrades safely when missing', () => {
+    expect(readStorage('missing-key')).toBeNull()
+    writeStorage('missing-key', 'value')
+
+    const mem = createMemoryStorage()
+    vi.stubGlobal('localStorage', mem.storage)
+    writeStorage('test-key', 'hello')
+    expect(readStorage('test-key')).toBe('hello')
   })
 })
