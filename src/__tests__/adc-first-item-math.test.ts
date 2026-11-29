@@ -5,6 +5,7 @@ import {
   computeAdcFirstItemDecisionMatrix,
   mapHpToChartX,
 } from '@/engine/adcFirstItemMath'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 
 describe('ADC 1st Item Study — Yun Tal Wildarrows vs Kraken Slayer vs BotRK', () => {
   it('favors Kraken Slayer at 1st item spike vs squishies when Yun Tal is not yet stacked', () => {
@@ -107,9 +108,9 @@ describe('ADC 1st Item Study — Yun Tal Wildarrows vs Kraken Slayer vs BotRK', 
     }
     const matrix = computeAdcFirstItemDecisionMatrix(base)
     expect(matrix).toHaveLength(4)
-    expect(matrix[0]!.cells).toHaveLength(4)
-    expect(matrix[0]!.cells[0]!.winner).toBe('KRAKEN') // 1800 HP Squishy
-    expect(matrix[3]!.cells[1]!.winner).toBe('BOTRK') // 4600 HP Tank
+    expect(matrix[0]?.cells).toHaveLength(4)
+    expect(matrix[0]?.cells[0]?.winner).toBe('KRAKEN') // 1800 HP Squishy
+    expect(matrix[3]?.cells[1]?.winner).toBe('BOTRK') // 4600 HP Tank
 
     const curves = computeAdcFirstItemCurves(base)
     expect(curves.yunTalPolyline.split(' ')).toHaveLength(9)
@@ -152,5 +153,50 @@ describe('ADC 1st Item Study — Yun Tal Wildarrows vs Kraken Slayer vs BotRK', 
       fightDurationSec: 6,
     })
     expect(lateCrit.winner).toBe('YUN_TAL') // Yun Tal + IE (100% Crit)
+  })
+
+  it('maintains monotonicity, crossover, and consistency with computeEffectiveResistance', () => {
+    const base = {
+      championLevel: 11,
+      baseAd: 105,
+      existingBonusAsPct: 35,
+      existingCritPct: 0,
+      hasInfinityEdge: false,
+      armorPenPct: 15,
+      yunTalStacked: false,
+      isRanged: true,
+      targetMaxHp: 2400,
+      fightDurationSec: 6,
+    }
+
+    const armorSweep = [40, 80, 140, 220]
+    const armorResults = armorSweep.map((targetArmor) =>
+      computeAdcFirstItemAnalysis({ ...base, targetArmor }),
+    )
+    for (let i = 1; i < armorResults.length; i++) {
+      expect(armorResults[i]!.yunTal.dps).toBeLessThan(armorResults[i - 1]!.yunTal.dps)
+      expect(armorResults[i]!.kraken.dps).toBeLessThan(armorResults[i - 1]!.kraken.dps)
+      expect(armorResults[i]!.botrk.dps).toBeLessThan(armorResults[i - 1]!.botrk.dps)
+    }
+
+    for (let i = 0; i < armorSweep.length; i++) {
+      const expectedMit = computeEffectiveResistance(armorSweep[i]!, {
+        percentPens: [base.armorPenPct / 100],
+      })
+      expect(armorResults[i]!.physicalDamageMultiplier).toBeCloseTo(expectedMit.damageMultiplier, 2)
+    }
+
+    // HP sweep: BotRK DPS increases monotonically with targetMaxHp and crosses over Kraken
+    const hpSweep = [1600, 2600, 3600, 4800]
+    const hpResults = hpSweep.map((targetMaxHp) =>
+      computeAdcFirstItemAnalysis({ ...base, targetArmor: 100, targetMaxHp }),
+    )
+    for (let i = 1; i < hpResults.length; i++) {
+      expect(hpResults[i]!.botrk.dps).toBeGreaterThan(hpResults[i - 1]!.botrk.dps)
+    }
+    expect(hpResults[0]!.kraken.dps).toBeGreaterThan(hpResults[0]!.botrk.dps)
+    expect(hpResults[hpResults.length - 1]!.botrk.dps).toBeGreaterThan(
+      hpResults[hpResults.length - 1]!.kraken.dps,
+    )
   })
 })

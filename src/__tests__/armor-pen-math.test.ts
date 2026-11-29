@@ -6,6 +6,7 @@ import {
   GOLD_DIFF_AD_EQUIV,
   mapArmorToChartX,
 } from '@/engine/armorPenMath'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 
 describe("Armor Pen Study — Lord Dominik's Regards vs The Collector vs Mortal Reminder", () => {
   it('favors The Collector on pure damage vs squishies (low Armor, 0 bonus HP)', () => {
@@ -106,15 +107,63 @@ describe("Armor Pen Study — Lord Dominik's Regards vs The Collector vs Mortal 
     }
     const matrix = computeArmorPenDecisionMatrix(base)
     expect(matrix).toHaveLength(4)
-    expect(matrix[0]!.cells).toHaveLength(4)
-    expect(matrix[0]!.cells[0]!.recommendedItem).toBe('COLLECTOR') // +0 Bonus HP, Squishy 60 Armor
-    expect(matrix[1]!.cells[1]!.recommendedItem).toBe('MORTAL_REMINDER') // +500 Bonus HP, Bruiser 120 Armor (break-even ≤ 350 HP)
-    expect(matrix[3]!.cells[3]!.recommendedItem).toBe('LDR') // +1500 Bonus HP, Tank 260 Armor
-    expect(matrix[3]!.cells[3]!.mortalBreakEvenHealHp).toBeGreaterThan(0)
+    expect(matrix[0]?.cells).toHaveLength(4)
+    expect(matrix[0]?.cells[0]?.recommendedItem).toBe('COLLECTOR') // +0 Bonus HP, Squishy 60 Armor
+    expect(matrix[1]?.cells[1]?.recommendedItem).toBe('MORTAL_REMINDER') // +500 Bonus HP, Bruiser 120 Armor (break-even ≤ 350 HP)
+    expect(matrix[3]?.cells[3]?.recommendedItem).toBe('LDR') // +1500 Bonus HP, Tank 260 Armor
+    expect(matrix[3]?.cells[3]?.mortalBreakEvenHealHp).toBeGreaterThan(0)
 
     const curves = computeArmorPenComparisonCurves(base)
     expect(curves.ldrPolyline.split(' ')).toHaveLength(9)
     expect(curves.collectorPolyline.split(' ')).toHaveLength(9)
     expect(curves.mortalPolyline.split(' ')).toHaveLength(9)
+  })
+
+  it('maintains monotonicity, crossover, and consistency with computeEffectiveResistance', () => {
+    const base = {
+      currentAd: 220,
+      existingCritPct: 50,
+      hasInfinityEdge: true,
+      targetBonusHp: 500,
+      attackCount: 6,
+      equalizeGold: true,
+      allyHasGrievousWounds: false,
+      includeCollectorExecute: true,
+    }
+
+    const armorSweep = [40, 80, 140, 200, 280]
+    const results = armorSweep.map((targetArmor) =>
+      computeArmorPenAnalysis({ ...base, targetArmor }),
+    )
+
+    for (let i = 1; i < results.length; i++) {
+      expect(results[i]!.ldrDamage).toBeLessThan(results[i - 1]!.ldrDamage)
+      expect(results[i]!.collectorDamage).toBeLessThan(results[i - 1]!.collectorDamage)
+      expect(results[i]!.mortalDamage).toBeLessThan(results[i - 1]!.mortalDamage)
+    }
+
+    // Crossover: Collector beats LDR at 40 Armor, LDR beats Collector at 280 Armor
+    expect(results[0]!.collectorDamage).toBeGreaterThan(results[0]!.ldrDamage)
+    expect(results[results.length - 1]!.ldrDamage).toBeGreaterThan(
+      results[results.length - 1]!.collectorDamage,
+    )
+
+    // Consistency with computeEffectiveResistance
+    for (let i = 0; i < armorSweep.length; i++) {
+      const armor = armorSweep[i]!
+      const res = results[i]!
+      expect(res.ldrEffectiveArmor).toBeCloseTo(
+        computeEffectiveResistance(armor, { percentPens: [0.35] }).effectiveResistance,
+        4,
+      )
+      expect(res.collectorEffectiveArmor).toBeCloseTo(
+        computeEffectiveResistance(armor, { flatPen: 10 }).effectiveResistance,
+        4,
+      )
+      expect(res.mortalEffectiveArmor).toBeCloseTo(
+        computeEffectiveResistance(armor, { percentPens: [0.3] }).effectiveResistance,
+        4,
+      )
+    }
   })
 })
