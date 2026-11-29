@@ -3,10 +3,16 @@ import type { Champion, ChampionImage, ChampionPassive, ChampionSpells } from '.
 let activePatch = 'latest'
 
 export const setActivePatch = (patch: string) => {
-  if (patch) activePatch = patch
+  if (patch === 'latest' || /^\d+\.\d+\.\d+$/.test(patch)) {
+    activePatch = patch
+  }
 }
 
 export const getActivePatch = (): string => activePatch
+
+export const resetActivePatch = (): void => {
+  activePatch = 'latest'
+}
 
 export const getBaseUrl = (patch: string = activePatch) =>
   `https://ddragon.leagueoflegends.com/cdn/${patch}/data/en_US`

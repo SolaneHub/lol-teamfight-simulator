@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { championService, itemService, runeService, setActivePatch } from '@/services'
 import type { Champion, Item, RuneKeystone } from '@/types'
+import { readStorage, writeStorage } from './persistence'
 
 export const useDDragonStore = defineStore('ddragon', () => {
   const allChampions = ref<Champion[]>([])
@@ -10,7 +11,7 @@ export const useDDragonStore = defineStore('ddragon', () => {
   const spellFormulasData = ref<Record<string, Record<string, unknown>>>({})
   const availablePatches = ref<string[]>([])
   const latestPatchVersion = ref<string>('')
-  const currentPatch = ref<string>(localStorage.getItem('selectedPatch') || 'latest')
+  const currentPatch = ref<string>(readStorage('selectedPatch') || 'latest')
   const isLoading = ref(false)
   const isPatchLoading = ref(false)
   const error = ref<string | null>(null)
@@ -30,7 +31,7 @@ export const useDDragonStore = defineStore('ddragon', () => {
             !availablePatches.value.includes(currentPatch.value)
           ) {
             currentPatch.value = 'latest'
-            localStorage.setItem('selectedPatch', currentPatch.value)
+            writeStorage('selectedPatch', currentPatch.value)
           }
           return availablePatches.value
         }
@@ -56,7 +57,7 @@ export const useDDragonStore = defineStore('ddragon', () => {
 
       if (currentPatch.value === 'latest' || !topPatches.includes(currentPatch.value)) {
         currentPatch.value = 'latest'
-        localStorage.setItem('selectedPatch', currentPatch.value)
+        writeStorage('selectedPatch', currentPatch.value)
       }
       return topPatches
     } catch (err) {
@@ -133,7 +134,7 @@ export const useDDragonStore = defineStore('ddragon', () => {
   const setPatch = async (newPatch: string) => {
     if (newPatch === currentPatch.value && allChampions.value.length > 0) return
     currentPatch.value = newPatch
-    localStorage.setItem('selectedPatch', newPatch)
+    writeStorage('selectedPatch', newPatch)
     isPatchLoading.value = true
     try {
       await loadData(newPatch)
