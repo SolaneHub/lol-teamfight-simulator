@@ -138,7 +138,9 @@
           :combat-results="combatResults"
           :action-creator-time="actionCreatorTime"
         />
+      </div>
       <SquadPanel side="red" :draft="redDraft" :selected-slot-ids="selectedDefenderSlotIds" :selected-slots="selectedDefenderSlots" :get-calculated-stats-for-slot="getCalculatedStatsForSlot" :get-champion-end-state="getChampionEndState" @toggle-slot="toggleDefenderSlot" @open-workbench="openWorkbenchForSlot" />
+    </div>
   </div>
 </template>
 
@@ -146,6 +148,11 @@
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import ActionsSequence from '@/components/calculator/ActionsSequence.vue'
+import CombatLogFeed from '@/components/calculator/CombatLogFeed.vue'
+import ComboBuilder from '@/components/calculator/ComboBuilder.vue'
+import MatchupScoreboard from '@/components/calculator/MatchupScoreboard.vue'
+import SquadPanel from '@/components/calculator/SquadPanel.vue'
 import {
   calculateMonsterBuffStats,
   calculateStats,
@@ -161,11 +168,6 @@ import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import type { DraftSlot } from '@/types'
 import { getBadgeDisplay, getDoTIconUrl } from '@/utils/calculatorDisplay'
-import SquadPanel from '@/components/calculator/SquadPanel.vue'
-import MatchupScoreboard from '@/components/calculator/MatchupScoreboard.vue'
-import ComboBuilder from '@/components/calculator/ComboBuilder.vue'
-import ActionsSequence from '@/components/calculator/ActionsSequence.vue'
-import CombatLogFeed from '@/components/calculator/CombatLogFeed.vue'
 
 const router = useRouter()
 const draftStore = useDraftStore()
