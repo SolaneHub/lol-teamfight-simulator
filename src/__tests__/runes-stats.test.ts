@@ -4,6 +4,7 @@ import { calculateStats } from '../services/draft/draftService'
 import { getItemIconUrl, mapItem } from '../services/items/itemService'
 import { getEquippedStackableRunes, getRuneStackValue } from '../services/runes/runeStackService'
 import type { Champion, DraftSlot, Rune } from '../types'
+import { getLatestPatch } from './helpers/ddragonFixture'
 
 const mockChampionAP: Champion = {
   id: 'Ahri',
@@ -462,7 +463,7 @@ describe('Domination Tree Runes', () => {
     expect(mapped.maps['11']).toBe(true)
     expect(mapped.stats.FlatPhysicalDamageMod).toBe(80)
     expect(mapped.stats.FlatCritChanceMod).toBe(0.25)
-    expect(getItemIconUrl(mapped, '16.17.1')).toContain('3031_marksman_t3_infinityedge.png')
+    expect(getItemIconUrl(mapped, getLatestPatch())).toContain('3031_marksman_t3_infinityedge.png')
   })
 })
 
@@ -561,8 +562,8 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
       runeStacks: { legendAlacrity: 10 },
     })
     const stats10 = calculateStats(slot10)
-    expect(stats10!.as.total).toBeGreaterThan(stats0!.as.total)
-    expect(stats10!.as.total).toBeCloseTo(0.738, 2)
+    expect(stats10?.as.total).toBeGreaterThan(stats0?.as.total)
+    expect(stats10?.as.total).toBeCloseTo(0.738, 2)
   })
 
   it('scales Legend: Bloodline lifesteal and grants +85 HP at 15 stacks', () => {
