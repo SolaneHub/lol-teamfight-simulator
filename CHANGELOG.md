@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] - 2026-11-29
+
+### Added
+- **4 Theorycrafting Study Labs**:
+  - **Echoes of Helia Study Lab**: Mathematical modeling, soul shard procs, and interactive break-even analysis.
+  - **Bloodletter's Curse Study Lab**: Carrier role profiling, MR shred stacking, and teamfight value analysis.
+  - **Armor Penetration Study Lab**: Lethality vs. % Armor Pen curves and Mortal Reminder vs. Lord Dominik's Regards break-even calculations.
+  - **ADC 1st Item Study Lab**: Decision matrix comparing Kraken Slayer, Blade of the Ruined King, and Yun Tal Wildarrows across target HP/Armor profiles.
+- **Runes Combat Triggers & Stack UI**:
+  - Added combat rune triggers and interactive stack UI support for scaling runes and items.
+- **Versioned Persistence & Store Safety**:
+  - Added Node-safe `localStorage` wrapper (`src/stores/persistence.ts`) with `schemaVersion: 1`, migration/fallback handling, debounced writes in `calculator.ts`, deterministic action IDs, and `resetActivePatch` in `championService.ts`.
+
+### Changed / Refactored
+- **Modular Combat Engine (`src/services/combat/`)**:
+  - Decomposed the 3,035-line `combatSimulationService.ts` monolith into 5 cohesive modules (`types.ts`, `participantInit.ts`, `damagePipeline.ts`, `dotEngine.ts`, `actionExecutor.ts`) plus a lean 267-line orchestrator.
+  - Unified all damage mitigation calculations onto `src/engine/mitigation.ts` (including `computeEffectiveResistanceValue`).
+- **Item Stat Parser Deduplication**:
+  - Unified HTML stat parsing between `parseItemStatsFromDescription` and `parseStatsFromDescription` in `src/services/items/itemService.ts` while preserving public exports.
+- **Tooling & UI Polish**:
+  - Migrated linting/formatting to **Biome** (`check`, `check:ci`) and improved responsive accessibility (a11y) and Largest Contentful Paint (LCP) UI performance.
+  - Removed orphaned `src/views/BrowserView.vue` and unused interfaces in `src/engine/types.ts`.
+
+### Fixed
+- **Thornmail Reflect Bug**: Fixed Thornmail reflect damage calculation and mitigation handling in the unified combat pipeline.
+- **Template Syntax**: Removed duplicate closing `</script>` tag in `AbilityKitInspector.vue` and normalized trailing newline in `calculatorDisplay.ts`.
+
+### Testing & CI
+- **Draft-to-Sim Integration & Mitigation Regression Suites**:
+  - Added `src/__tests__/integration-draft-to-sim.test.ts` (full 5v5 simulation on real DDragon `16.23.1` data), `src/__tests__/mitigation-regression.test.ts`, and `src/__tests__/stores-persistence.test.ts`.
+- **Custom Isolated Test Harness (`tests/harness/`)**:
+  - Added `vitest.harness.config.ts` with 120 seeded invariant tests, 10 golden scenarios, and micro-benchmark performance budgets (`p95 < 16ms` / `< 50ms`).
+- **Playwright E2E & Release Gates**:
+  - Added `playwright.config.ts` and `tests/e2e/smoke-flows.spec.ts` covering Chromium Desktop and Mobile viewports.
+  - Added `test:e2e` and `verify:release` scripts and integrated `check:ci`, `test:harness`, `test:pipeline`, and `test:e2e` into `.github/workflows/deploy.yml`.
+
 ## [1.4.0] - 2026-09-10
 
 ### Added
