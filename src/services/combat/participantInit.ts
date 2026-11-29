@@ -1,0 +1,249 @@
+import type { DraftSlot } from '@/types'
+import { calculateStats } from '../draft/draftService'
+import { detectItemPassives } from '../items/itemPassiveService'
+import { calculateMonsterBuffStats, type SideBuffs } from '../monsters/monsterService'
+import type { InternalParticipantState, SimulationContext } from './types'
+
+export function getSpellBaseCooldown(slot: DraftSlot, spellKey: 'Q' | 'W' | 'E' | 'R'): number {
+  if (!slot || !slot.champion || !slot.champion.spells) {
+    const defaults = { Q: 8, W: 10, E: 12, R: 90 }
+    return defaults[spellKey]
+  }
+  const spellIndex = { Q: 0, W: 1, E: 2, R: 3 }[spellKey]
+  const spell = slot.champion.spells[spellIndex]
+  if (!spell || !spell.cooldown || !Array.isArray(spell.cooldown) || spell.cooldown.length === 0) {
+    const defaults = { Q: 8, W: 10, E: 12, R: 90 }
+    return defaults[spellKey]
+  }
+  const rankKey = spellKey.toLowerCase() as 'q' | 'w' | 'e' | 'r'
+  const rank = slot.spellRanks?.[rankKey] ?? (spellKey === 'R' ? 3 : 5)
+  const clampedRank = Math.max(1, Math.min(spell.cooldown.length, rank))
+  return spell.cooldown[clampedRank - 1] ?? spell.cooldown[0] ?? 8
+}
+
+export function getSpellEffectiveCooldown(
+  slot: DraftSlot,
+  spellKey: 'Q' | 'W' | 'E' | 'R',
+  abilityHaste: number = 0,
+): number {
+  const baseCd = getSpellBaseCooldown(slot, spellKey)
+  const multiplier = 100 / (100 + Math.max(0, abilityHaste))
+  return Math.max(0.5, Math.round(baseCd * multiplier * 10) / 10)
+}
+
+export function initParticipants(
+  allSlots: DraftSlot[],
+  activeBlueSlotIds: number[],
+  activeRedSlotIds: number[],
+  attackerBuffs: SideBuffs,
+  defenderBuffs: SideBuffs,
+): Record<number, InternalParticipantState> {
+  const participants: Record<number, InternalParticipantState> = {}
+  const activeIds = [...activeBlueSlotIds, ...activeRedSlotIds]
+
+  activeIds.forEach((slotId) => {
+    const slot = allSlots.find((s) => s.id === slotId)
+    if (!slot || !slot.champion) return
+
+    const side = slot.side as 'blue' | 'red'
+    const buffs = side === 'blue' ? attackerBuffs : defenderBuffs
+    const mStats = calculateMonsterBuffStats(buffs)
+    const baseStats = calculateStats(slot)
+
+    const hp = Math.max(1, (baseStats?.hp?.total || 1000) + mStats.bonusShield)
+    const armor = Math.round((baseStats?.armor?.total || 50) * mStats.armorMultiplier)
+    const mr = Math.round((baseStats?.mr?.total || 40) * mStats.mrMultiplier)
+
+    const keystoneName = (slot.primaryKeystone?.name || '').toLowerCase()
+    const hasHob = keystoneName.includes('hail of blades') || keystoneName.includes('hailofblades')
+
+    const initialPassives = detectItemPassives(slot.items)
+    let initialShield = 0
+    if (initialPassives.hasKaenicRookern) {
+      initialShield += Math.round(hp * 0.18)
+    }
+    if (initialPassives.hasLocket) {
+      const hspMult = 1 + (baseStats?.healShieldPower?.total || 0) / 100
+      initialShield += Math.round((200 + ((slot.level || 1) - 1) * (160 / 17)) * hspMult)
+    }
+
+    participants[slotId] = {
+      slot,
+      side,
+      slotId,
+      championName: slot.champion.name,
+      level: slot.level || 1,
+      role: slot.role,
+      maxHp: hp,
+      currentHp: hp,
+      currentShield: initialShield,
+      baseArmor: armor,
+      baseMr: mr,
+      blackCleaverStacks: 0,
+      vileDecayStacks: 0,
+      malignanceShredDuration: 0,
+      conquerorStacks: slot.runeStacks?.conqueror ?? slot.conquerorStacks ?? 0,
+      lethalTempoStacks: slot.runeStacks?.lethalTempo ?? slot.lethalTempoStacks ?? 0,
+      hobAttacksLeft: hasHob ? 3 : 0,
+      ptaStates: {},
+      electrocuteStates: {},
+      darkHarvestProcced: {},
+      activeDoTs: [],
+      nextAutoAttackTime: 0.0, // Ready to attack at t=0
+      nextSunfireTickTime: 1.0,
+      sunfireRamp: 0,
+      totalDamageDealt: 0,
+      damageDealtByType: {
+        physical: 0,
+        magic: 0,
+        true: 0,
+        dot: 0,
+      },
+      damageTaken: 0,
+      isKo: false,
+      aatroxQSeq: 1,
+      aatroxPassiveCooldown: 0.0,
+      jarvanPassiveCooldowns: {},
+      seraphineCastCounter: 0,
+      seraphineNotes: 0,
+      castCounter: 0,
+      noxianMight: false,
+      spellCooldowns: { Q: 0.0, W: 0.0, E: 0.0, R: 0.0 },
+      lastSpellCastTime: -1.0,
+      lifelineTriggered: false,
+      bansheesActive: (slot.items || []).some(
+        (i) => i && (i.name.toLowerCase().includes('banshee') || i.id === '3102'),
+      ),
+      edgeOfNightActive: initialPassives.hasEdgeOfNight,
+      celestialOppositionActive: false,
+      celestialOppositionEndTime: 0,
+      forceOfNatureStacks: 0,
+      hullbreakerHitCount: {},
+      hexplateBuffEndTime: 0,
+      deathsDanceBleedPool: 0,
+      deadMansDischarged: false,
+      stormrazorDischarged: false,
+      alternatorDischarged: false,
+      stridebreakerUsed: false,
+      redemptionUsed: false,
+      mikaelsUsed: false,
+      grievousWoundsDuration: 0,
+      baseHp: baseStats?.hp?.base || 600,
+      baseBonusArmor: Math.max(0, armor - (slot.champion?.stats?.armor || 30)),
+      sunderedSkyCooldowns: {},
+      eclipseHitCount: {},
+      bloodsongActiveTargets: {},
+      bloodsongReady: false,
+      heartsteelReady: {},
+      nextUnendingDespairTime: 5.0,
+      guardianAngelUsed: false,
+      cometCooldown: 0.0,
+      aeryAvailable: true,
+      aeryReturnTime: 0.0,
+      phaseRushHits: 0,
+      phaseRushCooldown: 0.0,
+      fleetFootworkReady: true,
+      fleetFootworkCooldown: 0.0,
+      graspReadyTime: 0.0,
+      aftershockReady: true,
+      aftershockActiveEndTime: 0.0,
+      aftershockCooldown: 0.0,
+      aftershockExplosionTime: 0.0,
+      guardianReady: true,
+      guardianCooldown: 0.0,
+      glacialCooldown: 0.0,
+      cheapShotCooldown: 0.0,
+      tasteOfBloodCooldown: 0.0,
+      suddenImpactCooldown: 0.0,
+      scorchCooldown: 0.0,
+      shieldBashReady: initialShield > 0,
+      bonePlatingHitsLeft: 0,
+      bonePlatingWindowEndTime: 0.0,
+      bonePlatingCooldown: 0.0,
+      secondWindNextReady: 0.0,
+      biscuitUsed: false,
+    }
+  })
+
+  return participants
+}
+
+export function getOpposingAliveTargets(
+  ctx: SimulationContext,
+  attackerSlotId: number,
+): InternalParticipantState[] {
+  const actor = ctx.participants[attackerSlotId]
+  if (!actor) return []
+  const oppSide = actor.side === 'blue' ? 'red' : 'blue'
+  return Object.values(ctx.participants).filter((p) => p.side === oppSide && !p.isKo)
+}
+
+export function getLiveStats(ctx: SimulationContext, part: InternalParticipantState) {
+  const keystoneName = (part.slot.primaryKeystone?.name || '').toLowerCase()
+  const isHobActive =
+    (keystoneName.includes('hail of blades') || keystoneName.includes('hailofblades')) &&
+    part.hobAttacksLeft > 0
+
+  const dynamicStats = calculateStats({
+    ...part.slot,
+    conquerorStacks: part.conquerorStacks,
+    lethalTempoStacks: part.lethalTempoStacks,
+    hailOfBladesActive: isHobActive,
+  })
+
+  const buffs = part.side === 'blue' ? ctx.attackerBuffs : ctx.defenderBuffs
+  const mStats = calculateMonsterBuffStats(buffs)
+
+  const baseAd = Math.round((dynamicStats?.ad?.base || 70) * mStats.adMultiplier)
+  const extraNoxianAd = part.noxianMight ? 30 + (part.level - 1) * (200 / 17) : 0
+  const totalAd = Math.round(
+    ((dynamicStats?.ad?.total || 70) + mStats.bonusAD + extraNoxianAd) * mStats.adMultiplier,
+  )
+
+  // Check Blackfire Torch active bonus AP (4% AP per burning enemy)
+  const activeItems = detectItemPassives(part.slot.items)
+  const oppTargets = getOpposingAliveTargets(ctx, part.slotId)
+  let extraApPct = 0
+  if (activeItems.hasBlackfireTorch) {
+    const burningCount = oppTargets.filter((t) =>
+      t.activeDoTs.some((d) => d.type === 'blackfire' && d.sourceSlotId === part.slotId),
+    ).length
+    extraApPct = Math.min(0.2, burningCount * 0.04)
+  }
+
+  const rawAp = (dynamicStats?.ap?.bonus || 0) + mStats.bonusAP
+  const existingApMultiplier =
+    (dynamicStats?.ap?.total || 0) > 0 && (dynamicStats?.ap?.bonus || 0) > 0
+      ? dynamicStats!.ap.total / dynamicStats!.ap.bonus
+      : 1.0
+  // Blackfire multiplier stacks additively with other sources of % AP (Rabadon, Infernal Might)
+  const totalApMultiplier = existingApMultiplier + (mStats.apMultiplier - 1) + extraApPct
+  const totalAp = Math.round(rawAp * totalApMultiplier)
+
+  // Frozen Heart aura reduces enemy AS by 20%
+  const enemyHasFrozenHeart = oppTargets.some((t) => {
+    const p = detectItemPassives(t.slot.items)
+    return p.hasFrozenHeart
+  })
+  const asMult = enemyHasFrozenHeart ? 0.8 : 1.0
+  const attackSpeed = Math.max(0.2, Math.min(3.5, (dynamicStats?.as?.total || 0.65) * asMult))
+
+  return {
+    ad: totalAd,
+    baseAd,
+    ap: totalAp,
+    as: attackSpeed,
+    hp: part.currentHp,
+    maxHp: part.maxHp,
+    crit: dynamicStats?.crit?.total || 0,
+    lethality: dynamicStats?.lethality?.total || 0,
+    armorPen: dynamicStats?.armorPen?.total || 0,
+    magicPenFlat: dynamicStats?.magicPenFlat?.total || 0,
+    magicPenPercent: dynamicStats?.magicPenPercent?.total || 0,
+    mana: dynamicStats?.mp?.total || 600,
+    bonusHp: dynamicStats?.hp?.bonus || 0,
+    abilityHaste: Math.round((dynamicStats?.abilityHaste?.total || 0) + mStats.bonusAH),
+    healShieldPower: dynamicStats?.healShieldPower?.total || 0,
+    itemPassives: activeItems,
+  }
+}

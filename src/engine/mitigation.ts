@@ -76,6 +76,36 @@ export function computeDamageMultiplier(effectiveResistance: number): number {
   return 2 - 100 / (100 - effectiveResistance)
 }
 
+export function computeEffectiveResistanceValue(
+  baseResistance: number,
+  flatShred = 0,
+  percentShred = 0,
+  percentPen = 0,
+  flatPen = 0,
+): number {
+  return computeEffectiveResistance(baseResistance, {
+    flatShred,
+    percentShreds: percentShred > 0 ? [percentShred] : undefined,
+    percentPens: percentPen > 0 ? [percentPen] : undefined,
+    flatPen,
+  }).effectiveResistance
+}
+
+export function computeMitigationMultiplier(
+  baseResistance: number,
+  flatShred = 0,
+  percentShred = 0,
+  percentPen = 0,
+  flatPen = 0,
+): number {
+  return computeEffectiveResistance(baseResistance, {
+    flatShred,
+    percentShreds: percentShred > 0 ? [percentShred] : undefined,
+    percentPens: percentPen > 0 ? [percentPen] : undefined,
+    flatPen,
+  }).damageMultiplier
+}
+
 /**
  * Computes exact normalized physical, magic, and true damage fractions (f_p, f_m, f_t)
  * and display percentages summing to 100%.
