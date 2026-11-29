@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { championService, itemService, runeService, setActivePatch } from '@/services'
+import { championService, setActivePatch } from '@/data/championService'
+import { itemService } from '@/data/itemService'
+import { runeService } from '@/data/runeService'
 import type { Champion, Item, RuneKeystone } from '@/types'
 import { readStorage, writeStorage } from './persistence'
 

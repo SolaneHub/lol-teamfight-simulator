@@ -26,7 +26,7 @@ function forEachDescriptionStat(
     const trimmedVal = valStr.trim()
     const isPercent = trimmedVal.includes('%')
     const val = parseFloat(trimmedVal.replace('%', ''))
-    if (isNaN(val)) continue
+    if (Number.isNaN(val)) continue
 
     onStat(nameStr.trim().toLowerCase(), val, isPercent)
   }
@@ -417,8 +417,7 @@ export const isTier3Item = (item: Item): boolean => {
 
   if (tier3BootIds.includes(idNum)) return true
   if (idNum >= 7000 && idNum <= 7050) return true
-  if (item.from && item.from.some((fromId) => tier2BootIds.includes(parseInt(fromId, 10))))
-    return true
+  if (item.from?.some((fromId) => tier2BootIds.includes(parseInt(fromId, 10)))) return true
 
   const name = item.name.toLowerCase()
   if (
@@ -541,7 +540,7 @@ export const itemService = {
           const localRes = await fetch(`${import.meta.env.BASE_URL}ddragon/${patch}/item.json`)
           if (localRes.ok) {
             const json = await localRes.json()
-            if (json && json.data) {
+            if (json?.data) {
               itemData = Object.entries(json.data).map(([id, item]) => ({
                 id,
                 ...(item as Record<string, unknown>),

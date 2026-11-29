@@ -1,6 +1,5 @@
-import { computeMitigationMultiplier } from '../../engine/mitigation'
-import { detectItemPassives } from '../items/itemPassiveService'
-import { getLiveStats } from './participantInit'
+import { computeMitigationMultiplier } from '@/engine/mitigation'
+import { getCachedItemPassives, getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
 export function applyDamageToTarget(
@@ -19,8 +18,8 @@ export function applyDamageToTarget(
   let effectiveDamage = amount
   let isBlocked = false
 
-  const actorPassives = detectItemPassives(actor.slot.items)
-  const targetPassives = detectItemPassives(target.slot.items)
+  const actorPassives = getCachedItemPassives(actor.slot.items)
+  const targetPassives = getCachedItemPassives(target.slot.items)
   const isActorMelee = (actor.slot.champion?.stats?.attackrange || 125) <= 225
 
   // Serpent's Fang: cuts target shield before absorption
@@ -184,7 +183,7 @@ export function applyDamageToTarget(
       p.side === target.side &&
       p.slotId !== target.slotId &&
       !p.isKo &&
-      detectItemPassives(p.slot.items).hasKnightsVow,
+      getCachedItemPassives(p.slot.items).hasKnightsVow,
   )
   if (alliesWithVow.length > 0 && effectiveDamage > 0) {
     const redirected = Math.round(effectiveDamage * 0.12)

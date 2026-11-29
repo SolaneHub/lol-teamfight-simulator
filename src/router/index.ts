@@ -1,11 +1,11 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import CustomizerView from '../views/CustomizerView.vue'
+import CustomizerView from '@/views/CustomizerView.vue'
 
-const CalculatorView = () => import('../views/CalculatorView.vue')
-const HeliaCalculatorView = () => import('../views/HeliaCalculatorView.vue')
-const BloodletterCalculatorView = () => import('../views/BloodletterCalculatorView.vue')
-const ArmorPenStudyView = () => import('../views/ArmorPenStudyView.vue')
-const AdcFirstItemStudyView = () => import('../views/AdcFirstItemStudyView.vue')
+const CalculatorView = () => import('@/views/CalculatorView.vue')
+const HeliaCalculatorView = () => import('@/views/HeliaCalculatorView.vue')
+const BloodletterCalculatorView = () => import('@/views/BloodletterCalculatorView.vue')
+const ArmorPenStudyView = () => import('@/views/ArmorPenStudyView.vue')
+const AdcFirstItemStudyView = () => import('@/views/AdcFirstItemStudyView.vue')
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),

@@ -73,6 +73,10 @@ export const runeService = {
         }
       }
 
+      if (!Array.isArray(perksData) || !perkstylesData) {
+        return []
+      }
+
       const perksMap = new Map<number, Record<string, unknown>>()
       ;(perksData as Record<string, unknown>[]).forEach((p) => {
         if (p.id) perksMap.set(p.id as number, p)

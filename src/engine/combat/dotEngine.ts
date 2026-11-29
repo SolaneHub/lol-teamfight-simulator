@@ -1,4 +1,4 @@
-import { computeMitigationMultiplier } from '../../engine/mitigation'
+import { computeMitigationMultiplier } from '@/engine/mitigation'
 import { applyDamageToTarget } from './damagePipeline'
 import { getLiveStats, getOpposingAliveTargets } from './participantInit'
 import type { DoTType, InternalParticipantState, SimulationContext } from './types'

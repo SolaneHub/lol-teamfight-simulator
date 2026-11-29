@@ -1,5 +1,6 @@
-import { calculateSpellDamage } from '@/services/champions/spellCalculatorService'
-import { calculateStatForLevel } from '@/services/draft/draftService'
+import { calculateStatForLevel } from '@/engine/formulas/draftService'
+import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
+import { computeDamageMultiplier } from '@/engine/mitigation'
 import type { Champion } from '@/types'
 /**
  * Echoes of Helia (Item 6620 — Patch 16.18.1 DDragon):
@@ -18,7 +19,6 @@ import {
   getHeliaChampionColor,
   HELIA_CURATED_CHAMPION_IDS,
 } from './heliaProfiles'
-import { computeDamageMultiplier } from './mitigation'
 
 export {
   CHAMPION_CURVE_COLORS,
@@ -237,7 +237,12 @@ export function computeHeliaAnalysis(input: HeliaInput): HeliaAnalysisResult {
 
   const spellHitRatePct = Math.max(
     0,
-    Math.min(100, Number.isFinite(input.spellHitRatePct) ? input.spellHitRatePct! : 100),
+    Math.min(
+      100,
+      input.spellHitRatePct !== undefined && Number.isFinite(input.spellHitRatePct)
+        ? input.spellHitRatePct
+        : 100,
+    ),
   )
   const positioning: HeliaPositioningMode =
     input.positioning && input.positioning in HELIA_POSITIONING_CONFIGS
@@ -566,10 +571,10 @@ export function computeSpellRanksForLevel(
   const p = primaryIdx < 3 ? primaryIdx : 0
   const others = [0, 1, 2].filter((i) => i !== p)
   ranks[p] = primaryRank
-  ranks[others[0]!] = secondaryRank
-  ranks[others[1]!] = tertiaryRank
+  if (others[0] !== undefined) ranks[others[0]] = secondaryRank
+  if (others[1] !== undefined) ranks[others[1]] = tertiaryRank
 
-  return { q: ranks[0]!, w: ranks[1]!, e: ranks[2]!, r: rRank }
+  return { q: ranks[0] ?? 0, w: ranks[1] ?? 0, e: ranks[2] ?? 0, r: rRank }
 }
 
 export interface HeliaPassiveDpsContribution {
@@ -809,14 +814,14 @@ export function computeRealChampionPreMitDps(
   // reducing the free window available for auto-attack weaving (instant spells = 0s loss).
   let castBusyFraction = 0
   for (let i = 0; i < 3; i++) {
-    const rank = rankArr[i]!
+    const rank = rankArr[i] ?? 0
     if (rank <= 0) continue
     const sp = champion.spells?.[i]
     if (!sp) continue
     const castTimeSec = getSpellCastTimeSec(champion.id, i as 0 | 1 | 2)
     if (castTimeSec <= 0) continue
     const cdArr = sp.cooldown ?? []
-    const rawCd = cdArr.length > 0 ? cdArr[Math.min(cdArr.length - 1, Math.max(0, rank - 1))]! : 8
+    const rawCd = cdArr[Math.min(cdArr.length - 1, Math.max(0, rank - 1))] ?? 8
     const effCd = Math.max(1.5, (rawCd > 0.5 ? rawCd : 6) / cdrDiv)
     castBusyFraction += castTimeSec / (effCd + castTimeSec)
   }
@@ -826,14 +831,15 @@ export function computeRealChampionPreMitDps(
 
   let spellDps = 0
   for (let i = 0; i < 3; i++) {
-    const rank = rankArr[i]!
+    const rank = rankArr[i] ?? 0
     if (rank <= 0) continue
     const sp = champion.spells?.[i]
-    if (!sp) continue
+    const spellKey = spellKeys[i]
+    if (!sp || !spellKey) continue
 
     const res = calculateSpellDamage({
       champion,
-      action: spellKeys[i]!,
+      action: spellKey,
       spellRanks: {
         q: Math.max(1, spellRanks.q),
         w: Math.max(1, spellRanks.w),
@@ -973,7 +979,7 @@ export function computeRealChampionPreMitDps(
       }
 
       const cdArr = sp.cooldown ?? []
-      const rawCd = cdArr.length > 0 ? cdArr[Math.min(cdArr.length - 1, Math.max(0, rank - 1))]! : 8
+      const rawCd = cdArr[Math.min(cdArr.length - 1, Math.max(0, rank - 1))] ?? 8
       const castTimeSec = getSpellCastTimeSec(champion.id, i as 0 | 1 | 2)
       let effCd = Math.max(1.5, (rawCd > 0.5 ? rawCd : 6) / cdrDiv)
       // Senna Q (Piercing Darkness): every auto-attack refunds 1.0s of Q cooldown
@@ -1080,12 +1086,9 @@ export function extractHeliaChampionProfile(
         ? Math.max(1, [ranks.q, ranks.w, ranks.e, ranks.r][curated.spellIdx] || 1)
         : 1
     const cdArr = spell?.cooldown ?? []
-    const ddragonRankCd = cdArr.length > 0 ? cdArr[Math.min(cdArr.length - 1, procRank - 1)]! : 12
-    let baseCd = curated.overrideRankCds
-      ? curated.overrideRankCds[Math.min(4, procRank - 1)]!
-      : ddragonRankCd > 0.5
-        ? ddragonRankCd
-        : 12
+    const ddragonRankCd = cdArr[Math.min(cdArr.length - 1, procRank - 1)] ?? 12
+    const overrideCd = curated.overrideRankCds?.[Math.min(4, procRank - 1)]
+    let baseCd = overrideCd !== undefined ? overrideCd : ddragonRankCd > 0.5 ? ddragonRankCd : 12
     // Kit-integrated proc cooldown reductions:
     // - Sona Accelerando: converts bonus Basic AH into equivalent base CD scaling
     if (champion.id === 'Sona' && accelerandoAh > 0) {
@@ -1138,9 +1141,9 @@ export function extractHeliaChampionProfile(
       baseHp,
       baseMana,
       isEnchanterOrMage: true,
-      procSpellKey: curated.spellIdx !== null ? spellKeys[curated.spellIdx]! : null,
+      procSpellKey: curated.spellIdx !== null ? (spellKeys[curated.spellIdx] ?? null) : null,
       procSpellName:
-        curated.spellIdx !== null ? (spell?.name ?? spellKeys[curated.spellIdx]!) : null,
+        curated.spellIdx !== null ? (spell?.name ?? spellKeys[curated.spellIdx] ?? null) : null,
       baseProcCooldownSec: round2(baseCd),
       estimatedPreMitDps: estDps,
       estimatedCyclePreDamage: Math.round(estDps * effectiveCycleSec),
@@ -1171,12 +1174,13 @@ export function extractHeliaChampionProfile(
     fightSize,
   )
 
-  if (detectedIdx !== null) {
-    const spell = champion.spells[detectedIdx]!
+  const detectedSpell = detectedIdx !== null ? champion.spells[detectedIdx] : undefined
+  if (detectedIdx !== null && detectedSpell) {
+    const spell = detectedSpell
     const ranks = computeSpellRanksForLevel(safeLvl, detectedIdx)
     const procRank = Math.max(1, [ranks.q, ranks.w, ranks.e, ranks.r][detectedIdx] || 1)
     const cdArr = spell.cooldown ?? []
-    const rankCd = cdArr.length > 0 ? cdArr[Math.min(cdArr.length - 1, procRank - 1)]! : 12
+    const rankCd = cdArr[Math.min(cdArr.length - 1, procRank - 1)] ?? 12
     const baseCd = rankCd > 0.5 ? rankCd : 12
     const pokeRel = range >= 500 ? 0.78 : range >= 350 ? 0.65 : isEnchanterOrMage ? 0.48 : 0.28
     return {
@@ -1188,7 +1192,7 @@ export function extractHeliaChampionProfile(
       baseHp,
       baseMana,
       isEnchanterOrMage,
-      procSpellKey: spellKeys[detectedIdx]!,
+      procSpellKey: spellKeys[detectedIdx] ?? null,
       procSpellName: spell.name,
       baseProcCooldownSec: round2(baseCd),
       estimatedPreMitDps: estDps,
@@ -1827,7 +1831,7 @@ export function computeHeliaTierList(
       : 0
 
     const tier = computeHeliaTier(fit.score, canTrigger)
-    buckets.get(tier)!.push({
+    buckets.get(tier)?.push({
       championId: champ.id,
       championName: champ.name,
       color: getHeliaChampionColor(champ.id),
@@ -1840,8 +1844,8 @@ export function computeHeliaTierList(
 
   return HELIA_TIERS.map((tier) => ({
     tier,
-    entries: buckets
-      .get(tier)!
-      .sort((a, b) => b.score - a.score || b.effectiveHps - a.effectiveHps),
+    entries: (buckets.get(tier) ?? []).sort(
+      (a, b) => b.score - a.score || b.effectiveHps - a.effectiveHps,
+    ),
   }))
 }

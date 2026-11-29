@@ -1,4 +1,4 @@
-import { computeEffectiveResistance } from './mitigation'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 
 /**
  * Patch 16.23.1 DDragon Exact Stats:

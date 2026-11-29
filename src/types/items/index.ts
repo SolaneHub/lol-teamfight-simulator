@@ -1,4 +1,4 @@
-import type { ChampionImage } from '../champions'
+import type { ChampionImage } from '@/types/champions'
 
 export interface ItemStats {
   FlatHPPoolMod?: number

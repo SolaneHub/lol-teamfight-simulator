@@ -1,5 +1,5 @@
+import type { SideBuffs } from '@/engine/formulas/monsterService'
 import type { DraftSlot } from '@/types'
-import type { SideBuffs } from '../monsters/monsterService'
 
 export interface CombatAction {
   id: string
@@ -208,6 +208,8 @@ export interface InternalParticipantState {
   scorchCooldown: number
   shieldBashReady: boolean
   bonePlatingHitsLeft: number
+  isMelee: boolean
+  runeFlags: Record<string, boolean>
   bonePlatingWindowEndTime: number
   bonePlatingCooldown: number
   secondWindNextReady: number

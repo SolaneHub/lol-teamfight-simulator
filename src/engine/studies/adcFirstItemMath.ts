@@ -1,4 +1,4 @@
-import { computeEffectiveResistance } from './mitigation'
+import { computeEffectiveResistance } from '@/engine/mitigation'
 
 /**
  * Patch 16.23.1 DDragon Exact Stats — Kraken & BotRK Study:
@@ -334,9 +334,11 @@ export function computeAdcFirstItemAnalysis(input: AdcFirstItemInput): AdcFirstI
   ]
   ranked.sort((a, b) => b.dmg - a.dmg)
 
-  const winner = ranked[0]!.id
-  const runnerUp = ranked[1]!.id
-  const leadPct = ranked[1]!.dmg > 0 ? (ranked[0]!.dmg / ranked[1]!.dmg - 1) * 100 : 0
+  const first = ranked[0]
+  const second = ranked[1]
+  const winner: AdcFirstItemId = first ? first.id : 'YUN_TAL'
+  const runnerUp: AdcFirstItemId = second ? second.id : 'KRAKEN'
+  const leadPct = first && second && second.dmg > 0 ? (first.dmg / second.dmg - 1) * 100 : 0
 
   return {
     mode,

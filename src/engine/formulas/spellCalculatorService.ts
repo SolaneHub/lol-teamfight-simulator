@@ -1,5 +1,5 @@
-import { computeEffectiveResistance } from '../../engine/mitigation'
-import type { Champion } from '../../types'
+import { computeEffectiveResistance } from '@/engine/mitigation'
+import type { Champion } from '@/types'
 
 export interface SpellDamageInput {
   champion?: Champion | null
@@ -263,7 +263,7 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
             if (
               spell.effect[i] &&
               Array.isArray(spell.effect[i]) &&
-              spell.effect[i]!.some((v) => typeof v === 'number' && v > 0)
+              spell.effect[i]?.some((v) => typeof v === 'number' && v > 0)
             ) {
               chosenEff = spell.effect[i] as number[]
               break

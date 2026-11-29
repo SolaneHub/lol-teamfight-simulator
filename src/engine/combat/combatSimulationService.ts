@@ -55,8 +55,12 @@ function finalizeParticipantResult(
     damageDealtByType: { ...part.damageDealtByType },
     damageTaken: part.damageTaken,
     activeDoTs: [...part.activeDoTs],
-    effectiveArmor: part.baseArmor,
-    effectiveMr: part.baseMr,
+    effectiveArmor: Math.max(0, part.baseArmor * (1 - part.blackCleaverStacks * 0.05)),
+    effectiveMr: Math.max(
+      0,
+      (part.baseMr - (part.malignanceShredDuration > 0 ? 10 : 0)) *
+        (1 - part.vileDecayStacks * 0.075),
+    ),
     blackCleaverStacks: part.blackCleaverStacks,
     vileDecayStacks: part.vileDecayStacks,
     conquerorStacks: part.conquerorStacks,
@@ -124,7 +128,8 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
 
     // A. Execute scheduled user actions occurring at time t
     for (let idx = 0; idx < sortedActions.length; idx++) {
-      const act = sortedActions[idx]!
+      const act = sortedActions[idx]
+      if (!act) continue
       const actionKey = act.id ?? String(idx)
       if (executedActionIds.has(actionKey)) continue
       if ((act.timestamp ?? 0) <= t + 0.05) {

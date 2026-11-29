@@ -1,4 +1,4 @@
-import type { Champion, ChampionImage, ChampionPassive, ChampionSpells } from '../../types'
+import type { Champion, ChampionImage, ChampionPassive, ChampionSpells } from '@/types'
 
 let activePatch = 'latest'
 
@@ -89,7 +89,7 @@ export function formatTooltipTags(text: string): string {
 }
 
 export const getChampionDefaultAdaptiveType = (
-  champId: string,
+  _champId: string,
   tags: string[] = [],
 ): 'AP' | 'AD' => {
   const apChamps = ['Mage', 'Support']
@@ -359,7 +359,7 @@ export const championService = {
             key: champ.key as string,
             name: champ.name as string,
             title: champ.title as string,
-            icon: `${champImgUrl}/${champImg.full || (champ.id as string) + '.png'}`,
+            icon: `${champImgUrl}/${champImg.full || `${champ.id as string}.png`}`,
             image: champ.image as ChampionImage,
             tags: (champ.tags as string[]) || [],
             partype: (champ.partype as string) || 'Mana',

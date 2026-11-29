@@ -1,6 +1,4 @@
-﻿import type { Champion, Item } from '@/types'
-
-export type Milestone = 1 | 2 | 3 | 4
+﻿export type Milestone = 1 | 2 | 3 | 4
 
 export type CompPresetId =
   | 'squishy'

@@ -1,5 +1,5 @@
+import { computeEffectiveResistance } from '@/engine/mitigation'
 import type { Champion } from '@/types'
-import { computeEffectiveResistance } from './mitigation'
 
 /**
  * Bloodletter's Curse (Item 8010 — Patch 16.23.1 DDragon):
@@ -338,7 +338,12 @@ export function computeBloodletterAnalysis(
   // AP difference + Ability Haste sustained-fight scaling:
   // - In short burst (<= 3s), AH adds 0 extra spell casts (weight = 0).
   // - In sustained fights (6s..12s), Cryptbloom (+20 AH) and Bloodletter (+15 AH) increase spell cadence.
-  const baseAh = Math.max(0, Number.isFinite(input.baseAbilityHaste) ? input.baseAbilityHaste! : 30)
+  const baseAh = Math.max(
+    0,
+    input.baseAbilityHaste !== undefined && Number.isFinite(input.baseAbilityHaste)
+      ? input.baseAbilityHaste
+      : 30,
+  )
   const hasteWeight = Math.max(0, Math.min(0.85, (fightDur - 3) / 9))
   const baseCdrDiv = 1 + baseAh / 100
   const blHasteMult = 1 + ((1 + (baseAh + BLOODLETTER_AH) / 100) / baseCdrDiv - 1) * hasteWeight
@@ -348,10 +353,14 @@ export function computeBloodletterAnalysis(
   // When `currentAp` is provided, derive rotation pre-mit damage directly from base spell dmg (~480) + AP scaling
   // so higher existing AP naturally reduces the relative impact of Void Staff's +30 AP advantage.
   const rotationApRatio = 1.5 + Math.min(1.0, (fightDur - 2) / 10) * 0.9
-  const hasCurrentAp = input.currentAp !== undefined && Number.isFinite(input.currentAp)
-  const resolvedBaseDmg = hasCurrentAp
-    ? 480 + (Math.max(0, input.currentAp!) + BLOODLETTER_AP) * rotationApRatio
-    : baseMagicDmg
+  const resolvedCurrentAp =
+    input.currentAp !== undefined && Number.isFinite(input.currentAp)
+      ? Math.max(0, input.currentAp)
+      : null
+  const resolvedBaseDmg =
+    resolvedCurrentAp !== null
+      ? 480 + (resolvedCurrentAp + BLOODLETTER_AP) * rotationApRatio
+      : baseMagicDmg
   const effectivePreBase = resolvedBaseDmg * hitRate
   const blPersonalRaw = effectivePreBase * blHasteMult
   const voidPersonalRaw =
@@ -394,9 +403,8 @@ export function computeBloodletterAnalysis(
   // Optional Teamfight Utility Value:
   // - Bloodletter +400 HP: weighted by role (Frontline 100%, Backline DoT 60%, Backline Burst 40%)
   // - Cryptbloom Life from Death Heal Nova: (100 + 20% AP) * ~2.1 allies in skirmish/teamfight
-  const estimatedCryptTotalAp = hasCurrentAp
-    ? Math.max(0, input.currentAp!) + CRYPTBLOOM_AP
-    : buildStats.bonusAp + 140
+  const estimatedCryptTotalAp =
+    resolvedCurrentAp !== null ? resolvedCurrentAp + CRYPTBLOOM_AP : buildStats.bonusAp + 140
   const bloodletterUtilityValue = input.includeUtilityValue
     ? 400 * roleCfg.hpUtilityWeight * 0.42
     : 0
@@ -997,7 +1005,7 @@ export function computeBloodletterTierList(
     )
     const fit = evaluateBloodletterChampionFit(profile, res, baseInput.alliedApSources)
     const tier = computeBloodletterTier(fit.score)
-    buckets.get(tier)!.push({
+    buckets.get(tier)?.push({
       championId: champ.id,
       championName: champ.name,
       color: getBloodletterChampionColor(champ.id),
@@ -1009,7 +1017,9 @@ export function computeBloodletterTierList(
 
   return BLOODLETTER_TIERS.map((tier) => ({
     tier,
-    entries: buckets.get(tier)!.sort((a, b) => b.score - a.score || b.teamAmpPct - a.teamAmpPct),
+    entries: (buckets.get(tier) ?? []).sort(
+      (a, b) => b.score - a.score || b.teamAmpPct - a.teamAmpPct,
+    ),
   }))
 }
 
@@ -1127,8 +1137,8 @@ export function computePenDecisionMatrix(
         { item: 'CRYPTBLOOM' as const, dmg: res.cryptbloomTotalValue },
       ].sort((a, b) => b.dmg - a.dmg)
 
-      const best = ranked[0]!
-      const second = ranked[1]!
+      const best = ranked[0] ?? { item: 'BLOODLETTER' as const, dmg: 0 }
+      const second = ranked[1] ?? best
       const marginPct = second.dmg > 0 ? round2((best.dmg / second.dmg - 1) * 100) : 0
 
       return {

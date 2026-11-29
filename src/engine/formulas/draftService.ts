@@ -1,6 +1,6 @@
+import { getChampionDefaultAdaptiveType } from '@/data/championService'
+import { parseStatsFromDescription } from '@/data/itemService'
 import type { DraftSlot, Rune } from '@/types'
-import { getChampionDefaultAdaptiveType } from '../champions/championService'
-import { parseStatsFromDescription } from '../items/itemService'
 
 /**
  * Formula ufficiale di Riot Games per il calcolo delle statistiche in base al livello.
@@ -10,8 +10,8 @@ export const calculateStatForLevel = (
   growth?: number,
   level: number = 1,
 ): number => {
-  const safeBase = typeof base === 'number' && !isNaN(base) ? base : 0
-  const safeGrowth = typeof growth === 'number' && !isNaN(growth) ? growth : 0
+  const safeBase = typeof base === 'number' && !Number.isNaN(base) ? base : 0
+  const safeGrowth = typeof growth === 'number' && !Number.isNaN(growth) ? growth : 0
   if (level === 1) return safeBase
   const modifier = (level - 1) * (0.7025 + 0.0175 * (level - 1))
   return Math.round((safeBase + safeGrowth * modifier) * 100) / 100
@@ -27,10 +27,10 @@ export const calculateAttackSpeedForLevel = (
   level: number = 1,
   bonus: number = 0,
 ): number => {
-  const safeBase = typeof base === 'number' && !isNaN(base) ? base : 0.625
-  const safeRatio = typeof ratio === 'number' && !isNaN(ratio) ? ratio : safeBase
-  const safeGrowth = typeof growth === 'number' && !isNaN(growth) ? growth : 0
-  const safeBonus = typeof bonus === 'number' && !isNaN(bonus) ? bonus : 0
+  const safeBase = typeof base === 'number' && !Number.isNaN(base) ? base : 0.625
+  const safeRatio = typeof ratio === 'number' && !Number.isNaN(ratio) ? ratio : safeBase
+  const safeGrowth = typeof growth === 'number' && !Number.isNaN(growth) ? growth : 0
+  const safeBonus = typeof bonus === 'number' && !Number.isNaN(bonus) ? bonus : 0
 
   if (level === 1) {
     return Math.round((safeBase + safeBonus * safeRatio) * 1000) / 1000
@@ -46,7 +46,7 @@ export const calculateAttackSpeedForLevel = (
  */
 export const calculateStatIncreaseForLevel = (growth?: number, level: number = 1): number => {
   if (level < 2) return 0
-  const safeGrowth = typeof growth === 'number' && !isNaN(growth) ? growth : 0
+  const safeGrowth = typeof growth === 'number' && !Number.isNaN(growth) ? growth : 0
   const coef = 0.65 + 0.035 * level
   return Math.round(safeGrowth * coef * 100) / 100
 }
@@ -55,7 +55,7 @@ export const calculateStatIncreaseForLevel = (growth?: number, level: number = 1
  * Calcola le statistiche totali per un DraftSlot.
  */
 export const calculateStats = (slot: DraftSlot) => {
-  if (!slot || !slot.champion) return null
+  if (!slot?.champion) return null
 
   const champ = slot.champion
   const stats = champ.stats || {}
@@ -145,10 +145,10 @@ export const calculateStats = (slot: DraftSlot) => {
 
     if (isDarkSeal || isMejai) {
       const defaultStacks = isMejai ? 25 : 10
-      const currentStacks =
-        slot.itemStacks && slot.itemStacks[i] !== undefined
-          ? Math.min(defaultStacks, Math.max(0, slot.itemStacks[i]!))
-          : defaultStacks
+      const currentStacks = Math.min(
+        defaultStacks,
+        Math.max(0, slot.itemStacks?.[i] ?? defaultStacks),
+      )
       const apPerStack = isMejai ? 5 : 4
       bonusAp += currentStacks * apPerStack
 
@@ -160,10 +160,10 @@ export const calculateStats = (slot: DraftSlot) => {
     // Rod of Ages (Timeless: +10 HP, +30 Mana, +3 AP per stack, up to 10 stacks)
     if (isRoA) {
       const defaultStacks = 10
-      const currentStacks =
-        slot.itemStacks && slot.itemStacks[i] !== undefined
-          ? Math.min(defaultStacks, Math.max(0, slot.itemStacks[i]!))
-          : defaultStacks
+      const currentStacks = Math.min(
+        defaultStacks,
+        Math.max(0, slot.itemStacks?.[i] ?? defaultStacks),
+      )
       bonusHp += currentStacks * 10
       if (usesMana) {
         bonusMp += currentStacks * 30
@@ -179,10 +179,7 @@ export const calculateStats = (slot: DraftSlot) => {
       itemId === '223084'
     if (isHeartsteel) {
       const defaultStacks = 300
-      const currentStacks =
-        slot.itemStacks && slot.itemStacks[i] !== undefined
-          ? Math.min(2000, Math.max(0, slot.itemStacks[i]!))
-          : defaultStacks
+      const currentStacks = Math.min(2000, Math.max(0, slot.itemStacks?.[i] ?? defaultStacks))
       bonusHp += currentStacks
     }
 
@@ -194,10 +191,7 @@ export const calculateStats = (slot: DraftSlot) => {
       itemId === '226697'
     if (isHubris) {
       const defaultStacks = 5
-      const currentStacks =
-        slot.itemStacks && slot.itemStacks[i] !== undefined
-          ? Math.min(50, Math.max(0, slot.itemStacks[i]!))
-          : defaultStacks
+      const currentStacks = Math.min(50, Math.max(0, slot.itemStacks?.[i] ?? defaultStacks))
       bonusAd += 15 + currentStacks * 2
     }
 
@@ -211,10 +205,7 @@ export const calculateStats = (slot: DraftSlot) => {
       itemId === '3119'
     if (isTearOrWinter && usesMana) {
       const defaultStacks = 360
-      const currentStacks =
-        slot.itemStacks && slot.itemStacks[i] !== undefined
-          ? Math.min(360, Math.max(0, slot.itemStacks[i]!))
-          : defaultStacks
+      const currentStacks = Math.min(360, Math.max(0, slot.itemStacks?.[i] ?? defaultStacks))
       bonusMp += currentStacks
     }
 
@@ -462,14 +453,14 @@ export const calculateStats = (slot: DraftSlot) => {
     // 1. Rabadon's Deathcap: Increases AP by X%
     if (name.includes("rabadon's deathcap")) {
       const match = desc.match(/ability power by (\d+)%/i)
-      const percent = match ? parseInt(match[1] || '30') : 30
+      const percent = match ? parseInt(match[1] || '30', 10) : 30
       apMultiplier += percent / 100
     }
 
     // 2. Seraph's Embrace / Archangel's Staff: AP from bonus mana
     if (usesMana && (name.includes("seraph's embrace") || name.includes("archangel's staff"))) {
       const match = desc.match(/(\d+)%\s*(?:of\s*)?bonus\s*mana/i)
-      const pct = match ? parseInt(match[1] || '0') : name.includes('seraph') ? 2 : 1
+      const pct = match ? parseInt(match[1] || '0', 10) : name.includes('seraph') ? 2 : 1
       bonusApFromMana += bonusMp * (pct / 100)
     }
 
@@ -484,14 +475,14 @@ export const calculateStats = (slot: DraftSlot) => {
     // 4. Overlord's Bloodmail (Tyranny): AD from bonus health
     if (name.includes("overlord's bloodmail")) {
       const match = desc.match(/(\d+)%\s*(?:of\s*)?bonus\s*health/i)
-      const pct = match ? parseInt(match[1] || '2') : 2
+      const pct = match ? parseInt(match[1] || '2', 10) : 2
       bonusAdFromHp += bonusHp * (pct / 100)
     }
 
     // 5. Riftmaker: AP from bonus health
     if (name.includes('riftmaker')) {
       const match = desc.match(/(\d+)%\s*(?:of\s*)?bonus\s*health/i)
-      const pct = match ? parseInt(match[1] || '2') : 2
+      const pct = match ? parseInt(match[1] || '2', 10) : 2
       bonusApFromHp += bonusHp * (pct / 100)
     }
 

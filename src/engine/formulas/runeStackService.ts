@@ -157,11 +157,12 @@ export function getEquippedStackableRunes(slot: DraftSlot): StackableRuneInfo[] 
 
   for (const rune of activeRunes) {
     const key = detectRuneKey(rune)
-    if (key && !detectedKeys.has(key) && STACKABLE_RUNES[key]) {
+    const stackable = key ? STACKABLE_RUNES[key] : undefined
+    if (key && !detectedKeys.has(key) && stackable) {
       detectedKeys.add(key)
       result.push({
         key,
-        ...STACKABLE_RUNES[key]!,
+        ...stackable,
       })
     }
   }
@@ -170,8 +171,9 @@ export function getEquippedStackableRunes(slot: DraftSlot): StackableRuneInfo[] 
 }
 
 export function getRuneStackValue(slot: DraftSlot, key: string): number {
-  if (slot.runeStacks?.[key] !== undefined) {
-    return slot.runeStacks[key]!
+  const runeStack = slot.runeStacks?.[key]
+  if (runeStack !== undefined) {
+    return runeStack
   }
   // Backwards compatibility with dedicated fields if present
   if (key === 'conqueror' && slot.conquerorStacks !== undefined) return slot.conquerorStacks
