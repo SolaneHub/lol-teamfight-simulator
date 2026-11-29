@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-11-29
+
+### Added
+- **PR Verification Workflow (`.github/workflows/ci.yml`)**: Added dedicated pull request CI workflow running `verify:inner`, `test:harness`, `test:pipeline`, Chromium E2E, and `build`.
+- **CI-Enforced Architectural DAG Invariants (`tests/ci/architectural-invariants.test.ts`)**: Enforced acyclic dependency boundaries across `src/engine/`, `src/data/`, `src/stores/`, and `tests/`.
+- **DDragon ↔ Study Labs Consistency Oracle (`tests/harness/ddragon-consistency.test.ts`)**: Automated verification that Study Lab item stats and gold costs match frozen DDragon `item.json` snapshots.
+- **WebKit E2E Release Matrix**: Added `webkit-desktop` to `playwright.config.ts`, `test:e2e:release` script, and updated `.github/workflows/deploy.yml` to run Chromium + WebKit.
+- **SSOT Engineering Documentation**: Added `ARCHITECTURE.md` and `AGENTS.md` documenting module hierarchy, test architecture, DAG invariants, performance budgets, and verification commands.
+
+### Changed / Refactored
+- **Unified Modular Architecture (`src/data/` & `src/engine/`)**: Eliminated `src/services/` and its barrel re-export shim (`src/services/index.ts`) by migrating external DDragon/CDragon adapters to `src/data/` and pure calculation modules to `src/engine/{combat,formulas,studies}/`.
+- **Combat Executor Decomposition**: Split the 1,521-line `actionExecutor.ts` into 4 cohesive combat modules (`actionExecutor.ts`, `championOverrides.ts`, `keystoneProcs.ts`, `onHitEffects.ts`) and optimized `participantInit.ts`.
+- **UI & Store Simplification**: Refactored `src/utils/calculatorDisplay.ts` into a data-driven `BADGE_RULES` table and extracted `createEmptyDraftSlot` factory in `src/stores/draft.ts`.
+- **Mirrored Test Hierarchy (`tests/`)**: Moved all unit/integration suites from `src/__tests__/` into `tests/{helpers,data,stores,engine,studies,ui}/` and pipeline contract tests to `tests/ci/`.
+- **Strict Zero-Warning Biome Checks**: Upgraded `check:ci` to `biome ci --error-on-warnings src/ tests/` and updated `biome.json` test overrides.
+
+### Fixed
+- **Dynamic Patch Fallback**: Replaced hardcoded `'16.18.1'` / `'16.23.1'` fallback patch strings in `scripts/{diff-patch,generate-spell-formulas,pipeline}.cjs` and `src/App.vue` with dynamic resolution from `public/ddragon/latest.json` / `'latest'`.
+- **Dead Code & Hygiene**: Removed dead `sanitizeActions` helper in `src/stores/calculator.ts`, removed `!important` overrides in `src/index.css`, and fixed strict Biome/template warnings across views and components.
+
+### Testing & CI
+- **Expanded Integration & Study Lab Coverage**: Expanded `ddragonStore`, `draftStore`, `calculatorStore`, persistence, Study Labs monotonicity/crossover, and end-to-end combat integration tests.
+- **Tightened Performance & Invariant Gates**: Expanded golden scenarios & invariants and tightened the 5v5 simulation performance budget from `p95 < 50 ms` to `p95 < 10 ms`.
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
