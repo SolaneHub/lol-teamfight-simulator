@@ -12,8 +12,13 @@
     "lint": "biome lint --write src/",
     "format": "biome format --write src/",
     "check": "biome check --write src/",
+    "check:ci": "biome ci src/",
     "test": "vitest run",
+    "test:fast": "vitest run",
+    "test:harness": "vitest run --config vitest.harness.config.ts",
+    "test:pipeline": "vitest run --config vitest.pipeline.config.ts",
     "test:watch": "vitest",
+    "verify:inner": "pnpm run check:ci && pnpm run type-check && pnpm run test:fast",
     "sync:ddragon": "node scripts/sync-ddragon.cjs",
     "sync:cdragon": "pwsh ./scripts/download-cdragon.ps1",
     "diff:patch": "node scripts/diff-patch.cjs",
@@ -22,7 +27,6 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "axios": "^1.18.1",
     "pinia": "^3.0.4",
     "vue": "^3.5.38",
     "vue-router": "^5.1.0"
