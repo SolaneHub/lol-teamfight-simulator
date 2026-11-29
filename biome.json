@@ -14,8 +14,7 @@
       "!public",
       "!out",
       "!scripts",
-      "!scratch",
-      "!src/__tests__/fixtures"
+      "!scratch"
     ]
   },
   "formatter": {
@@ -47,5 +46,17 @@
   },
   "html": {
     "experimentalFullSupportEnabled": true
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["src/__tests__/**", "tests/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
+      }
+    }
+  ]
 }

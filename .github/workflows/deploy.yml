@@ -51,11 +51,11 @@ jobs:
       - name: Run Pipeline Tests
         run: pnpm run test:pipeline
 
-      - name: Install Playwright Chromium
-        run: pnpm exec playwright install --with-deps chromium
+      - name: Install Playwright Chromium & WebKit
+        run: pnpm exec playwright install --with-deps chromium webkit
 
-      - name: Run E2E Tests
-        run: pnpm run test:e2e
+      - name: Run E2E Tests (Release Matrix)
+        run: pnpm run test:e2e:release
 
       - name: Build
         run: pnpm run build
