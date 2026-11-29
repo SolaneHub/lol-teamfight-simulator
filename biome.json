@@ -23,13 +23,37 @@
     "indentWidth": 2,
     "lineWidth": 100
   },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "linter": {
     "enabled": true,
+    "domains": {
+      "vue": "all",
+      "project": "all",
+      "types": "all",
+      "tailwind": "all",
+      "test": "all",
+      "playwright": "all"
+    },
     "rules": {
-      "preset": "recommended",
-      "a11y": {
-        "useSemanticElements": "off",
-        "noNoninteractiveTabindex": "off"
+      "preset": "all",
+      "complexity": {
+        "useLiteralKeys": "off"
+      },
+      "correctness": {
+        "useQwikValidLexicalScope": "off",
+        "useHookAtTopLevel": "off",
+        "useImportExtensions": "off",
+        "noUnresolvedImports": "off"
+      },
+      "performance": {
+        "useVueVapor": "off"
       }
     }
   },
@@ -49,11 +73,43 @@
   },
   "overrides": [
     {
+      "includes": ["src/index.css"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "useBaseline": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/types/index.ts"],
+      "linter": {
+        "rules": {
+          "performance": {
+            "noBarrelFile": "off",
+            "noReExportAll": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/__tests__/**", "tests/**"],
       "linter": {
         "rules": {
+          "correctness": {
+            "noNodejsModules": "off",
+            "noGlobalDirnameFilename": "off",
+            "noProcessGlobal": "off"
+          },
           "style": {
             "noNonNullAssertion": "off"
+          },
+          "suspicious": {
+            "noConditionalExpect": "off",
+            "noMisplacedAssertion": "off",
+            "noSkippedTests": "off",
+            "useExpect": "off"
           }
         }
       }
