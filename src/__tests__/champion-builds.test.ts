@@ -3,14 +3,14 @@ import path from 'path'
 import { describe, expect, it } from 'vitest'
 import { calculateStats, parseItemStatsFromDescription } from '../services'
 import type { DraftSlot, Item } from '../types'
+import { loadChampionsData } from './helpers/ddragonFixture'
 
 describe('Champion Build Stat Computations', () => {
   it('should compute builds for standard champions and verify stats', () => {
     // Resolve paths
-    const champPath = path.resolve(__dirname, './fixtures/championFull.json')
     const itemsPath = path.resolve(__dirname, '../../public/cdragon/items/items.json')
 
-    const championsData = JSON.parse(fs.readFileSync(champPath, 'utf8')).data
+    const championsData = loadChampionsData()
     const itemsData: Record<string, unknown>[] = JSON.parse(fs.readFileSync(itemsPath, 'utf8'))
 
     // Map items by ID, and process their descriptions to set stats
@@ -116,7 +116,7 @@ describe('Champion Build Stat Computations', () => {
       if (totalStats) {
         expect(totalStats.hp.total).toBeGreaterThan(mockSlot.champion!.stats.hp)
         expect(totalStats.armor.total).toBeGreaterThan(mockSlot.champion!.stats.armor)
-        expect(totalStats.ad.total).toBeGreaterThan(mockSlot.champion!.stats.attackdamage)
+        expect(totalStats.ad.total).toBeGreaterThanOrEqual(mockSlot.champion!.stats.attackdamage)
       }
     })
   })

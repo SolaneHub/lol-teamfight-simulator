@@ -2,13 +2,13 @@ import fs from 'fs'
 import path from 'path'
 import { describe, expect, it } from 'vitest'
 import { calculateStats } from '../services'
+import { loadChampionsData } from './helpers/ddragonFixture'
 
 describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {
   const formulasPath = path.resolve(__dirname, '../../public/data/spellFormulas.json')
   const spellFormulasData = JSON.parse(fs.readFileSync(formulasPath, 'utf8'))
 
-  const ddragonPath = path.resolve(__dirname, './fixtures/championFull.json')
-  const championsData = JSON.parse(fs.readFileSync(ddragonPath, 'utf8')).data
+  const championsData = loadChampionsData()
   const allChampionIds = Object.keys(spellFormulasData)
 
   it('should verify level scaling (Level 1 to 18) for ALL 173 champions passives', () => {

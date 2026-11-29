@@ -1,5 +1,3 @@
-import fs from 'fs'
-import path from 'path'
 import { describe, expect, it } from 'vitest'
 import {
   calculateSpellDamage,
@@ -11,6 +9,7 @@ import {
   runCombatSimulation,
 } from '../services'
 import type { DraftSlot, Item } from '../types'
+import { loadChampionsData } from './helpers/ddragonFixture'
 
 describe('Void Staff Item Implementation', () => {
   it('should parse stats and magic penetration from Void Staff description', () => {
@@ -69,8 +68,7 @@ describe('Void Staff Item Implementation', () => {
   })
 
   it('should calculate champion stats with 40% magic penetration when Void Staff is equipped', () => {
-    const champPath = path.resolve(__dirname, './fixtures/championFull.json')
-    const championsData = JSON.parse(fs.readFileSync(champPath, 'utf8')).data
+    const championsData = loadChampionsData()
     const ahri = championsData['Ahri']
     expect(ahri).toBeDefined()
 
@@ -239,8 +237,7 @@ describe('Void Staff Item Implementation', () => {
   })
 
   it('should verify Void Staff impact in combat simulation', () => {
-    const champPath = path.resolve(__dirname, './fixtures/championFull.json')
-    const championsData = JSON.parse(fs.readFileSync(champPath, 'utf8')).data
+    const championsData = loadChampionsData()
     const ahri = championsData['Ahri']
     const malphite = championsData['Malphite']
 
