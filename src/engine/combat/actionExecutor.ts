@@ -11,12 +11,7 @@ import { applyDamageToTarget } from './damagePipeline'
 import { applyOrRefreshDoT } from './dotEngine'
 import { applyRuneProcsOnHit, updateActorRuneStacksOnAction } from './keystoneProcs'
 import { applyItemOnHitEffects } from './onHitEffects'
-import {
-  getCachedItemPassives,
-  getLiveStats,
-  getOpposingAliveTargets,
-  getSpellEffectiveCooldown,
-} from './participantInit'
+import { getLiveStats, getOpposingAliveTargets, getSpellEffectiveCooldown } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
 // biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
@@ -46,25 +41,11 @@ export function executeChampionAction(
 
   // Update rune stacks for actor
   updateActorRuneStacksOnAction(actor, action)
-  const keystoneName = (actor.slot.primaryKeystone?.name || '').toLowerCase()
-  const keystoneId = actor.slot.primaryKeystone?.id
-  const hasPtA = keystoneName.includes('press the attack') || keystoneId === 8005
-  const hasDeathfireTouch =
-    actor.slot.primaryKeystone?.id === 8992 ||
-    keystoneName.includes('deathfire touch') ||
-    keystoneName.includes('deathfiretouch') ||
-    [
-      actor.slot.primaryKeystone,
-      actor.slot.primaryRune1,
-      actor.slot.primaryRune2,
-      actor.slot.primaryRune3,
-      actor.slot.secondaryRune1,
-      actor.slot.secondaryRune2,
-      ...(actor.slot.runes || []),
-    ].some((r) => {
-      const str = `${r?.name || ''} ${r?.key || ''}`.toLowerCase()
-      return r?.id === 8992 || str.includes('deathfire touch') || str.includes('deathfiretouch')
-    })
+  const hasPtA = actor.runeFlags['hasPtA'] === true
+  const hasDeathfireTouch = actor.runeFlags['hasDeathfireTouch'] === true
+  const hasCoupDeGrace = actor.runeFlags['hasCoupDeGrace'] === true
+  const hasLastStand = actor.runeFlags['hasLastStand'] === true
+  const hasCutDown = actor.runeFlags['hasCutDown'] === true
 
   // Aatrox sequence tracking & passive cooldown reduction on abilities
   const aatroxQSeq = handleAatroxPreCast(actor, action)
@@ -101,32 +82,6 @@ export function executeChampionAction(
         badges.push('🎶 Echo')
       }
 
-      // Precision Runes detection
-      const actorRunes = [
-        actor.slot.primaryKeystone,
-        actor.slot.primaryRune1,
-        actor.slot.primaryRune2,
-        actor.slot.primaryRune3,
-        actor.slot.secondaryRune1,
-        actor.slot.secondaryRune2,
-        ...(actor.slot.runes || []),
-      ]
-      const checkActorRune = (match: string, id?: number) =>
-        actorRunes.some((r) => {
-          if (!r) {
-            return false
-          }
-          if (id && r.id === id) {
-            return true
-          }
-          const str = `${r.name || ''} ${r.key || ''}`.toLowerCase()
-          return str.includes(match)
-        })
-
-      const hasCoupDeGrace = checkActorRune('coup') || checkActorRune('grace')
-      const hasLastStand = checkActorRune('last stand') || checkActorRune('laststand')
-      const hasCutDown = checkActorRune('cut down') || checkActorRune('cutdown')
-
       // Shred stacks (Black Cleaver & Vile Decay)
       if (
         !actor.slot.champion?.tags?.includes('Mage') &&
@@ -160,7 +115,7 @@ export function executeChampionAction(
         badges.push('🎯 PtA +8%')
       }
 
-      const targetPassives = getCachedItemPassives(target.slot.items)
+      const targetPassives = target.itemPassives
       const isSunderedSkyReady =
         action === 'AA' &&
         actorStats.itemPassives.hasSunderedSky &&
@@ -215,7 +170,9 @@ export function executeChampionAction(
               : 0),
           mr:
             Math.max(0, target.baseMr - (target.malignanceShredDuration > 0 ? 10 : 0)) +
-            (target.aftershockActiveEndTime > currentTime ? Math.round(35 + 20 * 0.8) : 0),
+            (target.aftershockActiveEndTime > currentTime
+              ? Math.round(35 + target.baseBonusMr * 0.8)
+              : 0),
           blackCleaverStacks: target.blackCleaverStacks,
           vileDecayStacks: target.vileDecayStacks,
         },

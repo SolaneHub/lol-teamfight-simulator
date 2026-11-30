@@ -1,27 +1,8 @@
 import { calculateStats } from '@/engine/formulas/draftService'
 import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
 import { calculateMonsterBuffStats, type SideBuffs } from '@/engine/formulas/monsterService'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 import type { InternalParticipantState, SimulationContext } from './types'
-
-const itemPassivesCache = new WeakMap<DraftSlot['items'], ReturnType<typeof detectItemPassives>>()
-const monsterBuffsCache = new WeakMap<SideBuffs, ReturnType<typeof calculateMonsterBuffStats>>()
-const liveDynamicStatsCache = new WeakMap<
-  InternalParticipantState,
-  Map<string, ReturnType<typeof calculateStats>>
->()
-
-export function getCachedItemPassives(items: DraftSlot['items']) {
-  if (!items) {
-    return detectItemPassives(items)
-  }
-  let cached = itemPassivesCache.get(items)
-  if (!cached) {
-    cached = detectItemPassives(items)
-    itemPassivesCache.set(items, cached)
-  }
-  return cached
-}
 
 function buildRuneFlags(slot: DraftSlot): Record<string, boolean> {
   const kName = (slot.primaryKeystone?.name || '').toLowerCase()
@@ -68,27 +49,29 @@ function buildRuneFlags(slot: DraftSlot): Record<string, boolean> {
     hasShieldBash: hasRune('shield bash', 8401),
     hasFontOfLife: hasRune('font of life', 8463),
     hasAxiom: hasRune('axiom arcanist', 8275),
+    hasHob: kName.includes('hail of blades') || kName.includes('hailofblades'),
+    hasPtA: kName.includes('press the attack') || kId === 8005,
+    hasDeathfireTouch:
+      kId === 8992 ||
+      kName.includes('deathfire touch') ||
+      kName.includes('deathfiretouch') ||
+      hasRune('deathfire touch', 8992) ||
+      hasRune('deathfiretouch'),
+    hasCoupDeGrace: hasRune('coup') || hasRune('grace'),
+    hasLastStand: hasRune('last stand') || hasRune('laststand'),
+    hasCutDown: hasRune('cut down') || hasRune('cutdown'),
+    hasBonePlating: hasRune('bone plating', 8473) || hasRune('boneplating'),
+    hasSecondWind: hasRune('second wind', 8444) || hasRune('secondwind'),
+    hasGuardian: hasRune('guardian', 8465),
+    hasBiscuit: hasRune('biscuit', 8345),
+    hasTriumph: hasRune('triumph', 9111),
+    hasAbsorbLife: hasRune('absorb life', 9101) || hasRune('absorblife'),
+    hasPresenceOfMind: hasRune('presence of mind', 8009) || hasRune('presenceofmind'),
   }
 }
 
-function getCachedMonsterBuffStats(buffs: SideBuffs) {
-  if (!buffs) {
-    return calculateMonsterBuffStats(buffs)
-  }
-  let cached = monsterBuffsCache.get(buffs)
-  if (!cached) {
-    cached = calculateMonsterBuffStats(buffs)
-    monsterBuffsCache.set(buffs, cached)
-  }
-  return cached
-}
-
-function getCachedDynamicStats(part: InternalParticipantState, isHobActive: boolean) {
-  let partCache = liveDynamicStatsCache.get(part)
-  if (!partCache) {
-    partCache = new Map()
-    liveDynamicStatsCache.set(part, partCache)
-  }
+function getDynamicStats(part: InternalParticipantState, isHobActive: boolean) {
+  const partCache = part.dynamicStatsCache
   const key = `${part.conquerorStacks}|${part.lethalTempoStacks}|${isHobActive ? 1 : 0}`
   let cached = partCache.get(key)
   if (!cached) {
@@ -156,8 +139,8 @@ export function initParticipants(
     const armor = Math.round((baseStats?.armor?.total || 50) * mStats.armorMultiplier)
     const mr = Math.round((baseStats?.mr?.total || 40) * mStats.mrMultiplier)
 
-    const keystoneName = (slot.primaryKeystone?.name || '').toLowerCase()
-    const hasHob = keystoneName.includes('hail of blades') || keystoneName.includes('hailofblades')
+    const runeFlags = buildRuneFlags(slot)
+    const hasHob = runeFlags['hasHob'] === true
 
     const initialPassives = detectItemPassives(slot.items)
     let initialShield = 0
@@ -232,6 +215,9 @@ export function initParticipants(
       grievousWoundsDuration: 0,
       baseHp: baseStats?.hp?.base || 600,
       baseBonusArmor: Math.max(0, armor - (slot.champion?.stats?.armor || 30)),
+      baseBonusMr: Math.max(0, mr - (slot.champion?.stats?.spellblock || 30)),
+      itemPassives: initialPassives,
+      dynamicStatsCache: new Map(),
       sunderedSkyCooldowns: {},
       eclipseHitCount: {},
       bloodsongActiveTargets: {},
@@ -265,7 +251,7 @@ export function initParticipants(
       secondWindNextReady: 0.0,
       biscuitUsed: false,
       isMelee: (slot.champion?.stats?.attackrange || 125) <= 225,
-      runeFlags: buildRuneFlags(slot),
+      runeFlags,
     }
   }
 
@@ -281,19 +267,21 @@ export function getOpposingAliveTargets(
     return []
   }
   const oppSide = actor.side === 'blue' ? 'red' : 'blue'
-  return Object.values(ctx.participants).filter((p) => p.side === oppSide && !p.isKo)
+  const result: InternalParticipantState[] = []
+  for (const p of ctx.participantList) {
+    if (p.side === oppSide && !p.isKo) {
+      result.push(p)
+    }
+  }
+  return result
 }
 
 export function getLiveStats(ctx: SimulationContext, part: InternalParticipantState) {
-  const keystoneName = (part.slot.primaryKeystone?.name || '').toLowerCase()
-  const isHobActive =
-    (keystoneName.includes('hail of blades') || keystoneName.includes('hailofblades')) &&
-    part.hobAttacksLeft > 0
+  const isHobActive = part.runeFlags['hasHob'] === true && part.hobAttacksLeft > 0
 
-  const dynamicStats = getCachedDynamicStats(part, isHobActive)
+  const dynamicStats = getDynamicStats(part, isHobActive)
 
-  const buffs = part.side === 'blue' ? ctx.attackerBuffs : ctx.defenderBuffs
-  const mStats = getCachedMonsterBuffStats(buffs)
+  const mStats = part.side === 'blue' ? ctx.attackerMonsterStats : ctx.defenderMonsterStats
 
   const baseAd = Math.round((dynamicStats?.ad?.base || 70) * mStats.adMultiplier)
   const extraNoxianAd = part.noxianMight ? 30 + (part.level - 1) * (200 / 17) : 0
@@ -302,10 +290,10 @@ export function getLiveStats(ctx: SimulationContext, part: InternalParticipantSt
   )
 
   // Check Blackfire Torch active bonus AP (4% AP per burning enemy) & Frozen Heart aura
-  const activeItems = getCachedItemPassives(part.slot.items)
+  const activeItems = part.itemPassives
   let extraApPct = 0
   let enemyHasFrozenHeart = false
-  for (const t of Object.values(ctx.participants)) {
+  for (const t of ctx.participantList) {
     if (!t || t.side === part.side || t.isKo) {
       continue
     }
@@ -317,7 +305,7 @@ export function getLiveStats(ctx: SimulationContext, part: InternalParticipantSt
         }
       }
     }
-    if (!enemyHasFrozenHeart && getCachedItemPassives(t.slot.items).hasFrozenHeart) {
+    if (!enemyHasFrozenHeart && t.itemPassives.hasFrozenHeart) {
       enemyHasFrozenHeart = true
     }
   }
@@ -327,7 +315,7 @@ export function getLiveStats(ctx: SimulationContext, part: InternalParticipantSt
 
   const rawAp = (dynamicStats?.ap?.bonus || 0) + mStats.bonusAP
   const existingApMultiplier =
-    dynamicStats?.ap?.total && dynamicStats?.ap?.bonus
+    dynamicStats?.ap?.total && dynamicStats.ap.bonus
       ? dynamicStats.ap.total / dynamicStats.ap.bonus
       : 1.0
   // Blackfire multiplier stacks additively with other sources of % AP (Rabadon, Infernal Might)

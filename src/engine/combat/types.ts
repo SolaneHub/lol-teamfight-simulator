@@ -1,5 +1,7 @@
-import type { SideBuffs } from '@/engine/formulas/monsterService'
-import type { DraftSlot } from '@/types'
+import type { calculateStats } from '@/engine/formulas/draftService'
+import type { detectItemPassives } from '@/engine/formulas/itemPassiveService'
+import type { calculateMonsterBuffStats, SideBuffs } from '@/engine/formulas/monsterService'
+import type { DraftSlot } from '@/types/draft'
 
 export interface CombatAction {
   id: string
@@ -179,6 +181,10 @@ export interface InternalParticipantState {
   grievousWoundsDuration?: number
   baseHp: number
   baseBonusArmor: number
+  baseBonusMr: number
+  /** Item passives detected once per simulation run (never cached across runs). */
+  itemPassives: ReturnType<typeof detectItemPassives>
+  dynamicStatsCache: Map<string, ReturnType<typeof calculateStats>>
   sunderedSkyCooldowns: Record<number, number>
   eclipseHitCount: Record<number, { count: number; windowEndTime: number; cooldownEndTime: number }>
   bloodsongActiveTargets: Record<number, number>
@@ -242,6 +248,11 @@ export interface SimulationContext {
   redTeamIds: number[]
   attackerBuffs: SideBuffs
   defenderBuffs: SideBuffs
+  /** Monster buff stats computed once per simulation run. */
+  attackerMonsterStats: ReturnType<typeof calculateMonsterBuffStats>
+  defenderMonsterStats: ReturnType<typeof calculateMonsterBuffStats>
+  /** Stable participant iteration order, built once per run. */
+  participantList: InternalParticipantState[]
   events: CombatLogEvent[]
   currentTime: number
   enforceCooldowns: boolean

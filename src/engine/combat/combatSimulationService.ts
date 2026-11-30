@@ -1,4 +1,4 @@
-import type { SideBuffs } from '@/engine/formulas/monsterService'
+import { calculateMonsterBuffStats, type SideBuffs } from '@/engine/formulas/monsterService'
 import { executeChampionAction } from './actionExecutor'
 import { processAuraTicks, processTickEffects } from './dotEngine'
 import {
@@ -100,12 +100,17 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
     defenderBuffs,
   )
 
+  const participantList = Object.values(participants)
+
   const ctx: SimulationContext = {
     participants,
     blueTeamIds: input.activeBlueSlotIds,
     redTeamIds: input.activeRedSlotIds,
     attackerBuffs,
     defenderBuffs,
+    attackerMonsterStats: calculateMonsterBuffStats(attackerBuffs),
+    defenderMonsterStats: calculateMonsterBuffStats(defenderBuffs),
+    participantList,
     events: [],
     currentTime: 0,
     enforceCooldowns,
@@ -119,7 +124,6 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
   const sortedActions = [...input.actions].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
   const executedActionIds = new Set<string>()
   const totalTicks = Math.round(duration / timeStep)
-  const participantList = Object.values(participants)
   const hadBlue = input.activeBlueSlotIds.length > 0
   const hadRed = input.activeRedSlotIds.length > 0
 

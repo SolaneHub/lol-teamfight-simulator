@@ -1,5 +1,5 @@
 import { computeMitigationMultiplier } from '@/engine/mitigation'
-import { getCachedItemPassives, getLiveStats } from './participantInit'
+import { getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
 // biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
@@ -21,8 +21,8 @@ export function applyDamageToTarget(
   let effectiveDamage = amount
   let isBlocked = false
 
-  const actorPassives = getCachedItemPassives(actor.slot.items)
-  const targetPassives = getCachedItemPassives(target.slot.items)
+  const actorPassives = actor.itemPassives
+  const targetPassives = target.itemPassives
   const isActorMelee = (actor.slot.champion?.stats?.attackrange || 125) <= 225
 
   // Serpent's Fang: cuts target shield before absorption
@@ -80,32 +80,8 @@ export function applyDamageToTarget(
     effectiveDamage = Math.max(1, Math.round(effectiveDamage - flatReduction))
   }
 
-  // Target Runes Detection
-  const targetRunes = [
-    target.slot.primaryKeystone,
-    target.slot.primaryRune1,
-    target.slot.primaryRune2,
-    target.slot.primaryRune3,
-    target.slot.secondaryRune1,
-    target.slot.secondaryRune2,
-    ...(target.slot.runes || []),
-  ]
-  const checkTargetRune = (match: string, id?: number) =>
-    targetRunes.some((r) => {
-      if (!r) {
-        return false
-      }
-      if (id && r.id === id) {
-        return true
-      }
-      const s = `${r.name || ''} ${r.key || ''}`.toLowerCase()
-      return s.includes(match)
-    })
-
   // Bone Plating
-  const targetHasBonePlating =
-    checkTargetRune('bone plating', 8473) || checkTargetRune('boneplating', 8473)
-  if (targetHasBonePlating && effectiveDamage > 0 && !isBlocked) {
+  if (target.runeFlags['hasBonePlating'] && effectiveDamage > 0 && !isBlocked) {
     if (target.bonePlatingHitsLeft <= 0 && currentTime >= target.bonePlatingCooldown) {
       target.bonePlatingHitsLeft = 3
       target.bonePlatingWindowEndTime = currentTime + 1.5
@@ -120,10 +96,8 @@ export function applyDamageToTarget(
   }
 
   // Second Wind
-  const targetHasSecondWind =
-    checkTargetRune('second wind', 8444) || checkTargetRune('secondwind', 8444)
   if (
-    targetHasSecondWind &&
+    target.runeFlags['hasSecondWind'] &&
     effectiveDamage > 0 &&
     currentTime >= target.secondWindNextReady &&
     target.currentHp < target.maxHp
@@ -136,9 +110,8 @@ export function applyDamageToTarget(
   }
 
   // Guardian
-  const targetHasGuardian = checkTargetRune('guardian', 8465)
   if (
-    targetHasGuardian &&
+    target.runeFlags['hasGuardian'] &&
     target.guardianReady &&
     currentTime >= target.guardianCooldown &&
     (target.currentHp - effectiveDamage < target.maxHp * 0.7 ||
@@ -161,9 +134,8 @@ export function applyDamageToTarget(
   }
 
   // Biscuit Delivery
-  const targetHasBiscuit = checkTargetRune('biscuit', 8345)
   if (
-    targetHasBiscuit &&
+    target.runeFlags['hasBiscuit'] &&
     !target.biscuitUsed &&
     target.currentHp - effectiveDamage < target.maxHp * 0.5
   ) {
@@ -185,22 +157,24 @@ export function applyDamageToTarget(
   }
 
   // Knight's Vow damage redirection (12% redirected to partner)
-  const alliesWithVow = Object.values(ctx.participants).filter(
-    (p) =>
+  let vowPartner: InternalParticipantState | undefined
+  for (const p of ctx.participantList) {
+    if (
       p.side === target.side &&
       p.slotId !== target.slotId &&
       !p.isKo &&
-      getCachedItemPassives(p.slot.items).hasKnightsVow,
-  )
-  if (alliesWithVow.length > 0 && effectiveDamage > 0) {
+      p.itemPassives.hasKnightsVow
+    ) {
+      vowPartner = p
+      break
+    }
+  }
+  if (vowPartner && effectiveDamage > 0) {
     const redirected = Math.round(effectiveDamage * 0.12)
     effectiveDamage -= redirected
-    const partner = alliesWithVow[0]
-    if (partner) {
-      partner.currentHp = Math.max(1, partner.currentHp - redirected)
-      partner.damageTaken += redirected
-      badges.push(`Knight's Vow (-${redirected})`)
-    }
+    vowPartner.currentHp = Math.max(1, vowPartner.currentHp - redirected)
+    vowPartner.damageTaken += redirected
+    badges.push(`Knight's Vow (-${redirected})`)
   }
 
   // Death's Dance Ignore Pain (stores 30% melee / 10% ranged damage as true bleed)
@@ -324,10 +298,10 @@ export function applyDamageToTarget(
         const actorLive = getLiveStats(ctx, actor)
         const novaHspMult = 1 + (actorLive.healShieldPower || 0) / 100
         const novaHeal = Math.round((50 + actorLive.ap * 0.5) * novaHspMult)
-        const allies = Object.values(ctx.participants).filter(
-          (p) => p.side === actor.side && !p.isKo,
-        )
-        for (const ally of allies) {
+        for (const ally of ctx.participantList) {
+          if (ally.side !== actor.side || ally.isKo) {
+            continue
+          }
           const healMult =
             ally.grievousWoundsDuration && ally.grievousWoundsDuration > 0 ? 0.6 : 1.0
           ally.currentHp = Math.min(ally.maxHp, ally.currentHp + Math.round(novaHeal * healMult))
@@ -348,40 +322,19 @@ export function applyDamageToTarget(
       }
 
       // Takedown Runes: Triumph, Absorb Life, Presence of Mind
-      const actorRunes = [
-        actor.slot.primaryKeystone,
-        actor.slot.primaryRune1,
-        actor.slot.primaryRune2,
-        actor.slot.primaryRune3,
-        actor.slot.secondaryRune1,
-        actor.slot.secondaryRune2,
-        ...(actor.slot.runes || []),
-      ]
-      const checkActorRune = (match: string, id?: number) =>
-        actorRunes.some((r) => {
-          if (!r) {
-            return false
-          }
-          if (id && r.id === id) {
-            return true
-          }
-          const s = `${r.name || ''} ${r.key || ''}`.toLowerCase()
-          return s.includes(match)
-        })
-
-      if (checkActorRune('triumph', 9111)) {
+      if (actor.runeFlags['hasTriumph']) {
         const aLive = getLiveStats(ctx, actor)
         const hspMult = 1 + (aLive.healShieldPower || 0) / 100
         const tHeal = Math.round((actor.maxHp * 0.025 + 20) * hspMult)
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + tHeal)
         badges.push(`🏆 Triumph (+${tHeal})`)
       }
-      if (checkActorRune('absorb life', 9101) || checkActorRune('absorblife', 9101)) {
+      if (actor.runeFlags['hasAbsorbLife']) {
         const aHeal = Math.round(2 + (actor.level - 1) * (15 / 17))
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + aHeal)
         badges.push(`🩸 Absorb Life (+${aHeal})`)
       }
-      if (checkActorRune('presence of mind', 8009) || checkActorRune('presenceofmind', 8009)) {
+      if (actor.runeFlags['hasPresenceOfMind']) {
         badges.push('⚡ PoM (+15% Mana)')
       }
     }

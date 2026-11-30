@@ -5,7 +5,9 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { CALCULATOR_STORAGE_KEY, useCalculatorStore } from '@/stores/calculator'
 import { useDraftStore } from '@/stores/draft'
-import type { Champion, Item, RuneKeystone } from '@/types'
+import type { Champion } from '@/types/champions'
+import type { Item } from '@/types/items'
+import type { RuneKeystone } from '@/types/runes'
 
 interface DDragonChampionFile {
   data: Record<string, Champion>
@@ -316,5 +318,59 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
         value: originalStorage,
       })
     }
+  })
+
+  it('reflects in-place mutations to slot.items, slot.primaryKeystone, and attackerBuffs deterministically', () => {
+    const draft = useDraftStore()
+    const calc = useCalculatorStore()
+
+    draft.selectedSlotId = 1
+    draft.assignChampion(getChampion('Darius'))
+    draft.blueDraft[0]!.level = 11
+
+    draft.selectedSlotId = 6
+    draft.assignChampion(getChampion('Garen'))
+    draft.redDraft[0]!.level = 11
+
+    calc.setPresetScenario('1v1')
+    calc.testDuration = 8
+    calc.addTeamfightAction(1, 'Q', [6], 0)
+    calc.addTeamfightAction(1, 'W', [6], 1.5)
+
+    const simInput = () => ({
+      allSlots: [...draft.blueDraft, ...draft.redDraft],
+      activeBlueSlotIds: calc.selectedAttackerSlotIds,
+      activeRedSlotIds: calc.selectedDefenderSlotIds,
+      actions: calc.teamfightActions,
+      duration: calc.testDuration,
+      enforceCooldowns: calc.enforceCooldowns,
+      enableAutoAttacks: true,
+      attackerBuffs: calc.attackerBuffs,
+      defenderBuffs: calc.defenderBuffs,
+    })
+
+    const sim1 = runCombatSimulation(simInput())
+    expect(sim1.blueTeamTotalDamage).toBeGreaterThan(0)
+
+    // Mutate in-place: items, primaryKeystone, and attackerBuffs
+    const blueSlot = draft.blueDraft[0]!
+    blueSlot.items = [getItem('3071'), getItem('3078'), null, null, null, null]
+    blueSlot.primaryKeystone = {
+      id: 8010,
+      key: 'Conqueror',
+      icon: '',
+      name: 'Conqueror',
+      shortDesc: '',
+      longDesc: '',
+    }
+    calc.attackerBuffs.baron = true
+    calc.attackerBuffs.infernal = 2
+
+    const sim2 = runCombatSimulation(simInput())
+    const sim2Repeat = runCombatSimulation(simInput())
+
+    expect(sim2.blueTeamTotalDamage).toBeGreaterThan(sim1.blueTeamTotalDamage)
+    expect(sim2Repeat.blueTeamTotalDamage).toBe(sim2.blueTeamTotalDamage)
+    expect(sim2Repeat.blueTeamDps).toBe(sim2.blueTeamDps)
   })
 })

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { mapItem } from '@/data/itemService'
 import { type CombatAction, runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { calculateStats } from '@/engine/formulas/draftService'
-import type { Champion, DraftSlot, Item } from '@/types'
-import { loadChampionsData, loadItemsData } from '../helpers/ddragonFixture'
+import type { Champion } from '@/types/champions'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
+import { loadChampionsData, loadItemsData, loadRunesData } from '../helpers/ddragonFixture'
 
 const makeMockItem = (id: string, name: string, description: string): Item => ({
   id,
@@ -1431,5 +1433,149 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
       expect(res.terminationReason).toBe('ko')
       expect(res.timeToKill).toBeLessThanOrEqual(10.0)
     }
+  })
+
+  const mapRealItem = (itemId: string) =>
+    // biome-ignore lint/suspicious/noExplicitAny: raw DDragon item JSON
+    mapItem(itemId, rawItems[itemId] as any)
+
+  const allBadges = (res: ReturnType<typeof runCombatSimulation>) =>
+    res.events.flatMap((e) => e.badges ?? [])
+
+  it('reflects in-place mutation of slot.items between consecutive simulations (no stale cache)', () => {
+    const darius = makeRealSlot({ id: 1, team: 'blue', champKey: 'Darius', itemIds: [] })
+    const lux = makeRealSlot({ id: 6, team: 'red', champKey: 'Lux', itemIds: [] })
+    const input = {
+      allSlots: [darius, lux],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'a1', actorSlotId: 1, action: 'AA' as const, targetSlotIds: [6], timestamp: 0 },
+      ],
+      duration: 1.0,
+    }
+
+    const hasBc = (res: ReturnType<typeof runCombatSimulation>) =>
+      allBadges(res).some((b) => b.includes('BC'))
+
+    expect(hasBc(runCombatSimulation(input))).toBe(false)
+
+    // Pinia-style in-place mutation: same `items` array reference, new content
+    const itemsRef = darius.items
+    darius.items[0] = mapRealItem('3071') // Black Cleaver
+    expect(darius.items).toBe(itemsRef)
+    expect(hasBc(runCombatSimulation(input))).toBe(true)
+
+    darius.items[0] = null
+    expect(hasBc(runCombatSimulation(input))).toBe(false)
+
+    // Kaenic Rookern initial shield on the defender, toggled in place
+    const luxShield = (res: ReturnType<typeof runCombatSimulation>) =>
+      res.events.find((e) => e.targetSlotId === 6)?.badges?.some((b) => b.includes('Absorbed')) ??
+      false
+    expect(luxShield(runCombatSimulation(input))).toBe(false)
+    lux.items[0] = mapRealItem('2504')
+    expect(luxShield(runCombatSimulation(input))).toBe(true)
+    lux.items[0] = null
+    expect(luxShield(runCombatSimulation(input))).toBe(false)
+  })
+
+  it('reflects in-place mutation of SideBuffs between consecutive simulations (no stale cache)', () => {
+    const darius = makeRealSlot({ id: 1, team: 'blue', champKey: 'Darius', itemIds: [] })
+    const lux = makeRealSlot({ id: 6, team: 'red', champKey: 'Lux', itemIds: [] })
+    const attackerBuffs = {
+      red: false,
+      blue: false,
+      baron: false,
+      elder: false,
+      infernal: 0,
+      mountain: 0,
+      ocean: 0,
+      cloud: 0,
+      hextech: 0,
+      chemtech: 0,
+      soul: 'none',
+    }
+    const input = {
+      allSlots: [darius, lux],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'a1', actorSlotId: 1, action: 'AA' as const, targetSlotIds: [6], timestamp: 0 },
+      ],
+      duration: 1.0,
+      attackerBuffs,
+    }
+    const firstHit = (res: ReturnType<typeof runCombatSimulation>) =>
+      res.events.find((e) => e.actorSlotId === 1 && e.targetSlotId === 6)?.amount ?? 0
+
+    const baseline = firstHit(runCombatSimulation(input))
+    expect(baseline).toBeGreaterThan(0)
+
+    attackerBuffs.baron = true
+    attackerBuffs.infernal = 4
+    const buffed = firstHit(runCombatSimulation(input))
+    expect(buffed).toBeGreaterThan(baseline)
+
+    attackerBuffs.baron = false
+    attackerBuffs.infernal = 0
+    expect(firstHit(runCombatSimulation(input))).toBe(baseline)
+  })
+
+  it('Aftershock grants MR scaled by the real bonus MR of the champion (not a hardcoded 20)', () => {
+    const aftershock = loadRunesData()
+      .flatMap((p) => p.slots.flatMap((s) => s.runes))
+      .find((r) => r.id === 8439)
+    expect(aftershock).toBeDefined()
+
+    const brand = makeRealSlot({ id: 6, team: 'red', champKey: 'Brand', itemIds: [] })
+    const makeMalphite = (withAftershock: boolean) => {
+      const slot = makeRealSlot({
+        id: 1,
+        team: 'blue',
+        champKey: 'Malphite',
+        itemIds: ['3065', '4401'].filter((id) => rawItems[id]).slice(0, 1),
+      })
+      // biome-ignore lint/suspicious/noExplicitAny: DDragon rune shape
+      slot.primaryKeystone = withAftershock ? (aftershock as any) : null
+      return slot
+    }
+    const brandEOnMalphite = (malphite: DraftSlot) => {
+      const res = runCombatSimulation({
+        allSlots: [malphite, brand],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions: [
+          { id: 'm', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0 },
+          { id: 'b', actorSlotId: 6, action: 'E', targetSlotIds: [1], timestamp: 0.5 },
+        ],
+        duration: 1.0,
+      })
+      const ev = res.events.find(
+        (e) =>
+          e.actorSlotId === 6 &&
+          e.targetSlotId === 1 &&
+          e.action === 'E' &&
+          e.dmgType === 'magic' &&
+          !e.isDot,
+      )
+      return ev?.amount ?? 0
+    }
+
+    const withAs = makeMalphite(true)
+    const noAsDmg = brandEOnMalphite(makeMalphite(false))
+    const asDmg = brandEOnMalphite(withAs)
+    expect(noAsDmg).toBeGreaterThan(0)
+    expect(asDmg).toBeLessThan(noAsDmg)
+
+    const mrTotal = Math.round(calculateStats(withAs)?.mr?.total ?? 0)
+    const bonusMr = Math.max(0, mrTotal - (withAs.champion?.stats?.spellblock || 30))
+    expect(bonusMr).toBeGreaterThan(40) // real MR item + level growth, well above old hardcoded 20
+
+    const expectedRatio = (100 + mrTotal) / (100 + mrTotal + Math.round(35 + bonusMr * 0.8))
+    const legacyRatio = (100 + mrTotal) / (100 + mrTotal + Math.round(35 + 20 * 0.8))
+    const observed = asDmg / noAsDmg
+    expect(Math.abs(observed - expectedRatio)).toBeLessThan(0.01)
+    expect(Math.abs(observed - legacyRatio)).toBeGreaterThan(0.02)
   })
 })
