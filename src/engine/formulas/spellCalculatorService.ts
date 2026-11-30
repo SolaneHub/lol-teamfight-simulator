@@ -1,5 +1,5 @@
 import { computeEffectiveResistance } from '@/engine/mitigation'
-import type { Champion } from '@/types'
+import type { Champion } from '@/types/champions'
 
 export interface SpellDamageInput {
   champion?: Champion | null

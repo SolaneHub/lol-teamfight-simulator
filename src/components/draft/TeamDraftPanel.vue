@@ -202,7 +202,7 @@ import { computed } from 'vue'
 import { getChampionPosition, getChampionSplashUrl } from '@/data/championService'
 import { isChampionImplemented } from '@/engine/formulas/championStatusService'
 import { useDraftStore } from '@/stores/draft'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 
 const props = withDefaults(
   defineProps<{

@@ -134,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 
 defineProps<{
   // biome-ignore lint/suspicious/noExplicitAny: combat results shape

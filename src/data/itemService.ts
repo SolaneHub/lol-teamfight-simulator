@@ -1,4 +1,4 @@
-import type { Item, ItemStats } from '@/types'
+import type { Item, ItemStats } from '@/types/items'
 import itemIconMap from './itemIconMap.json' with { type: 'json' }
 
 const STATS_BLOCK_RE = /<stats>([\s\S]*?)<\/stats>/iu

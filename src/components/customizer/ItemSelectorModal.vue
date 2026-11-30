@@ -144,7 +144,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getItemClass, getItemIconUrl, getItemTier } from '@/data/itemService'
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
-import type { Item } from '@/types'
+import type { Item } from '@/types/items'
 
 const props = defineProps<{
   isOpen: boolean

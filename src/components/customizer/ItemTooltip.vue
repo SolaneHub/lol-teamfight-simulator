@@ -46,9 +46,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { formatTooltipTags } from '@/data/championService'
 import { getItemIconUrl } from '@/data/itemService'
-import type { Item } from '@/types'
+import type { Item } from '@/types/items'
+import { formatTooltipTags } from '@/utils/tooltipFormatter'
 
 const props = defineProps<{
   item: Item | null

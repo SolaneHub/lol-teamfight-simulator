@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { calculateStats } from '@/engine/formulas/draftService'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Full 173 Champions Level & Rank Scaling Unit Test Suite', () => {

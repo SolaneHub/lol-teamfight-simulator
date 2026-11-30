@@ -283,11 +283,11 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { formatTooltipTags, getChampionPassiveUrl, getChampionSpellUrl } from '@/data/championService'
+import { getChampionPassiveUrl, getChampionSpellUrl } from '@/data/championService'
 import type { calculateStats } from '@/engine/formulas/draftService'
-import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
-import type { ChampionPassive, ChampionSpells } from '@/types'
+import type { ChampionPassive, ChampionSpells } from '@/types/champions'
+import { formatTooltipTags } from '@/utils/tooltipFormatter'
 
 const props = defineProps<{
   stats: ReturnType<typeof calculateStats>
@@ -296,9 +296,6 @@ const props = defineProps<{
 const draftStore = useDraftStore()
 const { activeCustomizerSlot } = storeToRefs(draftStore)
 const { setSpellRank } = draftStore
-
-const ddragonStore = useDDragonStore()
-const { spellFormulasData } = storeToRefs(ddragonStore)
 
 const activeCustomizerStats = computed(() => props.stats)
 const activeLevel = computed(() => activeCustomizerSlot.value?.level ?? 1)
@@ -467,7 +464,7 @@ const interpolateSpellTooltip = (
   spell: ChampionSpells | Record<string, unknown> | undefined | null,
   _lvl: number,
   stats: ReturnType<typeof calculateStats> | null | undefined,
-  champId: string,
+  _champId: string,
 ): string => {
   if (!spell) { return '' }
   const sp = spell as ChampionSpells
@@ -487,12 +484,7 @@ const interpolateSpellTooltip = (
     activeCustomizerSlot.value?.champion?.spells.findIndex((s) => s.id === sp.id) ?? 0
   const rank = getSpellRank(spellIdx)
 
-  const champFormulas =
-    spellFormulasData.value[champId] || spellFormulasData.value[champId.toLowerCase()]
-  const spellConfig = (champFormulas ? champFormulas[sp.id] : null) as Record<
-    string,
-    unknown
-  > | null
+  const spellConfig = null as Record<string, unknown> | null
 
   // Find all {{ placeholder }} occurrences in the tooltip
   const placeholdersInTooltip = Array.from(tooltip.matchAll(/\{\{\s*([^}]+?)\s*\}\}/gu))
@@ -853,7 +845,7 @@ const interpolatePassiveDescription = (
   passive: ChampionPassive | Record<string, unknown>,
   lvl: number,
   stats: ReturnType<typeof calculateStats> | null,
-  champId: string,
+  _champId: string,
   role?: string,
 ): string => {
   if (!passive) { return '' }
@@ -862,7 +854,7 @@ const interpolatePassiveDescription = (
   // Format all Riot HTML tags with vibrant Tailwind classes
   text = formatTooltipTags(text)
 
-  const champFormulas = spellFormulasData.value[champId]
+  const champFormulas = undefined as Record<string, unknown> | undefined
   if (champFormulas?.['passive']) {
     const passiveConfig = champFormulas['passive'] as Record<string, unknown>
     const statItems: string[] = []

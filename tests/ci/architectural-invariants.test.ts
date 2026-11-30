@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOT_DIR = path.resolve(__dirname, '..', '..')
 const SRC_DIR = path.join(ROOT_DIR, 'src')
+const SPAN_CLASS_RE = /<span\s+class=/iu
 
 function walkFiles(dir: string, out: string[] = []): string[] {
   if (!fs.existsSync(dir)) {
@@ -37,7 +38,23 @@ function toPosixRel(absPath: string): string {
   return path.relative(ROOT_DIR, absPath).split(path.sep).join('/')
 }
 
-const UI_OR_STATE_PREFIXES = ['@/views/', '@/components/', '@/stores/', '@/router/', '@/utils/']
+function resolveImportToPosixRel(fromAbsPath: string, spec: string): string | null {
+  if (spec.startsWith('@/')) {
+    return `src/${spec.slice(2)}`
+  }
+  if (spec.startsWith('./') || spec.startsWith('../')) {
+    return toPosixRel(path.resolve(path.dirname(fromAbsPath), spec))
+  }
+  return null
+}
+
+const UI_OR_STATE_PREFIXES = [
+  'src/views/',
+  'src/components/',
+  'src/stores/',
+  'src/router/',
+  'src/utils/',
+]
 
 describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
   const srcFiles = walkFiles(SRC_DIR)
@@ -57,7 +74,12 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
       const rel = toPosixRel(file)
       const imports = extractImports(fs.readFileSync(file, 'utf8'))
       for (const spec of imports) {
-        if (spec.includes('/tests/') || spec.startsWith('tests/')) {
+        const resolved = resolveImportToPosixRel(file, spec)
+        if (
+          spec.includes('/tests/') ||
+          spec.startsWith('tests/') ||
+          resolved?.startsWith('tests/')
+        ) {
           violations.push(`${rel} -> ${spec}`)
         }
       }
@@ -74,7 +96,26 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
       }
       const imports = extractImports(fs.readFileSync(file, 'utf8'))
       for (const spec of imports) {
-        if (UI_OR_STATE_PREFIXES.some((prefix) => spec.startsWith(prefix))) {
+        const resolved = resolveImportToPosixRel(file, spec)
+        if (resolved && UI_OR_STATE_PREFIXES.some((prefix) => resolved.startsWith(prefix))) {
+          violations.push(`${rel} -> ${spec}`)
+        }
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('enforces engine sub-layering (mitigation.ts and formulas/** cannot import combat/**)', () => {
+    const violations: string[] = []
+    for (const file of srcFiles) {
+      const rel = toPosixRel(file)
+      if (rel !== 'src/engine/mitigation.ts' && !rel.startsWith('src/engine/formulas/')) {
+        continue
+      }
+      const imports = extractImports(fs.readFileSync(file, 'utf8'))
+      for (const spec of imports) {
+        const resolved = resolveImportToPosixRel(file, spec)
+        if (resolved?.startsWith('src/engine/combat/')) {
           violations.push(`${rel} -> ${spec}`)
         }
       }
@@ -91,9 +132,25 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
       }
       const imports = extractImports(fs.readFileSync(file, 'utf8'))
       for (const spec of imports) {
-        if (UI_OR_STATE_PREFIXES.some((prefix) => spec.startsWith(prefix))) {
+        const resolved = resolveImportToPosixRel(file, spec)
+        if (resolved && UI_OR_STATE_PREFIXES.some((prefix) => resolved.startsWith(prefix))) {
           violations.push(`${rel} -> ${spec}`)
         }
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('enforces pure data adapters in src/data/ (no HTML/Tailwind markup)', () => {
+    const violations: string[] = []
+    for (const file of srcFiles) {
+      const rel = toPosixRel(file)
+      if (!rel.startsWith('src/data/')) {
+        continue
+      }
+      const content = fs.readFileSync(file, 'utf8')
+      if (SPAN_CLASS_RE.test(content)) {
+        violations.push(rel)
       }
     }
     expect(violations).toEqual([])
@@ -108,7 +165,8 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
       }
       const imports = extractImports(fs.readFileSync(file, 'utf8'))
       for (const spec of imports) {
-        if (spec.startsWith('@/views/') || spec.startsWith('@/components/')) {
+        const resolved = resolveImportToPosixRel(file, spec)
+        if (resolved?.startsWith('src/views/') || resolved?.startsWith('src/components/')) {
           violations.push(`${rel} -> ${spec}`)
         }
       }

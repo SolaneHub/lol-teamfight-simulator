@@ -174,7 +174,7 @@
 
 <script setup lang="ts">
 import { getChampionIconUrl } from '@/data/championService'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 
 defineProps<{
   centerViewTab: 'all' | 'actions' | 'log'

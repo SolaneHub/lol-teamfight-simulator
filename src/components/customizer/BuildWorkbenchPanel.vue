@@ -342,7 +342,8 @@ import { getItemIconUrl } from '@/data/itemService'
 import { getRuneIconUrl } from '@/data/runeService'
 import { getEquippedStackableRunes, getRuneStackValue } from '@/engine/formulas/runeStackService'
 import { useDraftStore } from '@/stores/draft'
-import type { Item, Rune, RuneKeystone } from '@/types'
+import type { Item } from '@/types/items'
+import type { Rune, RuneKeystone } from '@/types/runes'
 
 const emit = defineEmits<{
   openRuneBuilder: []

@@ -3,7 +3,10 @@ import { getItemIconUrl, mapItem } from '@/data/itemService'
 import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { calculateStats } from '@/engine/formulas/draftService'
 import { getEquippedStackableRunes, getRuneStackValue } from '@/engine/formulas/runeStackService'
-import type { Champion, DraftSlot, Item, Rune } from '@/types'
+import type { Champion } from '@/types/champions'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
+import type { Rune } from '@/types/runes'
 
 const mockItemBase = {
   colloq: '',

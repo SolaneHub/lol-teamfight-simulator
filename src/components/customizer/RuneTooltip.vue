@@ -46,8 +46,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { formatTooltipTags } from '@/data/championService'
 import { getRuneIconUrl } from '@/data/runeService'
+import { formatTooltipTags } from '@/utils/tooltipFormatter'
 
 export interface RuneTooltipData {
   id?: number | string

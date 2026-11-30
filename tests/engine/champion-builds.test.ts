@@ -3,7 +3,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseItemStatsFromDescription } from '@/data/itemService'
 import { calculateStats } from '@/engine/formulas/draftService'
-import type { DraftSlot, Item } from '@/types'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
 import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Champion Build Stat Computations', () => {

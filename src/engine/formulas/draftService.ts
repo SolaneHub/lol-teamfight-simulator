@@ -1,6 +1,7 @@
 import { getChampionDefaultAdaptiveType } from '@/data/championService'
 import { parseStatsFromDescription } from '@/data/itemService'
-import type { DraftSlot, Rune } from '@/types'
+import type { DraftSlot } from '@/types/draft'
+import type { Rune } from '@/types/runes'
 
 const RABADON_AP_PCT_RE = /ability power by (\d+)%/iu
 const SERAPH_BONUS_MANA_PCT_RE = /(\d+)%\s*(?:of\s*)?bonus\s*mana/iu

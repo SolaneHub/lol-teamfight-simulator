@@ -347,7 +347,7 @@
 
 <script setup lang="ts">
 import { getChampionIconUrl } from '@/data/championService'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 
 const actionCreatorActorId = defineModel<number>('actorId', { required: true })
 const actionCreatorSpell = defineModel<'Q' | 'W' | 'E' | 'R' | 'P' | 'AA'>('spell', { required: true })

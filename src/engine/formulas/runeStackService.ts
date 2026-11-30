@@ -1,4 +1,5 @@
-import type { DraftSlot, Rune } from '@/types'
+import type { DraftSlot } from '@/types/draft'
+import type { Rune } from '@/types/runes'
 
 export interface StackableRuneInfo {
   key: string

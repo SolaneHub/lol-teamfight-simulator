@@ -7,7 +7,8 @@ import {
   computeEffectiveResistanceValue,
   computeMitigationMultiplier,
 } from '@/engine/mitigation'
-import type { DraftSlot, Item } from '@/types'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
 
 function makeItem(name: string, id: string, desc: string): Item {
   return {

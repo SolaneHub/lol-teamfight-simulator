@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { Champion, DraftSlot, Item, Rune, RuneKeystone } from '@/types'
+import type { Champion } from '@/types/champions'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
+import type { Rune, RuneKeystone } from '@/types/runes'
 
 function createEmptyDraftSlot(
   id: number,

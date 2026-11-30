@@ -329,7 +329,7 @@
 import { computed } from 'vue'
 import { getChampionIconUrl } from '@/data/championService'
 import { getItemIconUrl } from '@/data/itemService'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 import { getDoTIconUrl } from '@/utils/calculatorDisplay'
 
 const props = defineProps<{

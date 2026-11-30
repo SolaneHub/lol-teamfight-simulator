@@ -160,7 +160,7 @@ import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
 import { calculateMonsterBuffStats } from '@/engine/formulas/monsterService'
 import { useCalculatorStore } from '@/stores/calculator'
 import { useDraftStore } from '@/stores/draft'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 
 const router = useRouter()
 const draftStore = useDraftStore()

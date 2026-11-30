@@ -1,32 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
+import type { CombatAction } from '@/engine/combat/types'
+import type { SideBuffs } from '@/engine/formulas/monsterService'
 import { readStorage, writeStorage } from './persistence'
 
 export const CALCULATOR_STORAGE_KEY = 'lol_sim_calculator'
 export const CALCULATOR_SCHEMA_VERSION = 1
 export const CALCULATOR_PERSIST_DEBOUNCE_MS = 150
-
-export interface SideBuffState {
-  red: boolean
-  blue: boolean
-  baron: boolean
-  elder: boolean
-  infernal: number
-  mountain: number
-  ocean: number
-  cloud: number
-  hextech: number
-  chemtech: number
-  soul: string
-}
-
-export interface TeamfightAction {
-  id: string
-  actorSlotId: number
-  action: 'Q' | 'W' | 'E' | 'R' | 'P' | 'AA'
-  targetSlotIds: number[]
-  timestamp?: number
-}
 
 export interface PersistedCalculatorState {
   schemaVersion: number
@@ -34,14 +14,14 @@ export interface PersistedCalculatorState {
   selectedDefenderSlotId: number
   selectedAttackerSlotIds: number[]
   selectedDefenderSlotIds: number[]
-  teamfightActions: TeamfightAction[]
+  teamfightActions: CombatAction[]
   testDuration: number
   enforceCooldowns: boolean
-  attackerBuffs: SideBuffState
-  defenderBuffs: SideBuffState
+  attackerBuffs: SideBuffs
+  defenderBuffs: SideBuffs
 }
 
-const createDefaultSideBuffs = (): SideBuffState => ({
+const createDefaultSideBuffs = (): SideBuffs => ({
   red: false,
   blue: false,
   baron: false,
@@ -81,7 +61,7 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
     if (parsed.schemaVersion !== undefined && parsed.schemaVersion !== CALCULATOR_SCHEMA_VERSION) {
       return defaults
     }
-    const sanitizeSideBuffs = (rawBuffs: unknown): SideBuffState => {
+    const sanitizeSideBuffs = (rawBuffs: unknown): SideBuffs => {
       const def = createDefaultSideBuffs()
       if (!rawBuffs || typeof rawBuffs !== 'object') {
         return def
@@ -112,11 +92,11 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
     }
 
     const validActions = new Set(['Q', 'W', 'E', 'R', 'P', 'AA'])
-    const sanitizeActions = (rawActions: unknown): TeamfightAction[] => {
+    const sanitizeActions = (rawActions: unknown): CombatAction[] => {
       if (!Array.isArray(rawActions)) {
         return defaults.teamfightActions
       }
-      const result: TeamfightAction[] = []
+      const result: CombatAction[] = []
       for (const item of rawActions) {
         if (!item || typeof item !== 'object') {
           continue
@@ -136,7 +116,7 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
         result.push({
           id: typeof a['id'] === 'string' && a['id'] ? a['id'] : `act-${result.length + 1}`,
           actorSlotId: a['actorSlotId'],
-          action: a['action'] as TeamfightAction['action'],
+          action: a['action'] as CombatAction['action'],
           targetSlotIds: targets,
           ...(typeof a['timestamp'] === 'number' ? { timestamp: a['timestamp'] } : {}),
         })
@@ -185,7 +165,7 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
 
 const ACTION_ID_RE = /^act-(\d+)$/u
 
-const getInitialActionSeq = (actions: TeamfightAction[]): number => {
+const getInitialActionSeq = (actions: CombatAction[]): number => {
   let maxSeq = 0
   for (const action of actions) {
     const match = ACTION_ID_RE.exec(action.id)
@@ -218,11 +198,11 @@ export const useCalculatorStore = defineStore('calculator', () => {
   const testDuration = ref<number>(initialState.testDuration) // 1 to 20 seconds
   const enforceCooldowns = ref<boolean>(initialState.enforceCooldowns) // Respect spell cooldowns
 
-  const teamfightActions = ref<TeamfightAction[]>(initialState.teamfightActions)
+  const teamfightActions = ref<CombatAction[]>(initialState.teamfightActions)
 
-  const attackerBuffs = ref<SideBuffState>(initialState.attackerBuffs)
+  const attackerBuffs = ref<SideBuffs>(initialState.attackerBuffs)
 
-  const defenderBuffs = ref<SideBuffState>(initialState.defenderBuffs)
+  const defenderBuffs = ref<SideBuffs>(initialState.defenderBuffs)
 
   let persistTimer: ReturnType<typeof setTimeout> | null = null
   const persistState = () => {

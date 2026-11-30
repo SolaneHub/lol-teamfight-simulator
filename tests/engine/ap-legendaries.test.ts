@@ -7,7 +7,9 @@ import {
   detectItemPassives,
 } from '@/engine/formulas/itemPassiveService'
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
-import type { Champion, DraftSlot, Item } from '@/types'
+import type { Champion } from '@/types/champions'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
 
 // Mock base champion (Seraphine)
 const mockMageChampion: Champion = {
@@ -110,7 +112,7 @@ const createTestSlot = (
   champion: champ,
   level,
   items,
-  ...(itemStacks !== undefined ? { itemStacks } : {}),
+  ...(itemStacks === undefined ? {} : { itemStacks }),
   masterworkItems: items.map(() => false),
   shardOffensive: null,
   shardFlex: null,

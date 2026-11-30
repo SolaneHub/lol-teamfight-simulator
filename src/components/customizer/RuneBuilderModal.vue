@@ -514,7 +514,7 @@ import { getChampionIconUrl, getChampionPosition, getChampionSplashUrl } from '@
 import { getRuneIconUrl } from '@/data/runeService'
 import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
-import type { Rune, RuneKeystone } from '@/types'
+import type { Rune, RuneKeystone } from '@/types/runes'
 import RuneTooltip from './RuneTooltip.vue'
 
 const props = defineProps<{

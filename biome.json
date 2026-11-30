@@ -83,18 +83,7 @@
       }
     },
     {
-      "includes": ["src/types/index.ts"],
-      "linter": {
-        "rules": {
-          "performance": {
-            "noBarrelFile": "off",
-            "noReExportAll": "off"
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/__tests__/**", "tests/**"],
+      "includes": ["tests/**"],
       "linter": {
         "rules": {
           "correctness": {

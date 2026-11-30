@@ -173,7 +173,8 @@ import TeamDraftPanel from '@/components/draft/TeamDraftPanel.vue'
 import { getChampionIconUrl, getChampionPosition, getChampionSplashUrl } from '@/data/championService'
 import { calculateStats } from '@/engine/formulas/draftService'
 import { useDraftStore } from '@/stores/draft'
-import type { Item, Rune, RuneKeystone } from '@/types'
+import type { Item } from '@/types/items'
+import type { Rune, RuneKeystone } from '@/types/runes'
 
 const draftStore = useDraftStore()
 const { activeCustomizerSlot, blueDraft, redDraft, selectedSlotId } = storeToRefs(draftStore)

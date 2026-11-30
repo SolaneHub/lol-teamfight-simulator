@@ -3,7 +3,8 @@ import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import { calculateStats } from '@/engine/formulas/draftService'
 import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
-import type { DraftSlot, Item } from '@/types'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
 
 function makeItem(
   name: string,
