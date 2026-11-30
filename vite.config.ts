@@ -31,9 +31,45 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json}'],
+        cleanupOutdatedCaches: true,
+        globPatterns: [
+          'assets/**/*.{js,css}',
+          'index.html',
+          'favicon.ico',
+          'manifest.webmanifest',
+          'ddragon/latest.json'
+        ],
+        globIgnores: ['cdragon/**', 'ddragon/1*/**', 'data/spellFormulas*.json'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
+          {
+            urlPattern: /^\/lol-teamfight-simulator\/ddragon\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'local-ddragon-assets',
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 60 * 60 * 24 * 30 // 30 Days
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
+          {
+            urlPattern: /^\/lol-teamfight-simulator\/cdragon\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'local-cdragon-assets',
+              expiration: {
+                maxEntries: 500,
+                maxAgeSeconds: 60 * 60 * 24 * 30 // 30 Days
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
           {
             urlPattern: /^https:\/\/ddragon\.leagueoflegends\.com\/cdn\/.*/i,
             handler: 'CacheFirst',

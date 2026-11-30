@@ -81,9 +81,6 @@ describe('ddragonStore.loadData() integration', () => {
           jsonResponse(readPublicJson(`ddragon/${LATEST_PATCH}/runesReforged.json`)),
         )
       }
-      if (url.includes('/data/spellFormulas')) {
-        return Promise.resolve(jsonResponse({}))
-      }
       return Promise.resolve(htmlResponse(404))
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -98,6 +95,9 @@ describe('ddragonStore.loadData() integration', () => {
     expect(dd.currentPatch).toBe('latest')
     expect(getActivePatch()).toBe(LATEST_PATCH)
     expect(dd.allChampions.length).toBeGreaterThan(100)
+    expect(
+      fetchMock.mock.calls.some(([input]) => String(input).includes('/data/spellFormulas')),
+    ).toBe(false)
     expect(dd.allItems.length).toBeGreaterThan(50)
     expect(Array.isArray(dd.allRunes)).toBe(true)
     expect(mem.data.get('selectedPatch')).toBe('latest')
@@ -137,6 +137,9 @@ describe('ddragonStore.loadData() integration', () => {
     expect(dd.latestPatchVersion).toBe(LATEST_PATCH)
     expect(dd.availablePatches).toEqual(['latest', previousPatch])
     expect(dd.allChampions.length).toBeGreaterThan(100)
+    expect(
+      fetchMock.mock.calls.some(([input]) => String(input).includes('/data/spellFormulas')),
+    ).toBe(false)
   })
 
   it('handles offline fallback gracefully when both local and remote fetches fail', async () => {

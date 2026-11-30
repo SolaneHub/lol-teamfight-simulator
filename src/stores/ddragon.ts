@@ -3,7 +3,9 @@ import { ref } from 'vue'
 import { championService, setActivePatch } from '@/data/championService'
 import { itemService } from '@/data/itemService'
 import { runeService } from '@/data/runeService'
-import type { Champion, Item, RuneKeystone } from '@/types'
+import type { Champion } from '@/types/champions'
+import type { Item } from '@/types/items'
+import type { RuneKeystone } from '@/types/runes'
 import { readStorage, writeStorage } from './persistence'
 
 const PATCH_VERSION_RE = /^\d+\.\d+\.\d+$/u
@@ -12,7 +14,6 @@ export const useDDragonStore = defineStore('ddragon', () => {
   const allChampions = ref<Champion[]>([])
   const allItems = ref<Item[]>([])
   const allRunes = ref<RuneKeystone[]>([])
-  const spellFormulasData = ref<Record<string, Record<string, unknown>>>({})
   const availablePatches = ref<string[]>([])
   const latestPatchVersion = ref<string>('')
   const currentPatch = ref<string>(readStorage('selectedPatch') || 'latest')
@@ -72,38 +73,6 @@ export const useDDragonStore = defineStore('ddragon', () => {
     }
   }
 
-  const loadSpellFormulas = async (patch: string) => {
-    try {
-      let loadedData: Record<string, Record<string, unknown>> | null = null
-
-      // Try patch-specific formulas file first
-      try {
-        const patchRes = await fetch(`${import.meta.env.BASE_URL}data/spellFormulas-${patch}.json`)
-        const contentType = patchRes.headers.get('content-type') || ''
-        if (patchRes.ok && !contentType.includes('text/html')) {
-          loadedData = await patchRes.json()
-        }
-      } catch {
-        // Fallback to default
-      }
-
-      // Fallback to default spellFormulas.json
-      if (!loadedData) {
-        const defaultRes = await fetch(`${import.meta.env.BASE_URL}data/spellFormulas.json`)
-        const contentType = defaultRes.headers.get('content-type') || ''
-        if (defaultRes.ok && !contentType.includes('text/html')) {
-          loadedData = await defaultRes.json()
-        }
-      }
-
-      if (loadedData) {
-        spellFormulasData.value = loadedData
-      }
-    } catch {
-      // Optional spellFormulas.json failed to load; continue with fallback formulas
-    }
-  }
-
   const loadData = async (forcePatch?: string) => {
     if (availablePatches.value.length === 0) {
       await fetchAvailablePatches()
@@ -123,7 +92,6 @@ export const useDDragonStore = defineStore('ddragon', () => {
         championService.getChampions(cdnPatch),
         itemService.getItems(cdnPatch),
         runeService.getRunes(cdnPatch),
-        loadSpellFormulas(targetPatch),
       ])
       allChampions.value = champs
       allItems.value = items
@@ -153,7 +121,6 @@ export const useDDragonStore = defineStore('ddragon', () => {
     allChampions,
     allItems,
     allRunes,
-    spellFormulasData,
     availablePatches,
     currentPatch,
     latestPatchVersion,
