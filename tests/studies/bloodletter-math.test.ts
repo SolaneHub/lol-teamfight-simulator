@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { computeEffectiveResistance } from '@/engine/mitigation'
 import {
-  BLOODLETTER_TIERS,
   computeAverageStacksOverFight,
   computeBloodletterAnalysis,
+  evaluateBloodletterChampionFit,
+} from '@/engine/studies/bloodletter/analysis'
+import { extractBloodletterChampionProfile } from '@/engine/studies/bloodletter/constants'
+import {
+  BLOODLETTER_TIERS,
   computeBloodletterTierList,
   computePenComparisonCurves,
   computePenDecisionMatrix,
-  evaluateBloodletterChampionFit,
-  extractBloodletterChampionProfile,
   mapBloodletterMrToChartX,
-} from '@/engine/studies/bloodletterMath'
+} from '@/engine/studies/bloodletter/sweeps'
 import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe("Bloodletter's Curse — Vile Decay Mathematical Engine", () => {

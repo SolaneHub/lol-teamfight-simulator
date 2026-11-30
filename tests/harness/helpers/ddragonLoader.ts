@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { SideBuffs } from '@/engine/formulas/monsterService'
-import type { Champion, DraftSlot, Item, RuneKeystone } from '@/types'
+import type { Champion } from '@/types/champions'
+import type { DraftSlot } from '@/types/draft'
+import type { Item } from '@/types/items'
+import type { RuneKeystone } from '@/types/runes'
 
 const LATEST_PATCH = (
   JSON.parse(readFileSync(resolve(process.cwd(), 'public/ddragon/latest.json'), 'utf-8')) as {

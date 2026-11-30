@@ -4,9 +4,9 @@ import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
 import { computeEffectiveResistance } from '@/engine/mitigation'
 import { computeAdcFirstItemAnalysis } from '@/engine/studies/adcFirstItemMath'
 import { computeArmorPenAnalysis } from '@/engine/studies/armorPenMath'
-import { computeBloodletterAnalysis } from '@/engine/studies/bloodletterMath'
-import { computeHeliaAnalysis } from '@/engine/studies/heliaMath'
-import type { DraftSlot } from '@/types'
+import { computeBloodletterAnalysis } from '@/engine/studies/bloodletter/analysis'
+import { computeHeliaAnalysis } from '@/engine/studies/helia/coreMath'
+import type { DraftSlot } from '@/types/draft'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
 /**

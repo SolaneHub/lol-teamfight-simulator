@@ -615,452 +615,73 @@
     <!-- =================================================================== -->
     <!-- RIGHT CANVAS AREA 1: CHAMPION SPOTLIGHT & 4-KPI TELEMETRY STRIP     -->
     <!-- =================================================================== -->
-    <section
-      data-testid="helia-verdict-panel"
-      class="helia-area-hero rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] overflow-hidden"
-    >
-      <!-- Top Row: Champion Spotlight + Verdict + Insights (fixed min-height prevents CLS during async load) -->
-      <div
-        class="p-4 sm:p-5 min-h-[168px] sm:min-h-[104px] bg-linear-to-r from-emerald-500/[0.07] via-transparent to-cyan-500/[0.04] flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/[0.06]"
-      >
-        <div
-          v-if="fitEvaluation && selectedChampion"
-          class="flex items-start sm:items-center gap-3.5 min-w-0"
-        >
-          <div class="relative shrink-0">
-            <img
-              :src="getChampionIconUrl(selectedChampion)"
-              :alt="selectedChampion.name"
-              width="56"
-              height="56"
-              fetchpriority="high"
-              class="h-14 w-14 rounded-2xl ring-2 ring-white/15 object-cover bg-slate-950 shadow-lg"
-            />
-            <span
-              class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-slate-950 ring-1 ring-white/15 text-xs font-mono font-bold text-white tabular-nums"
-            >
-              {{ fitEvaluation.score }}
-            </span>
-          </div>
+    <HeliaChampionSpotlight
+      :fit-evaluation="fitEvaluation"
+      :selected-champion="selectedChampion"
+      :analysis="analysis"
+      :effective-total-heal="effectiveTotalHeal"
+      :selected-series="selectedSeries"
+    />
 
-          <div class="min-w-0 flex flex-col gap-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span
-                data-testid="helia-verdict-badge"
-                :class="
-                  fitEvaluation.verdict === 'BUILD'
-                    ? 'bg-emerald-500/20 text-emerald-300 ring-emerald-400/50'
-                    : fitEvaluation.verdict === 'SITUATIONAL'
-                      ? 'bg-amber-500/20 text-amber-300 ring-amber-400/50'
-                      : 'bg-rose-500/20 text-rose-300 ring-rose-400/50'
-                "
-                class="px-2.5 py-0.5 rounded-full ring-1 text-xs font-mono font-extrabold tracking-wider shrink-0"
-              >
-                {{ fitEvaluation.verdict }}
-              </span>
-              <h2 class="type-heading font-semibold text-white tracking-tight">
-                {{ fitEvaluation.headline }}
-              </h2>
-              <span
-                data-testid="helia-elasticity-badge"
-                :class="
-                  analysis.damageElasticity > 0
-                    ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-400/35'
-                    : 'bg-amber-500/15 text-amber-300 ring-amber-400/35'
-                "
-                class="px-2 py-0.5 rounded-full ring-1 text-xs font-mono font-semibold shrink-0 tabular-nums"
-                :title="
-                  analysis.damageElasticity > 0
-                    ? 'More damage still adds healing charges'
-                    : 'Charges are full — extra damage is wasted until you heal or shield an ally'
-                "
-              >
-                {{ analysis.damageElasticity > 0 ? 'Still Charging' : 'Capped' }} ({{
-                  analysis.damageElasticity.toFixed(2)
-                }})
-              </span>
-            </div>
-            <p class="text-sm text-slate-300/90 leading-relaxed">
-              {{ fitEvaluation.reasons.join(' · ') }}
-            </p>
-          </div>
-        </div>
-        <div v-else class="flex items-center gap-3.5 w-full animate-pulse" aria-hidden="true">
-          <div class="h-14 w-14 rounded-2xl bg-slate-800/70 shrink-0"></div>
-          <div class="flex flex-col gap-2 grow max-w-md">
-            <div class="h-4 w-48 rounded bg-slate-800/70"></div>
-            <div class="h-3 w-full rounded bg-slate-800/50"></div>
-          </div>
-        </div>
-      </div>
+    <HeliaScalingChart
+      :multi-curves="multiCurves"
+      :selected-champion-id="selectedChampionId"
+      :hovered-champion-id="hoveredChampionId"
+      :active-chart-champion-id="activeChartChampionId"
+      :active-series="activeSeries"
+      :active-chart-point="activeChartPoint"
+      :chart-level-grid-ticks="chartLevelGridTicks"
+      :champions-by-id="championsById"
+      @select-champion="selectedChampionId = $event"
+      @hover-champion="hoveredChampionId = $event"
+    />
 
-      <!-- Bottom Row: 4-Column Telemetry Strip (Container-Responsive, Zero Nested Boxes) -->
-      <div
-        class="helia-kpi-grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] bg-slate-950/40"
-      >
-        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Effective Heal
-          </span>
-          <span
-            data-testid="helia-effective-heal"
-            class="helia-kpi-value font-mono font-extrabold text-emerald-300 tabular-nums"
-          >
-            {{ effectiveTotalHeal.toFixed(1) }}
-          </span>
-          <span class="text-xs font-mono text-slate-400 tabular-nums leading-snug">
-            {{ (selectedSeries?.currentHps ?? analysis.sustainedHps).toFixed(1) }} HP/s average
-          </span>
-        </div>
-
-        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Damage for Full Heal
-          </span>
-          <span
-            data-testid="helia-full-charge-dmg"
-            class="helia-kpi-value font-mono font-extrabold text-amber-300 tabular-nums"
-          >
-            {{ analysis.damageCapThreshold.toFixed(1) }}
-          </span>
-          <span class="text-xs font-mono text-slate-400 tabular-nums leading-snug">
-            Only {{ analysis.postMitDamageAtCap.toFixed(0) }} after resists
-          </span>
-        </div>
-
-        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Wasted Charges
-          </span>
-          <span
-            data-testid="helia-overcap-waste"
-            :class="analysis.overcapWasteCharges > 0 ? 'text-rose-400' : 'text-slate-200'"
-            class="helia-kpi-value font-mono font-extrabold tabular-nums"
-          >
-            {{ analysis.overcapWasteCharges.toFixed(1) }}
-          </span>
-          <span class="text-xs font-mono text-slate-400 tabular-nums leading-snug">
-            {{ Math.round(analysis.capUtilizationPct) }}% ·
-            {{ analysis.storedSoulCharges.toFixed(0) }}/{{ analysis.maxSoulCharges }}
-          </span>
-        </div>
-
-        <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Charge Efficiency
-          </span>
-          <span class="helia-kpi-value font-mono font-extrabold text-cyan-300 tabular-nums">
-            {{ analysis.logEfficiencyPct.toFixed(1) }}%
-          </span>
-          <span class="text-xs text-slate-400 leading-snug">Ignores enemy Armor &amp; MR</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- RIGHT CANVAS AREA 2: INTERACTIVE MULTI-CHAMPION HPS SCALING CURVE   -->
-    <!-- =================================================================== -->
-    <section
-      class="helia-area-chart rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-4"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="type-heading font-semibold text-white tracking-tight">
-            Enchanters &amp; Supports — Healing per Second (Lv 1–20)
-          </h2>
-          <p class="text-sm text-slate-400 mt-0.5">
-            Average HP/s from Level 1 to 20. Hover or click any support below to inspect.
-          </p>
-        </div>
-      </div>
-
-      <!-- MULTI-CHAMPION SVG PLOT -->
-      <div class="rounded-xl bg-slate-950/80 border border-white/[0.06] p-2">
-        <svg
-          role="img"
-          :aria-label="`Multi-champion Echoes of Helia linear HPS curve across levels 1 to 20, highlighting ${activeSeries?.championName ?? selectedChampionId}`"
-          data-testid="helia-curve-svg"
-          viewBox="0 0 460 210"
-          class="w-full aspect-[460/210] min-h-[200px] max-h-[370px]"
-        >
-          <title>Echoes of Helia multi-champion HPS scaling curve</title>
-
-          <!-- Subtle horizontal & vertical reference grid -->
-          <g stroke="#1e293b" stroke-width="0.8" stroke-dasharray="2 3">
-            <line x1="42" y1="57" x2="446" y2="57" />
-            <line x1="42" y1="100" x2="446" y2="100" />
-            <line x1="42" y1="143" x2="446" y2="143" />
-            <line
-              v-for="tick in chartLevelGridTicks"
-              :key="tick.level"
-              :x1="tick.x"
-              y1="14"
-              :x2="tick.x"
-              y2="186"
-            />
-          </g>
-
-          <!-- Axes -->
-          <line x1="42" y1="14" x2="42" y2="186" stroke="#334155" stroke-width="1" />
-          <line x1="42" y1="186" x2="446" y2="186" stroke="#334155" stroke-width="1" />
-
-          <!-- Background champion curves -->
-          <polyline
-            v-for="s in multiCurves.series"
-            :key="s.championId"
-            :points="s.linearPolyline"
-            fill="none"
-            :stroke="s.color"
-            :stroke-width="s.championId === activeChartChampionId ? 3.2 : 1.25"
-            :stroke-opacity="
-              s.championId === activeChartChampionId ? 1 : hoveredChampionId ? 0.18 : 0.36
-            "
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-
-          <!-- Active champion marker + floating callout -->
-          <g v-if="activeSeries">
-            <line
-              :x1="activeChartPoint.x"
-              y1="14"
-              :x2="activeChartPoint.x"
-              y2="186"
-              :stroke="activeSeries.color"
-              stroke-opacity="0.28"
-              stroke-width="1"
-              stroke-dasharray="2 2"
-            />
-            <circle
-              :cx="activeChartPoint.x"
-              :cy="activeChartPoint.y"
-              r="9"
-              :fill="activeSeries.color"
-              fill-opacity="0.18"
-            />
-            <circle
-              :cx="activeChartPoint.x"
-              :cy="activeChartPoint.y"
-              r="4.8"
-              fill="#ffffff"
-              :stroke="activeSeries.color"
-              stroke-width="2.4"
-            />
-            <g :transform="`translate(${calloutPos.x}, ${calloutPos.y})`">
-              <rect
-                x="0"
-                y="0"
-                width="108"
-                height="20"
-                rx="5"
-                fill="#0b1120"
-                fill-opacity="0.94"
-                :stroke="activeSeries.color"
-                stroke-width="1"
-              />
-              <text
-                x="54"
-                y="13"
-                text-anchor="middle"
-                fill="#f8fafc"
-                font-size="8.5"
-                font-family="monospace"
-                font-weight="700"
-              >
-                {{ activeSeries.championName }} · {{ activeSeries.currentHps.toFixed(0) }} HPS
-              </text>
-            </g>
-          </g>
-
-          <!-- Y-axis ticks -->
-          <text
-            x="36"
-            y="19"
-            text-anchor="end"
-            fill="#94a3b8"
-            font-size="8.5"
-            font-family="monospace"
-          >
-            {{ multiCurves.linearMaxY }}
-          </text>
-          <text
-            x="36"
-            y="103"
-            text-anchor="end"
-            fill="#64748b"
-            font-size="8"
-            font-family="monospace"
-          >
-            {{ Math.round(multiCurves.linearMaxY / 2) }}
-          </text>
-          <text
-            x="36"
-            y="188"
-            text-anchor="end"
-            fill="#94a3b8"
-            font-size="8.5"
-            font-family="monospace"
-          >
-            0
-          </text>
-
-          <!-- X-axis ticks (aligned with mapLinX(lvl) = 42 + ((lvl - 1) / 19) * 404) -->
-          <text
-            v-for="tick in chartLevelTicks"
-            :key="tick.level"
-            :x="tick.x"
-            y="200"
-            :text-anchor="tick.anchor"
-            :fill="tick.edge ? '#94a3b8' : '#64748b'"
-            :font-size="tick.edge ? '8.5' : '8'"
-            font-family="monospace"
-          >
-            Lv {{ tick.level }}
-          </text>
-        </svg>
-      </div>
-
-      <!-- INTERACTIVE BALANCED CHAMPION LEGEND (Photo + Name + HPS) -->
-      <div data-testid="helia-curve-legend" class="balanced-wrap gap-1.5">
-        <button
-          v-for="s in sortedCurveSeries"
-          :key="s.championId"
-          type="button"
-          :aria-pressed="s.championId === selectedChampionId"
-          :title="`${s.championName} — ${s.currentHps.toFixed(1)} HPS`"
-          :style="
-            s.championId === selectedChampionId || s.championId === hoveredChampionId
-              ? { borderColor: s.color }
-              : undefined
-          "
-          @mouseenter="hoveredChampionId = s.championId"
-          @mouseleave="hoveredChampionId = null"
-          @focus="hoveredChampionId = s.championId"
-          @blur="hoveredChampionId = null"
-          @click="selectedChampionId = s.championId"
-          :class="
-            s.championId === selectedChampionId
-              ? 'bg-slate-800/95 text-white font-semibold shadow-sm'
-              : 'bg-slate-950/65 border-white/[0.08] text-slate-300 hover:bg-slate-900'
-          "
-          class="px-2 py-1 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-        >
-          <img
-            v-if="championsById.get(s.championId)"
-            :src="getChampionIconUrl(championsById.get(s.championId) as NonNullable<ReturnType<typeof championsById.get>>)"
-            alt=""
-            width="16"
-            height="16"
-            loading="lazy"
-            class="h-4 w-4 rounded object-cover shrink-0"
-          />
-          <span class="truncate">{{ s.championName }}</span>
-          <span class="text-xs font-mono text-slate-400 tabular-nums">
-            {{ s.currentHps.toFixed(0) }}
-          </span>
-        </button>
-      </div>
-    </section>
-
-    <!-- =================================================================== -->
-    <!-- RIGHT CANVAS AREA 3: SYMMETRICAL 3x3 TIER MATRIX (Z - G)            -->
-    <!-- =================================================================== -->
-    <section
-      data-testid="helia-tier-list"
-      class="helia-area-tiers rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-3"
-    >
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="type-heading font-semibold text-white tracking-tight">
-            Enchanters &amp; Supports Tier List (Z – G)
-          </h2>
-          <p class="text-sm text-slate-400">
-            Live ranking at Lv {{ form.level }} · {{ totalAbilityHaste }} Haste ·
-            {{ form.targetResistance }} Resists · {{ form.spellHitRatePct }}% Hit ·
-            {{ activePositioningLabel }}
-          </p>
-        </div>
-        <span class="text-xs font-mono text-slate-400 tabular-nums">
-          {{ sortedChampions.length }} supports
-        </span>
-      </div>
-
-      <div class="helia-tiers-grid">
-        <div
-          v-for="group in tierGroups"
-          :key="group.tier"
-          :data-testid="`helia-tier-row-${group.tier}`"
-          class="flex items-stretch rounded-xl bg-slate-950/65 border border-white/[0.07] overflow-hidden min-h-[52px]"
-        >
-          <div
-            :class="tierBadgeClass(group.tier)"
-            class="w-10 shrink-0 flex items-center justify-center font-mono font-black text-sm border-r border-white/[0.06]"
-          >
-            {{ group.tier }}
-          </div>
-
-          <div class="grow p-2 balanced-wrap items-center gap-1.5">
-            <span v-if="group.entries.length === 0" class="text-xs font-mono text-slate-400 px-1">
-              —
-            </span>
-            <button
-              v-for="entry in group.entries"
-              :key="entry.championId"
-              type="button"
-              :aria-pressed="entry.championId === selectedChampionId"
-              :title="`${entry.championName} — Score ${entry.score}/100 (${entry.effectiveHps.toFixed(1)} HPS)`"
-              @click="selectedChampionId = entry.championId"
-              :class="
-                entry.championId === selectedChampionId
-                  ? 'bg-cyan-500/20 border-cyan-400/70 text-white font-semibold'
-                  : 'bg-[#111827] border-white/[0.08] text-slate-200 hover:border-white/25'
-              "
-              class="px-2 py-1 rounded-lg border text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <img
-                v-if="championsById.get(entry.championId)"
-                :src="getChampionIconUrl(championsById.get(entry.championId) as NonNullable<ReturnType<typeof championsById.get>>)"
-                alt=""
-                width="16"
-                height="16"
-                loading="lazy"
-                class="h-4 w-4 rounded object-cover shrink-0"
-              />
-              <span>{{ entry.championName }}</span>
-              <span class="text-xs font-mono text-slate-400 tabular-nums">
-                {{ entry.score }}
-              </span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
+    <HeliaTierMatrix
+      :level="form.level"
+      :total-ability-haste="totalAbilityHaste ?? 0"
+      :target-resistance="form.targetResistance"
+      :spell-hit-rate-pct="form.spellHitRatePct ?? 100"
+      :active-positioning-label="activePositioningLabel"
+      :supports-count="sortedChampions.length"
+      :tier-groups="tierGroups"
+      :selected-champion-id="selectedChampionId"
+      :champions-by-id="championsById"
+      @select-champion="selectedChampionId = $event"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import HeliaChampionSpotlight from '@/components/studies/HeliaChampionSpotlight.vue'
+import HeliaScalingChart from '@/components/studies/HeliaScalingChart.vue'
+import HeliaTierMatrix from '@/components/studies/HeliaTierMatrix.vue'
 import { getChampionIconUrl } from '@/data/championService'
 import { getItemIconUrl } from '@/data/itemService'
 import {
   applyHeliaSynergies,
-  computeHeliaAnalysis,
-  computeHeliaBuildStats,
-  computeHeliaMultiChampionCurves,
-  computeHeliaTierList,
   evaluateHeliaChampionFit,
   extractHeliaChampionProfile,
   filterHeliaSupportChampions,
+} from '@/engine/studies/helia/championFit'
+import {
+  computeHeliaBuildStats,
   HELIA_FIGHT_SIZE_CONFIGS,
   HELIA_MAX_LEVEL,
   HELIA_POSITIONING_CONFIGS,
   type HeliaFightSizeMode,
-  type HeliaInput,
   type HeliaPositioningMode,
   type HeliaSynergies,
-  type HeliaTier,
   resolvePositioningUptimeMult,
-} from '@/engine/studies/heliaMath'
+} from '@/engine/studies/helia/constants'
+import {
+  computeHeliaAnalysis,
+  type HeliaInput,
+} from '@/engine/studies/helia/coreMath'
+import {
+  computeHeliaMultiChampionCurves,
+  computeHeliaTierList,
+} from '@/engine/studies/helia/sweeps'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragon = useDDragonStore()
@@ -1204,10 +825,6 @@ const multiCurves = computed(() =>
   computeHeliaMultiChampionCurves(ddragon.allChampions, selectedChampionId.value, form, synergies),
 )
 
-const sortedCurveSeries = computed(() =>
-  multiCurves.value.series.toSorted((a, b) => b.currentHps - a.currentHps),
-)
-
 const selectedSeries = computed(
   () => multiCurves.value.series.find((s) => s.championId === selectedChampionId.value) ?? null,
 )
@@ -1223,39 +840,7 @@ const activeChartPoint = computed(() => {
   return activeSeries.value.currentLinPt
 })
 
-const calloutPos = computed(() => {
-  const pt = activeChartPoint.value
-  const x = Math.min(334, Math.max(48, pt.x - 54))
-  const y = pt.y > 46 ? pt.y - 28 : pt.y + 12
-  return { x, y }
-})
-
 const tierGroups = computed(() => computeHeliaTierList(ddragon.allChampions, form, synergies))
-
-const tierBadgeClass = (tier: HeliaTier): string => {
-  switch (tier) {
-    case 'Z':
-      return 'bg-linear-to-b from-amber-400/30 to-rose-500/30 text-amber-200'
-    case 'S':
-      return 'bg-amber-500/20 text-amber-300'
-    case 'A':
-      return 'bg-emerald-500/20 text-emerald-300'
-    case 'B':
-      return 'bg-cyan-500/20 text-cyan-300'
-    case 'C':
-      return 'bg-sky-500/20 text-sky-300'
-    case 'D':
-      return 'bg-indigo-500/20 text-indigo-300'
-    case 'E':
-      return 'bg-purple-500/20 text-purple-300'
-    case 'F':
-      return 'bg-slate-700/40 text-slate-300'
-    case 'G':
-      return 'bg-rose-950/60 text-rose-400'
-    default:
-      return 'bg-slate-700/40 text-slate-300'
-  }
-}
 
 const findItemIcon = (id: string, nameSubstr: string): string => {
   const byId = ddragon.allItems.find((i) => String(i.id) === id)

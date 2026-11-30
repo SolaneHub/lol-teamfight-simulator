@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
 import type { SideBuffs } from '@/engine/formulas/monsterService'
-import type { DraftSlot } from '@/types'
+import type { DraftSlot } from '@/types/draft'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
-// Common DDragon 16.23.1 item IDs
+// Common DDragon item IDs
 const ITEMS = {
   BLACK_CLEAVER: '3071',
   TRINITY_FORCE: '3078',
@@ -29,9 +29,9 @@ const ITEMS = {
   RABADONS: '3089',
 } as const
 
-describe('Harness: Golden Regression Scenarios (DDragon 16.23.1)', () => {
-  const dataset = loadDDragonDataset()
+const dataset = loadDDragonDataset()
 
+describe('Harness: Golden Regression Scenarios', () => {
   function getChamp(id: string) {
     const c = dataset.champions[id]
     expect(c, `Missing DDragon champion ${id}`).toBeDefined()

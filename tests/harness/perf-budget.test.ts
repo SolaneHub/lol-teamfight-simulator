@@ -11,8 +11,8 @@ import {
 import {
   computePenComparisonCurves,
   computePenDecisionMatrix,
-} from '@/engine/studies/bloodletterMath'
-import { computeHeliaAnalysis } from '@/engine/studies/heliaMath'
+} from '@/engine/studies/bloodletter/sweeps'
+import { computeHeliaAnalysis } from '@/engine/studies/helia/coreMath'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
 function measureP95(

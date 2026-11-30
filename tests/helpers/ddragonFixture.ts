@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import type { Champion, Item, RuneKeystone } from '@/types'
+import type { Champion } from '@/types/champions'
+import type { Item } from '@/types/items'
+import type { RuneKeystone } from '@/types/runes'
 
 const LATEST_PATCH = (
   JSON.parse(

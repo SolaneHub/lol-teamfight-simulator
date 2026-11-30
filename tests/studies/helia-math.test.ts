@@ -1,22 +1,25 @@
 import { describe, expect, it } from 'vitest'
 import { computeEffectiveResistance } from '@/engine/mitigation'
 import {
-  applyHeliaSynergies,
   computeChampionPassivePreMitContribution,
-  computeDiademConsonanceHps,
-  computeHeliaAnalysis,
-  computeHeliaBuildStats,
-  computeHeliaMaxCharges,
-  computeHeliaTierList,
-  computeSolsticeSleighHps,
   computeSonaAccelerandoAh,
+  getSpellCastTimeSec,
+} from '@/engine/studies/helia/championDps'
+import {
+  applyHeliaSynergies,
+  computeDiademConsonanceHps,
+  computeSolsticeSleighHps,
   evaluateHeliaChampionFit,
   extractHeliaChampionProfile,
-  getSpellCastTimeSec,
+} from '@/engine/studies/helia/championFit'
+import {
+  computeHeliaBuildStats,
   HELIA_CONVERSION_RATE,
   HELIA_TIERS,
   resolvePositioningUptimeMult,
-} from '@/engine/studies/heliaMath'
+} from '@/engine/studies/helia/constants'
+import { computeHeliaAnalysis, computeHeliaMaxCharges } from '@/engine/studies/helia/coreMath'
+import { computeHeliaTierList } from '@/engine/studies/helia/sweeps'
 import { loadChampionsData } from '../helpers/ddragonFixture'
 
 describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', () => {

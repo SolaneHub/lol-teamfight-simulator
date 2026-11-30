@@ -25,8 +25,9 @@ import {
   BLOODLETTER_AP,
   BLOODLETTER_HP,
   CRYPTBLOOM_AP,
+  computeBloodletterBuildStats,
   VOID_STAFF_AP,
-} from '@/engine/studies/bloodletterMath'
+} from '@/engine/studies/bloodletter/constants'
 import { loadDDragonDataset } from './helpers/ddragonLoader'
 
 describe('Harness: DDragon <-> Study Labs Consistency Oracle', () => {
@@ -48,6 +49,79 @@ describe('Harness: DDragon <-> Study Labs Consistency Oracle', () => {
     expect(cryptbloom, 'Cryptbloom (3137) missing from DDragon').toBeDefined()
     expect(cryptbloom.gold.total).toBe(3000)
     expect(cryptbloom.stats.FlatMagicDamageMod ?? 0).toBe(CRYPTBLOOM_AP)
+  })
+
+  it('Bloodletter synergy items match DDragon item.json (6653, 2503, 8020, 4645, 3020)', () => {
+    const baseStats = computeBloodletterBuildStats({
+      liandrysTorment: false,
+      blackfireTorch: false,
+      abyssalMask: false,
+      shadowflame: false,
+      sorcerersShoes: false,
+    })
+
+    const liandrys = dataset.items['6653']!
+    expect(liandrys, "Liandry's Torment (6653) missing from DDragon").toBeDefined()
+    expect(liandrys.gold.total).toBe(3000)
+    const withLiandrys = computeBloodletterBuildStats({
+      liandrysTorment: true,
+      blackfireTorch: false,
+      abyssalMask: false,
+      shadowflame: false,
+      sorcerersShoes: false,
+    })
+    expect(liandrys.stats.FlatMagicDamageMod ?? 0).toBe(withLiandrys.bonusAp - baseStats.bonusAp)
+    expect(liandrys.stats.FlatHPPoolMod ?? 0).toBe(withLiandrys.bonusHp - baseStats.bonusHp)
+
+    const blackfire = dataset.items['2503']!
+    expect(blackfire, 'Blackfire Torch (2503) missing from DDragon').toBeDefined()
+    expect(blackfire.gold.total).toBe(2800)
+    const withBlackfire = computeBloodletterBuildStats({
+      liandrysTorment: false,
+      blackfireTorch: true,
+      abyssalMask: false,
+      shadowflame: false,
+      sorcerersShoes: false,
+    })
+    expect(blackfire.stats.FlatMagicDamageMod ?? 0).toBe(withBlackfire.bonusAp - baseStats.bonusAp)
+
+    const abyssal = dataset.items['8020']!
+    expect(abyssal, 'Abyssal Mask (8020) missing from DDragon').toBeDefined()
+    expect(abyssal.gold.total).toBe(2650)
+    const withAbyssal = computeBloodletterBuildStats({
+      liandrysTorment: false,
+      blackfireTorch: false,
+      abyssalMask: true,
+      shadowflame: false,
+      sorcerersShoes: false,
+    })
+    expect(abyssal.stats.FlatHPPoolMod ?? 0).toBe(withAbyssal.bonusHp - baseStats.bonusHp)
+
+    const shadowflame = dataset.items['4645']!
+    expect(shadowflame, 'Shadowflame (4645) missing from DDragon').toBeDefined()
+    expect(shadowflame.gold.total).toBe(3200)
+    const withShadowflame = computeBloodletterBuildStats({
+      liandrysTorment: false,
+      blackfireTorch: false,
+      abyssalMask: false,
+      shadowflame: true,
+      sorcerersShoes: false,
+    })
+    expect(shadowflame.stats.FlatMagicDamageMod ?? 0).toBe(
+      withShadowflame.bonusAp - baseStats.bonusAp,
+    )
+
+    const sorcs = dataset.items['3020']!
+    expect(sorcs, "Sorcerer's Shoes (3020) missing from DDragon").toBeDefined()
+    expect(sorcs.gold.total).toBe(1100)
+  })
+
+  it('Helia Study Lab primary item matches DDragon item.json (6620)', () => {
+    const helia = dataset.items['6620']!
+    expect(helia, 'Echoes of Helia (6620) missing from DDragon').toBeDefined()
+    expect(helia.gold.total).toBe(2200)
+    expect(helia.stats.FlatMagicDamageMod ?? 0).toBe(35)
+    expect(helia.stats.FlatHPPoolMod ?? 0).toBe(200)
   })
 
   it('ArmorPen Study Lab constants match DDragon item.json (3036, 6676, 3033)', () => {
