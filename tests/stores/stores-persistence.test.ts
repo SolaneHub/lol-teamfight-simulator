@@ -323,3 +323,59 @@ describe('persistence.ts helpers', () => {
     expect(readStorage('test-key')).toBe('hello')
   })
 })
+
+describe('draftStore versioned persistence and DDragon hydration', () => {
+  it('persists champion/item IDs with schemaVersion and rehydrates from DDragon', async () => {
+    const { DRAFT_SCHEMA_VERSION, DRAFT_STORAGE_KEY, useDraftStore } = await import(
+      '@/stores/draft'
+    )
+    const { nextTick } = await import('vue')
+    const mem = createMemoryStorage()
+    vi.stubGlobal('localStorage', mem.storage)
+
+    const ddragon1 = useDDragonStore()
+    ddragon1.allChampions = [
+      { id: 'Ahri', name: 'Ahri', key: '103' } as never,
+      { id: 'Jinx', name: 'Jinx', key: '222' } as never,
+    ]
+    ddragon1.allItems = [{ id: '3089', name: "Rabadon's Deathcap" } as never]
+
+    const draft1 = useDraftStore()
+    draft1.selectedSlotId = 1
+    draft1.assignChampion(ddragon1.allChampions[0]!)
+    draft1.selectItemForSlot(0, ddragon1.allItems[0]!)
+    await nextTick()
+
+    const raw = mem.storage.getItem(DRAFT_STORAGE_KEY)
+    expect(raw).toBeTruthy()
+    const parsed = JSON.parse(raw!)
+    expect(parsed.schemaVersion).toBe(DRAFT_SCHEMA_VERSION)
+    expect(parsed.data.blueDraft[0].championId).toBe('Ahri')
+    expect(parsed.data.blueDraft[0].itemIds[0]).toBe('3089')
+
+    // Simulate fresh reload
+    setActivePinia(createPinia())
+    const ddragon2 = useDDragonStore()
+    ddragon2.allChampions = [
+      { id: 'Ahri', name: 'Ahri', key: '103' } as never,
+      { id: 'Jinx', name: 'Jinx', key: '222' } as never,
+    ]
+    ddragon2.allItems = [{ id: '3089', name: "Rabadon's Deathcap" } as never]
+    const draft2 = useDraftStore()
+    expect(draft2.blueDraft[0]?.champion?.id).toBe('Ahri')
+    expect(draft2.blueDraft[0]?.items[0]?.id).toBe('3089')
+  })
+
+  it('ignores corrupted or unknown schemaVersion draft payloads safely', async () => {
+    const { DRAFT_STORAGE_KEY, useDraftStore } = await import('@/stores/draft')
+    const mem = createMemoryStorage({
+      [DRAFT_STORAGE_KEY]: JSON.stringify({ schemaVersion: 999, data: { blueDraft: [] } }),
+    })
+    vi.stubGlobal('localStorage', mem.storage)
+
+    const ddragon = useDDragonStore()
+    ddragon.allChampions = [{ id: 'Ahri', name: 'Ahri', key: '103' } as never]
+    const draft = useDraftStore()
+    expect(draft.blueDraft[0]?.champion).toBeNull()
+  })
+})

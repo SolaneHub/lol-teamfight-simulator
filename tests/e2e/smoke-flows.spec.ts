@@ -91,6 +91,10 @@ it.describe('Pre-release Smoke Flows', () => {
     await expect(page.locator('main')).toBeVisible()
     const storageLength = await page.evaluate(() => globalThis.localStorage.length)
     expect(storageLength).toBeGreaterThan(0)
+    const draftPersisted = await page.evaluate(() =>
+      globalThis.localStorage.getItem('lol_teamfight_sim_draft'),
+    )
+    expect(draftPersisted).toContain('"schemaVersion":1')
 
     expect(pageErrors).toEqual([])
   })

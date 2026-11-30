@@ -1,9 +1,66 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import type { Champion } from '@/types/champions'
 import type { DraftSlot } from '@/types/draft'
 import type { Item } from '@/types/items'
 import type { Rune, RuneKeystone } from '@/types/runes'
+import { useDDragonStore } from './ddragon'
+import { readVersionedStorage, writeVersionedStorage } from './persistence'
+
+export const DRAFT_STORAGE_KEY = 'lol_teamfight_sim_draft'
+export const DRAFT_SCHEMA_VERSION = 1
+
+export interface PersistedDraftSlot {
+  id: number
+  level: number
+  championId: string | null
+  itemIds: (string | null)[]
+  itemStacks?: (number | undefined)[] | undefined
+  masterworkSlot?: number | undefined
+  questCompleted?: boolean | undefined
+  spellRanks?: { q: number; w: number; e: number; r: number } | undefined
+  primaryPathId: number | null
+  primaryKeystoneId: number | null
+  primaryRune1Id: number | null
+  primaryRune2Id: number | null
+  primaryRune3Id: number | null
+  secondaryPathId: number | null
+  secondaryRune1Id: number | null
+  secondaryRune2Id: number | null
+  shardOffensive: string | null
+  shardFlex: string | null
+  shardDefensive: string | null
+}
+
+export interface PersistedDraftState {
+  blueDraft: PersistedDraftSlot[]
+  redDraft: PersistedDraftSlot[]
+  selectedSlotId: number | null
+  activeCustomizerSlotId: number | null
+}
+
+function serializeSlot(slot: DraftSlot): PersistedDraftSlot {
+  return {
+    id: slot.id,
+    level: slot.level,
+    championId: slot.champion?.id ?? null,
+    itemIds: slot.items.map((item) => item?.id ?? null),
+    itemStacks: slot.itemStacks ? [...slot.itemStacks] : undefined,
+    questCompleted: slot.questCompleted,
+    spellRanks: slot.spellRanks ? { ...slot.spellRanks } : undefined,
+    primaryPathId: slot.primaryPath?.id ?? null,
+    primaryKeystoneId: slot.primaryKeystone?.id ?? null,
+    primaryRune1Id: slot.primaryRune1?.id ?? null,
+    primaryRune2Id: slot.primaryRune2?.id ?? null,
+    primaryRune3Id: slot.primaryRune3?.id ?? null,
+    secondaryPathId: slot.secondaryPath?.id ?? null,
+    secondaryRune1Id: slot.secondaryRune1?.id ?? null,
+    secondaryRune2Id: slot.secondaryRune2?.id ?? null,
+    shardOffensive: slot.shardOffensive ?? null,
+    shardFlex: slot.shardFlex ?? null,
+    shardDefensive: slot.shardDefensive ?? null,
+  }
+}
 
 function createEmptyDraftSlot(
   id: number,
@@ -464,11 +521,146 @@ export const useDraftStore = defineStore('draft', () => {
     }
   }
 
+  const ddragonStore = useDDragonStore()
+  let isHydrating = false
+  let hasHydrated = false
+
+  const findRuneById = (path: RuneKeystone | null, runeId: number | null): Rune | null => {
+    if (!path || runeId === null) {
+      return null
+    }
+    for (const slot of path.slots) {
+      const found = slot.runes.find((r) => r.id === runeId)
+      if (found) {
+        return found
+      }
+    }
+    return null
+  }
+
+  const hydrateSlot = (target: DraftSlot, persisted: PersistedDraftSlot) => {
+    target.level =
+      typeof persisted.level === 'number' && persisted.level >= 1 && persisted.level <= 18
+        ? persisted.level
+        : 1
+    target.champion = persisted.championId
+      ? (ddragonStore.allChampions.find((c) => c.id === persisted.championId) ?? null)
+      : null
+    const slotCount = target.role === 'Bot' ? 7 : 6
+    target.items = Array.from({ length: slotCount }, (_, idx) => {
+      const itemId = persisted.itemIds[idx] ?? null
+      return itemId ? (ddragonStore.allItems.find((i) => i.id === itemId) ?? null) : null
+    })
+    if (persisted.itemStacks) {
+      target.itemStacks = [...persisted.itemStacks]
+    }
+    if (persisted.questCompleted !== undefined) {
+      target.questCompleted = persisted.questCompleted
+    }
+    if (persisted.spellRanks) {
+      target.spellRanks = { ...persisted.spellRanks }
+    }
+
+    target.primaryPath =
+      persisted.primaryPathId !== null
+        ? (ddragonStore.allRunes.find((p) => p.id === persisted.primaryPathId) ?? null)
+        : null
+    target.primaryKeystone = findRuneById(target.primaryPath, persisted.primaryKeystoneId)
+    target.primaryRune1 = findRuneById(target.primaryPath, persisted.primaryRune1Id)
+    target.primaryRune2 = findRuneById(target.primaryPath, persisted.primaryRune2Id)
+    target.primaryRune3 = findRuneById(target.primaryPath, persisted.primaryRune3Id)
+
+    target.secondaryPath =
+      persisted.secondaryPathId !== null
+        ? (ddragonStore.allRunes.find((p) => p.id === persisted.secondaryPathId) ?? null)
+        : null
+    target.secondaryRune1 = findRuneById(target.secondaryPath, persisted.secondaryRune1Id)
+    target.secondaryRune2 = findRuneById(target.secondaryPath, persisted.secondaryRune2Id)
+
+    target.shardOffensive = persisted.shardOffensive ?? null
+    target.shardFlex = persisted.shardFlex ?? null
+    target.shardDefensive = persisted.shardDefensive ?? null
+  }
+
+  const hydrateFromDDragon = () => {
+    if (ddragonStore.allChampions.length === 0) {
+      return
+    }
+    const persisted = readVersionedStorage<PersistedDraftState>(
+      DRAFT_STORAGE_KEY,
+      DRAFT_SCHEMA_VERSION,
+    )
+    if (!persisted) {
+      hasHydrated = true
+      return
+    }
+    isHydrating = true
+    try {
+      for (const pSlot of persisted.blueDraft) {
+        const target = blueDraft.value.find((s) => s.id === pSlot.id)
+        if (target) {
+          hydrateSlot(target, pSlot)
+        }
+      }
+      for (const pSlot of persisted.redDraft) {
+        const target = redDraft.value.find((s) => s.id === pSlot.id)
+        if (target) {
+          hydrateSlot(target, pSlot)
+        }
+      }
+      if (persisted.selectedSlotId !== undefined) {
+        selectedSlotId.value = persisted.selectedSlotId
+      }
+      if (
+        persisted.activeCustomizerSlotId !== undefined &&
+        persisted.activeCustomizerSlotId !== null
+      ) {
+        activeCustomizerSlot.value =
+          blueDraft.value.find((s) => s.id === persisted.activeCustomizerSlotId) ??
+          redDraft.value.find((s) => s.id === persisted.activeCustomizerSlotId) ??
+          null
+      }
+      hasHydrated = true
+    } finally {
+      isHydrating = false
+    }
+  }
+
+  // Hydrate immediately if DDragon is already loaded, otherwise wait for load
+  if (ddragonStore.allChampions.length > 0) {
+    hydrateFromDDragon()
+  }
+  watch(
+    () => ddragonStore.allChampions.length,
+    (len) => {
+      if (len > 0 && !hasHydrated) {
+        hydrateFromDDragon()
+      }
+    },
+  )
+
+  watch(
+    [blueDraft, redDraft, selectedSlotId, activeCustomizerSlot],
+    () => {
+      if (isHydrating) {
+        return
+      }
+      writeVersionedStorage<PersistedDraftState>(DRAFT_STORAGE_KEY, DRAFT_SCHEMA_VERSION, {
+        blueDraft: blueDraft.value.map(serializeSlot),
+        redDraft: redDraft.value.map(serializeSlot),
+        selectedSlotId: selectedSlotId.value,
+        activeCustomizerSlotId: activeCustomizerSlot.value?.id ?? null,
+      })
+    },
+    { deep: true },
+  )
+
   return {
     blueDraft,
     redDraft,
     selectedSlotId,
     activeCustomizerSlot,
+    hydrateFromDDragon,
     assignChampion,
     unassignSlot,
     selectCustomizerSlot,
