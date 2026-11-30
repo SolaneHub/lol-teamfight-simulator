@@ -560,114 +560,108 @@ export const isJungleItem = (item: Item | Record<string, unknown>): boolean => {
 
 export const itemService = {
   async getItems(patch?: string): Promise<Item[]> {
-    try {
-      let itemData: unknown = null
-      if (patch) {
-        try {
-          // Try local frozen DDragon items first
-          const localRes = await fetch(`${import.meta.env.BASE_URL}ddragon/${patch}/item.json`)
-          if (localRes.ok) {
-            const json = await localRes.json()
-            if (json?.data) {
-              itemData = Object.entries(json.data).map(([id, item]) => ({
-                id,
-                ...(item as Record<string, unknown>),
-              }))
-            }
+    let itemData: unknown = null
+    if (patch) {
+      try {
+        // Try local frozen DDragon items first
+        const localRes = await fetch(`${import.meta.env.BASE_URL}ddragon/${patch}/item.json`)
+        if (localRes.ok) {
+          const json = await localRes.json()
+          if (json?.data) {
+            itemData = Object.entries(json.data).map(([id, item]) => ({
+              id,
+              ...(item as Record<string, unknown>),
+            }))
           }
-        } catch {
-          // Fallback to local cdragon
         }
+      } catch {
+        // Fallback to local cdragon
       }
-
-      // Strictly fallback to local cdragon item file (no external CDN calls)
-      if (!itemData) {
-        const res = await fetch(`${import.meta.env.BASE_URL}cdragon/items/items.json`)
-        itemData = await res.json()
-      }
-
-      const upgradedItemIds = [
-        2530, 3040, 3042, 3121, 3002, 6701, 3010, 3013, 3866, 3867, 3168, 3170, 3171, 3172, 3173,
-        3174, 3175,
-      ]
-
-      const filteredItems = (itemData as Record<string, unknown>[]).filter((item) => {
-        const itemId = Number(item['id']) || 0
-        const isUpgraded = upgradedItemIds.includes(itemId) || (itemId >= 7000 && itemId <= 7050)
-
-        const rawGold = (item['gold'] as Record<string, unknown>) || {}
-        const priceTotal =
-          (item['priceTotal'] as number | undefined) ??
-          (rawGold['total'] as number | undefined) ??
-          0
-        const inStore =
-          (item['inStore'] as boolean | undefined) ??
-          (rawGold['purchasable'] !== false && priceTotal > 0)
-
-        if (!isUpgraded) {
-          if (!inStore || priceTotal <= 0 || item['displayInItemSets'] === false) {
-            return false
-          }
-          if (itemId >= 10_000) {
-            return false
-          }
-        }
-
-        const name = ((item['name'] as string) || '').toLowerCase()
-        if (name.includes("guardian's") || name.includes('poro') || name.includes('snowball')) {
-          return false
-        }
-        if (
-          name.includes('juice') ||
-          name.includes('anvil') ||
-          name.includes('flesheater') ||
-          name.includes('prismatic')
-        ) {
-          return false
-        }
-        if (name.includes('swarm') || name.includes('golden spatula')) {
-          return false
-        }
-        if (
-          name.includes('gangplank') ||
-          name.includes('silver serpents') ||
-          name.includes('deprecated item') ||
-          name.includes('shattered armguard')
-        ) {
-          return false
-        }
-        if (
-          name.includes('potion') ||
-          name.includes('control ward') ||
-          name.includes('elixir') ||
-          name.includes('augment level')
-        ) {
-          return false
-        }
-
-        if (isJungleItem(item)) {
-          return false
-        }
-
-        // Filter out items not available on Summoner's Rift (Map 11)
-        const maps = item['maps'] as Record<string, boolean> | undefined
-        if (maps && !maps['11']) {
-          return false
-        }
-
-        return true
-      })
-
-      const items = filteredItems.map((item) => mapItem(String(item['id']), item))
-
-      return items.sort((a, b) => {
-        if (a.gold.total !== b.gold.total) {
-          return a.gold.total - b.gold.total
-        }
-        return a.name.localeCompare(b.name)
-      })
-    } catch (error) {
-      throw error
     }
+
+    // Strictly fallback to local cdragon item file (no external CDN calls)
+    if (!itemData) {
+      const res = await fetch(`${import.meta.env.BASE_URL}cdragon/items/items.json`)
+      itemData = await res.json()
+    }
+
+    const upgradedItemIds = [
+      2530, 3040, 3042, 3121, 3002, 6701, 3010, 3013, 3866, 3867, 3168, 3170, 3171, 3172, 3173,
+      3174, 3175,
+    ]
+
+    const filteredItems = (itemData as Record<string, unknown>[]).filter((item) => {
+      const itemId = Number(item['id']) || 0
+      const isUpgraded = upgradedItemIds.includes(itemId) || (itemId >= 7000 && itemId <= 7050)
+
+      const rawGold = (item['gold'] as Record<string, unknown>) || {}
+      const priceTotal =
+        (item['priceTotal'] as number | undefined) ?? (rawGold['total'] as number | undefined) ?? 0
+      const inStore =
+        (item['inStore'] as boolean | undefined) ??
+        (rawGold['purchasable'] !== false && priceTotal > 0)
+
+      if (!isUpgraded) {
+        if (!inStore || priceTotal <= 0 || item['displayInItemSets'] === false) {
+          return false
+        }
+        if (itemId >= 10_000) {
+          return false
+        }
+      }
+
+      const name = ((item['name'] as string) || '').toLowerCase()
+      if (name.includes("guardian's") || name.includes('poro') || name.includes('snowball')) {
+        return false
+      }
+      if (
+        name.includes('juice') ||
+        name.includes('anvil') ||
+        name.includes('flesheater') ||
+        name.includes('prismatic')
+      ) {
+        return false
+      }
+      if (name.includes('swarm') || name.includes('golden spatula')) {
+        return false
+      }
+      if (
+        name.includes('gangplank') ||
+        name.includes('silver serpents') ||
+        name.includes('deprecated item') ||
+        name.includes('shattered armguard')
+      ) {
+        return false
+      }
+      if (
+        name.includes('potion') ||
+        name.includes('control ward') ||
+        name.includes('elixir') ||
+        name.includes('augment level')
+      ) {
+        return false
+      }
+
+      if (isJungleItem(item)) {
+        return false
+      }
+
+      // Filter out items not available on Summoner's Rift (Map 11)
+      const maps = item['maps'] as Record<string, boolean> | undefined
+      if (maps && !maps['11']) {
+        return false
+      }
+
+      return true
+    })
+
+    const items = filteredItems.map((item) => mapItem(String(item['id']), item))
+
+    return items.sort((a, b) => {
+      if (a.gold.total !== b.gold.total) {
+        return a.gold.total - b.gold.total
+      }
+      return a.name.localeCompare(b.name)
+    })
   },
 }
