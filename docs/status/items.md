@@ -7,23 +7,23 @@ It is ordered strictly by **Unique**, **Starter**, **Basic**, **Epic**, and **Le
 
 ## 🎯 Legend
 
-| Checkbox | Status | Meaning |
-| :---: | :--- | :--- |
-| `- [x]` | **Implemented / Verified** | Stats, scaling formulas, and/or custom combat passive/active mechanics are fully active in the damage calculator and simulation engine. |
-| `- [ ]` | **Pending / Backlog** | Item base stats are active, but custom unique passives, actives, or stack mechanics are pending dedicated engine implementation. |
+| Checkbox | Status                     | Meaning                                                                                                                                 |
+| :------: | :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| `- [x]`  | **Implemented / Verified** | Stats, scaling formulas, and/or custom combat passive/active mechanics are fully active in the damage calculator and simulation engine. |
+| `- [ ]`  | **Pending / Backlog**      | Item base stats are active, but custom unique passives, actives, or stack mechanics are pending dedicated engine implementation.        |
 
 ---
 
 ## 📊 Summary Progress
 
-| Tier | Total Items | Implemented | Pending / Backlog | Coverage |
-| :--- | :---: | :---: | :---: | :---: |
-| **Unique** | 24 | 24 | 0 | 100% |
-| **Starter** | 9 | 9 | 0 | 100% |
-| **Basic** | 15 | 15 | 0 | 100% |
-| **Epic** | 44 | 44 | 0 | 100% |
-| **Legendary** | 111 | 111 | 0 | 100% |
-| **TOTAL** | **203** | **203** | **0** | **100%** |
+| Tier          | Total Items | Implemented | Pending / Backlog | Coverage |
+| :------------ | :---------: | :---------: | :---------------: | :------: |
+| **Unique**    |     24      |     24      |         0         |   100%   |
+| **Starter**   |      9      |      9      |         0         |   100%   |
+| **Basic**     |     15      |     15      |         0         |   100%   |
+| **Epic**      |     44      |     44      |         0         |   100%   |
+| **Legendary** |     111     |     111     |         0         |   100%   |
+| **TOTAL**     |   **203**   |   **203**   |       **0**       | **100%** |
 
 ---
 

@@ -8,20 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.6.2] - 2026-11-30
 
 ### Fixed
+
 - **Stale `WeakMap` Cache on In-Place Mutations**: Eliminated stale `WeakMap` cache hits when `slot.items` or `SideBuffs` are mutated in place.
 - **Aftershock Bonus MR**: Fixed Aftershock bonus Magic Resist calculation to use `target.baseBonusMr` instead of the hardcoded `20` fallback.
 
 ### Performance
+
 - **Bounded Workbox PWA Precache (<5 MB)**: Configured Workbox precaching under 5 MB with `cleanupOutdatedCaches` and `CacheFirst` runtime caching for local DDragon/CDragon assets.
 - **Boot Fetch Removal**: Removed the unused 655 KB `spellFormulas` fetch during `ddragon` store initialization.
 - **Hot-Path Precomputation**: Precomputed participant and rune flags in `participantInit` and `combatSimulationService` to eliminate per-hit scans in `actionExecutor` and `damagePipeline`.
 
 ### Changed / Refactored
+
 - **Flattened `src/types/*.ts`**: Removed `src/types/index.ts` and nested `*/index.ts` barrel shims in favor of direct domain modules (`champions.ts`, `draft.ts`, `items.ts`, `runes.ts`).
 - **Store & Tooltip Cleanup**: Deduplicated `SideBuffs` and `CombatAction` in `src/stores/calculator.ts` and extracted `formatTooltipTags` into `src/utils/tooltipFormatter.ts`.
 - **Modular Study Labs**: Decomposed `heliaMath.ts`, `bloodletterMath.ts`, and their Vue views into cohesive modules under `src/engine/studies/{helia,bloodletter}/` and `src/components/studies/`.
 
 ### Testing & CI
+
 - **Hardened DAG Invariants**: Extended `tests/ci/architectural-invariants.test.ts` to enforce relative import boundaries, engine sub-layering, and pure `src/data/` isolation.
 - **Expanded DDragon Oracle & Regression Tests**: Extended `tests/harness/ddragon-consistency.test.ts` to Bloodletter synergy items and Echoes of Helia, and added in-place mutation regression tests.
 - **Node 24 CI & E2E Coverage**: Aligned GitHub Actions workflows to Node 24, deduplicated CI builds, aligned `.husky/pre-commit` to `check:ci`, and expanded Playwright E2E coverage for item equip -> Calculator, Study Labs, and PWA budget.
@@ -29,17 +33,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.6.1] - 2026-11-29
 
 ### Changed / Refactored
+
 - **Maximum TypeScript 6 Strictness**: Enabled `strict`, `checkJs`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `noImplicitOverride`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedSideEffectImports`, `erasableSyntaxOnly`, and `verbatimModuleSyntax` across `tsconfig.app.json`, `tsconfig.node.json`, and the new `tsconfig.tests.json` (wired into `tsconfig.json`).
 - **Biome `preset: "all"` & Domain Rules**: Upgraded `biome.json` to `preset: "all"` with full `vue`, `project`, `types`, `tailwind`, `test`, and `playwright` domains plus automatic import organization.
 - **Core, Store & UI Hardening**: Aligned `src/data/`, `src/engine/`, `src/stores/`, `src/router/`, `src/components/`, and `src/views/` with strict TypeScript 6 and Biome rules (named `router` export, optional `attackerBuffs`/`defenderBuffs` in `CombatSimulationInput`, hoisted Unicode regexes, JSON import attributes, explicit block braces, and semantic `<fieldset>` rank controls in `AbilityKitInspector.vue`).
 
 ### Tooling & Testing
+
 - **Node 24 Pinning**: Added `.node-version` (`24`) for consistent local and toolchain runtime selection.
 - **Test Suite Alignment & Rename**: Renamed `tests/data/champion-stats.test.ts` to `tests/data/item-stats.test.ts` and updated all unit, integration, harness, CI, and Playwright E2E suites plus `playwright.config.ts` to pass `vue-tsc --build` and zero-warning Biome CI.
 
 ## [1.6.0] - 2026-11-29
 
 ### Added
+
 - **PR Verification Workflow (`.github/workflows/ci.yml`)**: Added dedicated pull request CI workflow running `verify:inner`, `test:harness`, `test:pipeline`, Chromium E2E, and `build`.
 - **CI-Enforced Architectural DAG Invariants (`tests/ci/architectural-invariants.test.ts`)**: Enforced acyclic dependency boundaries across `src/engine/`, `src/data/`, `src/stores/`, and `tests/`.
 - **DDragon ↔ Study Labs Consistency Oracle (`tests/harness/ddragon-consistency.test.ts`)**: Automated verification that Study Lab item stats and gold costs match frozen DDragon `item.json` snapshots.
@@ -47,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **SSOT Engineering Documentation**: Added `ARCHITECTURE.md` and `AGENTS.md` documenting module hierarchy, test architecture, DAG invariants, performance budgets, and verification commands.
 
 ### Changed / Refactored
+
 - **Unified Modular Architecture (`src/data/` & `src/engine/`)**: Eliminated `src/services/` and its barrel re-export shim (`src/services/index.ts`) by migrating external DDragon/CDragon adapters to `src/data/` and pure calculation modules to `src/engine/{combat,formulas,studies}/`.
 - **Combat Executor Decomposition**: Split the 1,521-line `actionExecutor.ts` into 4 cohesive combat modules (`actionExecutor.ts`, `championOverrides.ts`, `keystoneProcs.ts`, `onHitEffects.ts`) and optimized `participantInit.ts`.
 - **UI & Store Simplification**: Refactored `src/utils/calculatorDisplay.ts` into a data-driven `BADGE_RULES` table and extracted `createEmptyDraftSlot` factory in `src/stores/draft.ts`.
@@ -54,16 +62,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Strict Zero-Warning Biome Checks**: Upgraded `check:ci` to `biome ci --error-on-warnings src/ tests/` and updated `biome.json` test overrides.
 
 ### Fixed
+
 - **Dynamic Patch Fallback**: Replaced hardcoded `'16.18.1'` / `'16.23.1'` fallback patch strings in `scripts/{diff-patch,generate-spell-formulas,pipeline}.cjs` and `src/App.vue` with dynamic resolution from `public/ddragon/latest.json` / `'latest'`.
 - **Dead Code & Hygiene**: Removed dead `sanitizeActions` helper in `src/stores/calculator.ts`, removed `!important` overrides in `src/index.css`, and fixed strict Biome/template warnings across views and components.
 
 ### Testing & CI
+
 - **Expanded Integration & Study Lab Coverage**: Expanded `ddragonStore`, `draftStore`, `calculatorStore`, persistence, Study Labs monotonicity/crossover, and end-to-end combat integration tests.
 - **Tightened Performance & Invariant Gates**: Expanded golden scenarios & invariants and tightened the 5v5 simulation performance budget from `p95 < 50 ms` to `p95 < 10 ms`.
 
 ## [1.5.0] - 2026-11-29
 
 ### Added
+
 - **4 Theorycrafting Study Labs**:
   - **Echoes of Helia Study Lab**: Mathematical modeling, soul shard procs, and interactive break-even analysis.
   - **Bloodletter's Curse Study Lab**: Carrier role profiling, MR shred stacking, and teamfight value analysis.
@@ -75,6 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added Node-safe `localStorage` wrapper (`src/stores/persistence.ts`) with `schemaVersion: 1`, migration/fallback handling, debounced writes in `calculator.ts`, deterministic action IDs, and `resetActivePatch` in `championService.ts`.
 
 ### Changed / Refactored
+
 - **Modular Combat Engine (`src/services/combat/`)**:
   - Decomposed the 3,035-line `combatSimulationService.ts` monolith into 5 cohesive modules (`types.ts`, `participantInit.ts`, `damagePipeline.ts`, `dotEngine.ts`, `actionExecutor.ts`) plus a lean 267-line orchestrator.
   - Unified all damage mitigation calculations onto `src/engine/mitigation.ts` (including `computeEffectiveResistanceValue`).
@@ -85,10 +97,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Removed orphaned `src/views/BrowserView.vue` and unused interfaces in `src/engine/types.ts`.
 
 ### Fixed
+
 - **Thornmail Reflect Bug**: Fixed Thornmail reflect damage calculation and mitigation handling in the unified combat pipeline.
 - **Template Syntax**: Removed duplicate closing `</script>` tag in `AbilityKitInspector.vue` and normalized trailing newline in `calculatorDisplay.ts`.
 
 ### Testing & CI
+
 - **Draft-to-Sim Integration & Mitigation Regression Suites**:
   - Added `src/__tests__/integration-draft-to-sim.test.ts` (full 5v5 simulation on real DDragon `16.23.1` data), `src/__tests__/mitigation-regression.test.ts`, and `src/__tests__/stores-persistence.test.ts`.
 - **Custom Isolated Test Harness (`tests/harness/`)**:
@@ -100,6 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.4.0] - 2026-09-10
 
 ### Added
+
 - **Dynamic Latest vs Previous Patch Diffing**:
   - Upgraded `scripts/diff-patch.cjs` and `scripts/pipeline.cjs` to automatically query Riot's API (`versions.json`) and compare the latest live patch against its immediate predecessor (e.g. `16.17.1` ➔ `16.18.1`).
   - Added autonomous fallback to local semver-sorted versions if offline.
@@ -138,6 +153,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.1] - 2026-09-09
 
 ### Added
+
 - **Void Staff Implementation**: Fully implemented Void Staff (ID 3135, 3000g) with Dissolve (+40% Magic Penetration) and +95 AP:
   - Integrated into `ItemPassiveState` (`hasVoidStaff`) and `detectItemPassives`.
   - Added Magic Penetration and Armor Penetration filters and Italian keyword resolution (`bastone del vuoto`) to `ItemSelectorModal.vue`.
@@ -149,6 +165,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Action Creator Quick Snap**: Added `⏱️ Last Damage (X.Xs)` button in the Action Creator toolbar and made combat log event timestamps directly clickable to instantly snap next action timestamps.
 
 ### Changed & Improved
+
 - **Blackfire Torch (Baleful Blaze) Engine Accuracy**:
   - Implemented 1st tick instant proc upon ability impact + remaining 5 periodic ticks over 2.5s (total 6 ticks = 60 + 6% AP).
   - Stacks additively with Rabadon's Deathcap and Infernal Might AP multipliers.
@@ -165,6 +182,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.0] - 2026-09-09
 
 ### Added
+
 - **Unified Draft & Workshop View**: Merged the Draft Simulator and Build Workbench into a unified, seamless "Draft & Workshop" experience with slot assignment, picking mode, and quick unassignment.
 - **Search Bar Clear Button**: Added an instant `✕` button to clear champion search filters in workshop and browser views.
 - **Champion Name Marquee Animation**: Implemented continuous horizontal marquee scrolling on hover for champion portraits with names longer than 6 characters.
@@ -178,6 +196,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Modernized README Dashboard**: Updated `README.md` with an overview table linking directly to documentation matrices.
 
 ### Fixed & Styled
+
 - **GFM Task List Checkboxes**: Switched documentation checkboxes from raw HTML `<input>` tags to GitHub Flavored Markdown (`- [x]` / `- [ ]`) syntax so they render as native interactive checkboxes directly on GitHub.
 - **Slot Card Interaction & Selection Styling**: Harmonized draft slot card borders, eliminated dashed borders and opacity jumps, and centered vector SVG `+` and `✕` icons.
 - **Rune Selection Circle Animations**: Fixed visual jumping in `RuneBuilderModal.vue` by keeping constant 2px borders and adding glowing concentric rings per rune tree.
@@ -187,11 +206,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.2.1] - 2026-09-08
 
 ### Added
+
 - **Patch 16.17.1 Assets**: Updated Data Dragon and Community Dragon game assets for patch 16.17.1.
 - **Customizer Enhancements**: Added Mid quest toggle, level 19–20 stats extrapolation, and Heal/Shield power scaling.
 - **Unified Pipeline Script**: Added `scripts/pipeline.cjs` for automated patch data fetching and semantic diff analysis.
 
 ### CI / CD
+
 - **Decoupled Workflows**: Split patch updates into `patch-update.yml` and dedicated GitHub Pages deployment into `deploy.yml`.
 - **Fast Deployments**: Optimized GitHub Pages deployment to run on Ubuntu with `pnpm 10` and frozen lockfiles.
 
@@ -200,6 +221,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.2.0] - 2026-09-04
 
 ### Added
+
 - **Automated Patch Pipeline & Semantic Diff**: Added `diff-patch.cjs` to categorize patch updates into safe numeric changes vs reworks/mechanic changes.
 - **GitHub Action Automation**: Integrated complete patch update & deploy workflow (`deploy.yml`) with automated test runs, artifact upload, and automated Pull Requests on safe diff reports.
 - **DDragon Offline Sync Utility**: Added `sync-ddragon.cjs` downloading deterministic, frozen JSON files (`championFull`, `item`, `runesReforged`).
@@ -207,6 +229,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Blackfire Torch Stack Calculations**: Integrated dynamic AP escalation based on maximum ability targets hit in `CalculatorView.vue`.
 
 ### Changed / Refactored
+
 - **Public Directory Reorganization**: Centralized static assets cleanly under `public/`:
   - `public/cdragon/`: Community Dragon game data and 2D assets.
   - `public/ddragon/`: Frozen Data Dragon JSON assets per patch version.
@@ -215,6 +238,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Repository Cleanup**: Removed deprecated `snip-snip-win-x64/` directory and obsolete `update-patches.yml` workflow.
 
 ### Fixed
+
 - **Patch Selector Version Format**: Resolved 404 network failure on patch switching by transmitting valid semantic patch versions (`16.16.1`) while displaying short labels (`16.16`).
 - **Offline Patch Switching**: Enabled instant fallback to local `public/ddragon/{patch}` assets for champions and items.
 
@@ -223,6 +247,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.0] - 2026-08-04
 
 ### Added
+
 - **Dynamic Multi-Patch Selection**: Dynamic loading of the latest patch and top 3 previous versions from Riot's API in a clean dropdown.
 - **Auto-Updater Patch Workflow**: Automated weekly GitHub Actions patch workflow for regenerating spell formulas.
 - **Improved Formula Parser**: Summation support for composite formula parts in `generate-spell-formulas.cjs`.
@@ -234,11 +259,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.5] - 2026-07-31
 
 ### Added
+
 - **Dynamic Spell Damage Engine**: Implemented spell calculator executing formulas from CDragon and DDragon data.
 - **Dynamic Execute Scaling**: Integrated target HP execute scaling (e.g. Amumu W) and stats-based modifiers in simulation.
 - **Modular Item Passives Service**: Added `itemPassiveService` resolving stats, burns (Liandry/Blackfire), and resistance shreds.
 
 ### Tested
+
 - **Level Scaling Test Suite**: Added a comprehensive test suite verifying base stats scaling up to Level 18 for all 173 champions.
 
 ---
@@ -246,9 +273,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.4] - 2026-07-28
 
 ### Added
+
 - **Vite PWA Plugin**: Integrated Vite PWA plugin with runtime caching strategies for Riot Data Dragon and Community Dragon CDN resources.
 
 ### Refactored
+
 - **CDN Migration**: Migrated all local Data Dragon JSON and image folders to fetch directly from Riot and Community Dragon CDNs to reduce project size.
 - **Cleanup**: Removed unused local ddragon assets replaced by CDN.
 
@@ -257,12 +286,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.3] - 2026-07-26
 
 ### Fixed
+
 - **NaN Stats**: Resolved NaN calculations for armor, magic resistance, and attack speed on Level/Item customizer changes.
 - **Item Procs**: Fixed Luden's Companion and Blackfire Torch interaction calculations.
 - **ESLint Compliance**: Enforced strict ESLint rules and fixed Vite public imports.
 - **UI Artifacts**: Removed white border artifacts by replacing invalid `border-slate-850` with `border-slate-800`.
 
 ### Refactored
+
 - **Strict TypeScript Types**: Eliminated multiple `any` occurrences across data stores and services for type safety.
 
 ---
@@ -270,11 +301,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.2] - 2026-07-24
 
 ### Added
+
 - **Seraphine Passive double-cast**: Implemented Echo passive double cast logic in combat simulation.
 - **Aatrox Specific Mechanics**: Added Q sequence escalation (Q1, Q2, Q3) with sweetspot multipliers.
 - **Muramana Shock**: Added shock on-hit physical damage scaling on Mana in calculation.
 
 ### Style
+
 - **Team Splash Arts**: Flipped Blue Team splash images to face right and Red Team to face left.
 - **Adaptive Containers**: Equalized containers height in Teamfight Action Creator.
 - **Navbar Layout**: Centered desktop navigation links in the header.
@@ -285,9 +318,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.1] - 2026-07-23
 
 ### Fixed
+
 - **GitHub Pages Routing**: Switched to Vue Router Hash Mode and prepended `BASE_URL` to public assets fetching.
 
 ### Added
+
 - **CI/CD Deployment**: Setup GitHub Pages CI/CD deploy workflow.
 
 ---
@@ -295,6 +330,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2026-07-22
 
 ### Added
+
 - **Initial Release**: Comprehensive 5v5 teamfight simulator for League of Legends.
 - **Vue 3 & TypeScript**: Core setup configured with Vite and Tailwind CSS.
 - **Vue Router**: Client-side page navigation mapping the Draft Simulator (`/`) and Build Workbench (`/workbench`).

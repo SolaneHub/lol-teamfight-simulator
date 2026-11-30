@@ -8,11 +8,11 @@ Always verify changes using `pnpm`. Never push unverified code.
 
 - **Inner Loop (Fast Track — SLA < 3s tests)**:
   `pnpm run verify:inner`
-  *(Runs `biome ci --error-on-warnings`, `vue-tsc --build`, and `vitest run` across `tests/{stores,data,engine,studies,ui}/`)*
+  _(Runs `biome ci --error-on-warnings`, `vue-tsc --build`, and `vitest run` across `tests/{stores,data,engine,studies,ui}/`)_
 - **Custom Verification Harness (Invariants, Golden, DDragon Oracle, Perf Budgets)**:
   `pnpm run test:harness`
 - **CI Architectural & Data Pipeline Contracts**:
-  `pnpm run test:pipeline` *(runs `tests/ci/**/*.test.ts`)*
+  `pnpm run test:pipeline` _(runs `tests/ci/**/*.test.ts`)_
 - **Pre-Release Full Matrix (Inner + Harness + CI + Playwright Chromium Desktop/Mobile & WebKit)**:
   `pnpm run verify:release`
 

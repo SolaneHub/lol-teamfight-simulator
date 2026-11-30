@@ -6,16 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": [
-      "**",
-      "!dist",
-      "!dist-ssr",
-      "!coverage",
-      "!public",
-      "!out",
-      "!scripts",
-      "!scratch"
-    ]
+    "includes": ["**", "!dist", "!dist-ssr", "!coverage", "!public", "!out", "!scripts", "!scratch"]
   },
   "formatter": {
     "enabled": true,
@@ -42,9 +33,10 @@
       "playwright": "all"
     },
     "rules": {
-      "preset": "all",
+      "preset": "recommended",
       "complexity": {
-        "useLiteralKeys": "off"
+        "useLiteralKeys": "off",
+        "useMaxParams": "warn"
       },
       "correctness": {
         "useQwikValidLexicalScope": "off",

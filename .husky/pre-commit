@@ -1,4 +1,1 @@
-pnpm run check:ci
-pnpm run type-check
-git update-index --again
-pnpm run test
+pnpm run verify:inner

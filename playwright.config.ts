@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test'
 
 /**
  * Read environment variables from file.
@@ -55,4 +55,4 @@ export default defineConfig({
     url: 'http://localhost:4173/lol-teamfight-simulator/',
     reuseExistingServer: !process.env['CI'],
   },
-});
+})
