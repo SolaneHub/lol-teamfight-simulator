@@ -3,7 +3,7 @@
 A **League of Legends Teamfight Simulator** built with Vue 3 + TypeScript + Vite.  
 Simulate 5v5 teamfights using real champion data fetched from the Riot Data Dragon API.
 
-> 🚀 **v1.6.2** — Combat engine hot-path & cache fixes, <5 MB PWA precache, modular Study Labs & Node 24 CI!
+> 🚀 **v1.7.0** — Draft persistence across reloads, tooltip XSS sanitization, Study Labs & Calculator overhaul, and exhaustive contract/fuzz harness!
 
 ---
 

@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-11-30
+
+### Added
+
+- **Versioned Draft Persistence**: Added versioned `localStorage` persistence for `draftStore` so drafted teams, items, runes, and buffs survive page reloads, backed by reload E2E coverage (`137e428`).
+
+### Changed / Refactored
+
+- **Study Labs & Monolith View Decomposition**: Decomposed monolith views, removed the dead Proplay toggle, and unified the Study Labs layout (`2772f3f`).
+- **Tooling & Formatting Alignment**: Silenced Biome info noise, aligned `.husky/pre-commit` hooks, and normalized repository formatting (`316a09c`).
+
+### Fixed
+
+- **Tooltip XSS Sanitization & Data Catch Cleanup**: Enforced strict HTML sanitization for tooltips and cleaned up redundant catch blocks in `src/data/` (`8264b92`).
+- **Calculator & SquadPanel Fixes**: Resolved mojibake, fixed `SquadPanel` Blue/Red rendering, corrected combat log timestamp binding, and tightened strict typing (`b1b5da6`).
+
+### Testing & CI
+
+- **Exhaustive Contract & Fuzz Harness**: Added exhaustive JSON contract validation, a property/fuzz harness, and updated architecture documentation (`08bda9d`).
+
 ## [1.6.2] - 2026-11-30
 
 ### Fixed
