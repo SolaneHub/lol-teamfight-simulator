@@ -1,7 +1,7 @@
 <template>
   <section
     data-testid="helia-verdict-panel"
-    class="helia-area-hero rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] overflow-hidden"
+    class="study-area-hero rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] overflow-hidden"
   >
     <!-- Top Row: Champion Spotlight + Verdict + Insights (fixed min-height prevents CLS during async load) -->
     <div
@@ -80,7 +80,7 @@
 
     <!-- Bottom Row: 4-Column Telemetry Strip (Container-Responsive, Zero Nested Boxes) -->
     <div
-      class="helia-kpi-grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] bg-slate-950/40"
+      class="study-kpi-grid divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06] bg-slate-950/40"
     >
       <div class="px-3.5 sm:px-4 py-3 flex flex-col gap-0.5 min-w-0">
         <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
@@ -88,7 +88,7 @@
         </span>
         <span
           data-testid="helia-effective-heal"
-          class="helia-kpi-value font-mono font-extrabold text-emerald-300 tabular-nums"
+          class="study-kpi-value font-mono font-extrabold text-emerald-300 tabular-nums"
         >
           {{ effectiveTotalHeal.toFixed(1) }}
         </span>
@@ -103,7 +103,7 @@
         </span>
         <span
           data-testid="helia-full-charge-dmg"
-          class="helia-kpi-value font-mono font-extrabold text-amber-300 tabular-nums"
+          class="study-kpi-value font-mono font-extrabold text-amber-300 tabular-nums"
         >
           {{ analysis.damageCapThreshold.toFixed(1) }}
         </span>
@@ -119,7 +119,7 @@
         <span
           data-testid="helia-overcap-waste"
           :class="analysis.overcapWasteCharges > 0 ? 'text-rose-400' : 'text-slate-200'"
-          class="helia-kpi-value font-mono font-extrabold tabular-nums"
+          class="study-kpi-value font-mono font-extrabold tabular-nums"
         >
           {{ analysis.overcapWasteCharges.toFixed(1) }}
         </span>
@@ -133,7 +133,7 @@
         <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
           Charge Efficiency
         </span>
-        <span class="helia-kpi-value font-mono font-extrabold text-cyan-300 tabular-nums">
+        <span class="study-kpi-value font-mono font-extrabold text-cyan-300 tabular-nums">
           {{ analysis.logEfficiencyPct.toFixed(1) }}%
         </span>
         <span class="text-xs text-slate-400 leading-snug">Ignores enemy Armor &amp; MR</span>

@@ -1,6 +1,5 @@
 import { calculateStatForLevel } from '@/engine/formulas/draftService'
 import type { Champion } from '@/types/champions'
-import { CURATED_HELIA_CHAMPIONS, HELIA_CURATED_CHAMPION_IDS } from '../heliaProfiles'
 import {
   computeRealChampionPreMitDps,
   computeSonaAccelerandoAh,
@@ -17,6 +16,7 @@ import {
   SUPPORT_QUEST_LABELS,
 } from './constants'
 import type { HeliaAnalysisResult, HeliaInput } from './coreMath'
+import { CURATED_HELIA_CHAMPIONS, HELIA_CURATED_CHAMPION_IDS } from './profiles'
 
 export type HeliaVerdict = 'BUILD' | 'SITUATIONAL' | 'SKIP'
 

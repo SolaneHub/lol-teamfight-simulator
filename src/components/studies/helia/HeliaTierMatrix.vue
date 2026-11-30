@@ -1,7 +1,7 @@
 <template>
   <section
     data-testid="helia-tier-list"
-    class="helia-area-tiers rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-3"
+    class="study-area-tiers rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-3"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>

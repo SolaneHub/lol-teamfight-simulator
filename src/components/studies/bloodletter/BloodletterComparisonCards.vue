@@ -1,7 +1,7 @@
 <template>
     <section
       data-testid="bloodletter-verdict-panel"
-      class="helia-area-hero rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] overflow-hidden"
+      class="study-area-hero rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] overflow-hidden"
     >
       <div
         class="p-4 sm:p-5 bg-linear-to-r from-rose-500/[0.09] via-transparent to-purple-500/[0.05] flex flex-col gap-3 border-b border-white/[0.06]"
@@ -87,7 +87,7 @@
               <span class="text-sm text-slate-300">
                 {{ form.includeUtilityValue ? 'Total Fight Value' : 'Total Team Dmg' }}
               </span>
-              <span class="helia-kpi-value font-mono font-extrabold text-white tabular-nums">
+              <span class="study-kpi-value font-mono font-extrabold text-white tabular-nums">
                 {{ Math.round(analysis.bloodletterTotalValue) }}
               </span>
             </div>
@@ -139,7 +139,7 @@
               <span class="text-sm text-slate-300">
                 {{ form.includeUtilityValue ? 'Total Fight Value' : 'Total Team Dmg' }}
               </span>
-              <span class="helia-kpi-value font-mono font-extrabold text-white tabular-nums">
+              <span class="study-kpi-value font-mono font-extrabold text-white tabular-nums">
                 {{ Math.round(analysis.voidStaffTotalValue) }}
               </span>
             </div>
@@ -186,7 +186,7 @@
               <span class="text-sm text-slate-300">
                 {{ form.includeUtilityValue ? 'Total Fight Value' : 'Total Team Dmg' }}
               </span>
-              <span class="helia-kpi-value font-mono font-extrabold text-white tabular-nums">
+              <span class="study-kpi-value font-mono font-extrabold text-white tabular-nums">
                 {{ Math.round(analysis.cryptbloomTotalValue) }}
               </span>
             </div>

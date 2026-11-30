@@ -1,7 +1,7 @@
 <template>
     <section
       data-testid="bloodletter-decision-matrix"
-      class="helia-area-tiers rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-4"
+      class="study-area-tiers rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-4"
     >
       <div>
         <h2 class="type-heading font-semibold text-white tracking-tight text-balance">

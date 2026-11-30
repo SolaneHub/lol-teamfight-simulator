@@ -409,8 +409,8 @@ svg {
   flex-wrap: balance;
 }
 
-/* Named CSS Grid workbench shell for Echoes of Helia Lab */
-.helia-dashboard {
+/* Named CSS Grid workbench shell for Study Labs */
+.study-dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
@@ -422,7 +422,7 @@ svg {
 }
 
 @media (min-width: 1024px) {
-  .helia-dashboard {
+  .study-dashboard {
     grid-template-columns: minmax(310px, 360px) minmax(0, 1fr);
     grid-template-areas:
       "sidebar hero"
@@ -432,39 +432,39 @@ svg {
   }
 }
 
-.helia-area-hero {
+.study-area-hero {
   grid-area: hero;
-  container: helia-hero / inline-size;
+  container: study-hero / inline-size;
   min-inline-size: 0;
 }
-.helia-area-sidebar {
+.study-area-sidebar {
   grid-area: sidebar;
-  container: helia-sidebar / inline-size;
+  container: study-sidebar / inline-size;
   min-inline-size: 0;
 }
-.helia-area-chart {
+.study-area-chart {
   grid-area: chart;
   min-inline-size: 0;
 }
-.helia-area-tiers {
+.study-area-tiers {
   grid-area: tiers;
-  container: helia-tiers / inline-size;
+  container: study-tiers / inline-size;
   min-inline-size: 0;
 }
 
-/* Container-driven responsive grids inside Echoes of Helia Lab */
-.helia-kpi-grid {
+/* Container-driven responsive grids inside Study Labs */
+.study-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@container helia-hero (min-width: 560px) {
-  .helia-kpi-grid {
+@container study-hero (min-width: 560px) {
+  .study-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.helia-kpi-value {
+.study-kpi-value {
   font-size: var(--type-kpi);
   line-height: 1.2;
 }
@@ -475,13 +475,13 @@ svg {
   gap: 0.5rem;
 }
 
-@container helia-sidebar (min-width: 340px) {
+@container study-sidebar (min-width: 340px) {
   .helia-items-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container helia-sidebar (min-width: 540px) {
+@container study-sidebar (min-width: 540px) {
   .helia-items-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -518,7 +518,7 @@ svg {
   gap: 0.5rem;
 }
 
-@container helia-sidebar (min-width: 260px) {
+@container study-sidebar (min-width: 260px) {
   .helia-totals-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -530,13 +530,13 @@ svg {
   gap: 0.625rem;
 }
 
-@container helia-tiers (min-width: 520px) {
+@container study-tiers (min-width: 520px) {
   .helia-tiers-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@container helia-tiers (min-width: 880px) {
+@container study-tiers (min-width: 880px) {
   .helia-tiers-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

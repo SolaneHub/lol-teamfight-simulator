@@ -1,6 +1,6 @@
 <template>
   <section
-    class="helia-area-chart rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-4"
+    class="study-area-chart rounded-2xl bg-[#101624]/95 border border-white/[0.08] shadow-[0_12px_40px_-16px_rgba(0,0,0,0.7)] p-4 sm:p-5 flex flex-col gap-4"
   >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -200,6 +200,11 @@ const props = defineProps<{
   championsById: Map<string, Champion>
 }>()
 
+const emit = defineEmits<{
+  selectChampion: [championId: string]
+  hoverChampion: [championId: string | null]
+}>()
+
 const linearYTicks = computed(() => {
   const maxHps = Math.max(10, props.multiCurves.linearMaxY)
   return [0, 0.25, 0.5, 0.75, 1].map((frac) => ({
@@ -207,9 +212,4 @@ const linearYTicks = computed(() => {
     label: Math.round(frac * maxHps).toString(),
   }))
 })
-
-const emit = defineEmits<{
-  selectChampion: [championId: string]
-  hoverChampion: [championId: string | null]
-}>()
 </script>

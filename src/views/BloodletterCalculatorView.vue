@@ -1,7 +1,7 @@
 <template>
   <div
     data-testid="bloodletter-view"
-    class="helia-dashboard flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-5"
+    class="study-dashboard flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-5"
   >
     <BloodletterControlRail
       :form="form"
@@ -41,10 +41,10 @@
 
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
-import BloodletterComparisonCards from '@/components/studies/BloodletterComparisonCards.vue'
-import BloodletterControlRail from '@/components/studies/BloodletterControlRail.vue'
-import BloodletterCrossoverChart from '@/components/studies/BloodletterCrossoverChart.vue'
-import BloodletterDecisionMatrix from '@/components/studies/BloodletterDecisionMatrix.vue'
+import BloodletterComparisonCards from '@/components/studies/bloodletter/BloodletterComparisonCards.vue'
+import BloodletterControlRail from '@/components/studies/bloodletter/BloodletterControlRail.vue'
+import BloodletterCrossoverChart from '@/components/studies/bloodletter/BloodletterCrossoverChart.vue'
+import BloodletterDecisionMatrix from '@/components/studies/bloodletter/BloodletterDecisionMatrix.vue'
 import { getItemIconUrl } from '@/data/itemService'
 import {
   type BloodletterInput,

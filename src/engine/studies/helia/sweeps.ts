@@ -1,5 +1,4 @@
 import type { Champion } from '@/types/champions'
-import { getHeliaChampionColor } from '../heliaProfiles'
 import {
   applyHeliaSynergies,
   computeDiademConsonanceHps,
@@ -22,6 +21,7 @@ import {
   round2,
 } from './constants'
 import { computeHeliaAnalysis, computeHeliaMaxCharges, type HeliaInput } from './coreMath'
+import { getHeliaChampionColor } from './profiles'
 
 export function computeHeliaMultiChampionCurves(
   allChampions: Champion[],

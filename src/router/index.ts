@@ -48,7 +48,7 @@ const router = createRouter({
       path: '/adc-first-item',
       name: 'adc-first-item',
       component: AdcFirstItemStudyView,
-      meta: { title: 'ADC 1st Item Study | LoL Simulator' },
+      meta: { title: 'Kraken & BotRK Study | LoL Simulator' },
     },
     {
       path: '/:pathMatch(.*)*',
