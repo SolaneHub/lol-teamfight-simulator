@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2] - 2026-11-30
+
+### Fixed
+- **Stale `WeakMap` Cache on In-Place Mutations**: Eliminated stale `WeakMap` cache hits when `slot.items` or `SideBuffs` are mutated in place.
+- **Aftershock Bonus MR**: Fixed Aftershock bonus Magic Resist calculation to use `target.baseBonusMr` instead of the hardcoded `20` fallback.
+
+### Performance
+- **Bounded Workbox PWA Precache (<5 MB)**: Configured Workbox precaching under 5 MB with `cleanupOutdatedCaches` and `CacheFirst` runtime caching for local DDragon/CDragon assets.
+- **Boot Fetch Removal**: Removed the unused 655 KB `spellFormulas` fetch during `ddragon` store initialization.
+- **Hot-Path Precomputation**: Precomputed participant and rune flags in `participantInit` and `combatSimulationService` to eliminate per-hit scans in `actionExecutor` and `damagePipeline`.
+
+### Changed / Refactored
+- **Flattened `src/types/*.ts`**: Removed `src/types/index.ts` and nested `*/index.ts` barrel shims in favor of direct domain modules (`champions.ts`, `draft.ts`, `items.ts`, `runes.ts`).
+- **Store & Tooltip Cleanup**: Deduplicated `SideBuffs` and `CombatAction` in `src/stores/calculator.ts` and extracted `formatTooltipTags` into `src/utils/tooltipFormatter.ts`.
+- **Modular Study Labs**: Decomposed `heliaMath.ts`, `bloodletterMath.ts`, and their Vue views into cohesive modules under `src/engine/studies/{helia,bloodletter}/` and `src/components/studies/`.
+
+### Testing & CI
+- **Hardened DAG Invariants**: Extended `tests/ci/architectural-invariants.test.ts` to enforce relative import boundaries, engine sub-layering, and pure `src/data/` isolation.
+- **Expanded DDragon Oracle & Regression Tests**: Extended `tests/harness/ddragon-consistency.test.ts` to Bloodletter synergy items and Echoes of Helia, and added in-place mutation regression tests.
+- **Node 24 CI & E2E Coverage**: Aligned GitHub Actions workflows to Node 24, deduplicated CI builds, aligned `.husky/pre-commit` to `check:ci`, and expanded Playwright E2E coverage for item equip -> Calculator, Study Labs, and PWA budget.
+
 ## [1.6.1] - 2026-11-29
 
 ### Changed / Refactored
