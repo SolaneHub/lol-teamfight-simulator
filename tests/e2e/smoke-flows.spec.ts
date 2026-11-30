@@ -16,6 +16,11 @@ const ADD_ACTION_BTN_RE = /Add Action to Sequence/iu
 const ACTION_SEQUENCE_ONE_RE = /Action Sequence\s*\(1\)/iu
 const DIGITS_RE = /\d+/u
 const HELIA_HASH_RE = /#\/helia/u
+const DDRAGON_PATCH_PATH_RE = /^ddragon\/\d+\.\d+\.\d+\//u
+const SPELL_FORMULAS_RE = /spellFormulas.*\.json/iu
+const INFINITY_EDGE_RE = /Infinity Edge/iu
+const BLACK_CLEAVER_RE = /Black Cleaver/iu
+const SLOT_ONE_RE = /Slot 1/iu
 
 it.describe('Pre-release Smoke Flows', () => {
   it('all 6 public routes render with zero console errors, pageerrors, or local 404s', async ({
@@ -117,6 +122,103 @@ it.describe('Pre-release Smoke Flows', () => {
     expect(pageErrors).toEqual([])
   })
 
+  it('end-to-end flow: Draft (Blue & Red) -> Equip Item in Customizer -> Damage Calculator updates', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    const pageErrors: string[] = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text())
+      }
+    })
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+
+    await page.goto('#/')
+    await expect(page.locator('main')).toBeVisible()
+
+    // Select Blue champion (Aatrox)
+    await page.getByRole('button', { name: AATROX_RE }).first().click()
+
+    // Navigate to Customizer and equip Infinity Edge in Slot 1
+    await page.goto('#/customizer')
+    await expect(page.locator('main')).toBeVisible()
+
+    const slot1Btn = page.getByRole('button', { name: SLOT_ONE_RE }).first()
+    await expect(slot1Btn).toBeVisible()
+    await slot1Btn.click()
+
+    const ieBtn = page.getByRole('button', { name: INFINITY_EDGE_RE }).first()
+    await expect(ieBtn).toBeVisible()
+    await ieBtn.click()
+
+    // Navigate to Damage Calculator and add an action
+    await page.goto('#/calculator')
+    await expect(page.locator('main')).toBeVisible()
+
+    const addActionBtn = page.getByRole('button', { name: ADD_ACTION_BTN_RE })
+    await expect(addActionBtn).toBeVisible()
+    await addActionBtn.click()
+    await expect(page.locator('main')).toContainText(ACTION_SEQUENCE_ONE_RE)
+
+    const damageWithIE = await page.locator('main').textContent()
+
+    // Return to Customizer, swap Slot 1 to Black Cleaver, and verify damage changes
+    await page.goto('#/customizer')
+    await page.getByRole('button', { name: SLOT_ONE_RE }).first().click()
+    const bcBtn = page.getByRole('button', { name: BLACK_CLEAVER_RE }).first()
+    await expect(bcBtn).toBeVisible()
+    await bcBtn.click()
+
+    await page.goto('#/calculator')
+    await expect(page.locator('main')).toContainText(ACTION_SEQUENCE_ONE_RE)
+    const damageWithBC = await page.locator('main').textContent()
+
+    expect(damageWithBC).not.toBe(damageWithIE)
+    expect(consoleErrors).toEqual([])
+    expect(pageErrors).toEqual([])
+  })
+
+  for (const labRoute of ['#/helia', '#/bloodletter', '#/adc-first-item']) {
+    it(`interactive study lab ${labRoute} updates KPI on slider change without errors`, async ({
+      page,
+    }) => {
+      const consoleErrors: string[] = []
+      const pageErrors: string[] = []
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          consoleErrors.push(msg.text())
+        }
+      })
+      page.on('pageerror', (err) => pageErrors.push(err.message))
+
+      await page.goto(labRoute)
+      await expect(page.locator('main')).toBeVisible()
+
+      const slider = page.locator('input[type="range"]').first()
+      await expect(slider).toBeVisible()
+      const initialText = await page.locator('main').textContent()
+
+      const { min, max, value } = await slider.evaluate((el) => {
+        const input = el as HTMLInputElement
+        return {
+          min: Number(input.min || 0),
+          max: Number(input.max || 100),
+          value: Number(input.value || 0),
+        }
+      })
+      const nextVal = value === max ? String(min) : String(max)
+      await slider.fill(nextVal)
+      await slider.dispatchEvent('input')
+
+      await expect(slider).toHaveValue(nextVal)
+      const updatedText = await page.locator('main').textContent()
+      expect(updatedText).not.toBe(initialText)
+      expect(consoleErrors).toEqual([])
+      expect(pageErrors).toEqual([])
+    })
+  }
+
   it('mobile navigation popover opens and navigates on mobile viewport', async ({
     page,
   }, testInfo) => {
@@ -155,8 +257,47 @@ it.describe('Pre-release Smoke Flows', () => {
     const manifestRes = await request.get('manifest.webmanifest')
     expect(manifestRes.status()).toBe(200)
 
+    const local404s: string[] = []
+    const spellFormulasRequests: string[] = []
+    page.on('request', (req) => {
+      if (SPELL_FORMULAS_RE.test(req.url())) {
+        spellFormulasRequests.push(req.url())
+      }
+    })
+    page.on('response', (res) => {
+      if (res.url().startsWith('http://localhost:4173') && res.status() === 404) {
+        local404s.push(`${res.status()} ${res.url()}`)
+      }
+    })
+
     await page.goto('#/')
     const hasServiceWorkerApi = await page.evaluate(() => 'serviceWorker' in navigator)
     expect(hasServiceWorkerApi).toBe(true)
+    expect(local404s, 'Local 404s on initial load').toEqual([])
+    expect(spellFormulasRequests, 'spellFormulas*.json requests on initial load').toEqual([])
+  })
+
+  it('PWA precache manifest stays under 5 MB and excludes cdragon/ddragon patch assets', () => {
+    const distDir = path.resolve(process.cwd(), 'dist')
+    const swPath = path.join(distDir, 'sw.js')
+    expect(fs.existsSync(swPath)).toBe(true)
+
+    const swContent = fs.readFileSync(swPath, 'utf-8')
+    const urlMatches = [...swContent.matchAll(/url:"([^"]+)"/gu)].map((m) => m[1] ?? '')
+    expect(urlMatches.length).toBeGreaterThan(0)
+
+    const forbidden = urlMatches.filter(
+      (u) => u.startsWith('cdragon/') || DDRAGON_PATCH_PATH_RE.test(u),
+    )
+    expect(forbidden, 'Forbidden precache entries').toEqual([])
+
+    let totalBytes = 0
+    for (const relUrl of urlMatches) {
+      const filePath = path.join(distDir, relUrl)
+      if (fs.existsSync(filePath)) {
+        totalBytes += fs.statSync(filePath).size
+      }
+    }
+    expect(totalBytes).toBeLessThan(5 * 1024 * 1024)
   })
 })

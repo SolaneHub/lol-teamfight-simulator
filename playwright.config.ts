@@ -51,7 +51,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'pnpm build && pnpm preview',
+    command: process.env['CI'] ? 'pnpm preview' : 'pnpm build && pnpm preview',
     url: 'http://localhost:4173/lol-teamfight-simulator/',
     reuseExistingServer: !process.env['CI'],
   },

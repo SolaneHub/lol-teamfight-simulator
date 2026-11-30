@@ -27,7 +27,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -42,11 +42,11 @@ jobs:
       - name: Pipeline tests
         run: pnpm run test:pipeline
 
+      - name: Build
+        run: pnpm run build
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E tests (Chromium Desktop + Mobile)
         run: pnpm run test:e2e
-
-      - name: Build
-        run: pnpm run build

@@ -33,17 +33,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: 'pnpm'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run Lint & Format Check
-        run: pnpm run check:ci
-
-      - name: Run Tests
-        run: pnpm run test
+      - name: Inner verification (Biome CI, type-check, unit/integration tests)
+        run: pnpm run verify:inner
 
       - name: Run Harness Tests
         run: pnpm run test:harness
@@ -51,14 +48,14 @@ jobs:
       - name: Run Pipeline Tests
         run: pnpm run test:pipeline
 
+      - name: Build
+        run: pnpm run build
+
       - name: Install Playwright Chromium & WebKit
         run: pnpm exec playwright install --with-deps chromium webkit
 
       - name: Run E2E Tests (Release Matrix)
         run: pnpm run test:e2e:release
-
-      - name: Build
-        run: pnpm run build
 
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5

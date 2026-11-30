@@ -7,10 +7,6 @@ on:
         description: 'Target patch version (e.g. 16.17.1 or latest)'
         required: true
         default: 'latest'
-      force_deploy:
-        description: 'Force deploy even if reworks/manual review are detected'
-        type: boolean
-        default: false
   schedule:
     # Runs every Thursday morning at 06:00 UTC (typical Riot patch day)
     - cron: '0 6 * * 4'
@@ -39,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: 'pnpm'
 
       - name: Setup .NET (Required for snip-snip)
