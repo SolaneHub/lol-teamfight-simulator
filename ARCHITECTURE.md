@@ -36,10 +36,10 @@ src/
 │   ├── types.ts                  # Shared math/engine types
 │   ├── combat/                   # Teamfight simulator (orchestrator, executor, pipeline, DoTs, overrides, procs, onHit)
 │   ├── formulas/                 # Pure flat calculators (draft, spells, status, itemPassives, monsters, runeStacks)
-│   └── studies/                  # Analytical Study Labs (Helia, Bloodletter, ArmorPen, AdcFirstItem)
+│   └── studies/                  # Analytical Study Labs (helia/, bloodletter/, armorPen/, adcFirstItem/)
 ├── views/                        # Page-level Vue views
-├── components/                   # Reusable Vue components (calculator/, customizer/, draft/, PatchSelector.vue)
-└── utils/                        # Display formatters (calculatorDisplay.ts)
+├── components/                   # Reusable Vue components (calculator/, customizer/, draft/, studies/, PatchSelector.vue)
+└── utils/                        # Display formatters (calculatorDisplay.ts, tooltipFormatter.ts)
 ```
 
 ---
@@ -66,7 +66,21 @@ tests/
 ## 4. Acyclic Dependency DAG (CI-Enforced)
 
 Enforced automatically by `tests/ci/architectural-invariants.test.ts`:
+
 - `src/engine/**` → pure math & simulation (NEVER imports `views/`, `components/`, `stores/`, `router/`, or `utils/`).
 - `src/data/**` → external DDragon/CDragon adapters (NEVER imports `views/`, `components/`, `stores/`, `router/`, or `utils/`).
 - `src/stores/**` → Pinia state & persistence (NEVER imports `views/` or `components/`).
 - `src/**` → NEVER imports `tests/**`, and zero test files live inside `src/`.
+
+---
+
+## 5. Architectural Tradeoffs, Tensions & Planned Evolutions
+
+- **Simulation Tick (`0.1s` discrete step)**: Balances sub-second combat fidelity (DoTs, attack speed weaving, cooldowns) against the `p95 < 10 ms` 5v5 simulation budget.
+- **Offline-First Snapshots vs Live CDN**: Local frozen `public/ddragon/<patch>/` + `public/data/spellFormulas.json` guarantee deterministic CI, zero network flakiness, and <5 MB PWA precache, at the cost of requiring periodic `patch-update` syncs.
+- **Current Tensions**:
+  - Champion spell override coverage is currently 18/173 champions in `championOverrides.ts`; remaining champions fall back to generic spell/auto-attack profiles.
+  - Some UI views/components remain large monoliths (`MatchupScoreboard.vue`, `SquadPanel.vue`) that can be incrementally decomposed.
+- **Planned Evolutions**:
+  - Expand `championOverrides.ts` coverage via data-driven `spellFormulas.json` bindings.
+  - Extract reusable subcomponents from large calculator/study views while keeping `src/engine/` and `src/data/` strictly pure.

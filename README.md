@@ -31,7 +31,7 @@ Simulate 5v5 teamfights using real champion data fetched from the Riot Data Drag
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) v18+
+- [Node.js](https://nodejs.org/) `^22.18.0 || >=24.12.0`
 - [pnpm](https://pnpm.io/)
 
 ### Install & Run
@@ -64,7 +64,8 @@ src/
 ├── assets/        # Static assets
 ├── components/    # Vue components
 ├── router/        # Vue Router config
-├── services/      # Modular business logic, damage & simulation services
+├── engine/        # Pure deterministic math & simulation engines
+├── data/          # DDragon/CDragon offline-first adapters
 ├── stores/        # Pinia stores
 ├── types/         # TypeScript types
 └── views/         # Page views
@@ -78,14 +79,13 @@ public/            # Static public assets (DDragon & CDragon data)
 
 We maintain exhaustive implementation registries for champions, abilities, items, and runes:
 
-| Category | Coverage | Detailed Tracking Registry |
-| :--- | :---: | :--- |
-| 🏆 **Champions & Abilities** | **18 / 173** (865 abilities tracked) | [docs/status/champions.md](docs/status/champions.md) |
-| 📦 **Items Implementation** | **69 / 203** (Unique, Starter, Basic, Epic, Legendary) | [docs/status/items.md](docs/status/items.md) |
-| 🔮 **Runes & Keystones** | **12 Verified** (Keystones & Combat Modifiers) | [docs/status/runes.md](docs/status/runes.md) |
+| Category                     |                        Coverage                        | Detailed Tracking Registry                           |
+| :--------------------------- | :----------------------------------------------------: | :--------------------------------------------------- |
+| 🏆 **Champions & Abilities** |          **18 / 173** (865 abilities tracked)          | [docs/status/champions.md](docs/status/champions.md) |
+| 📦 **Items Implementation**  | **69 / 203** (Unique, Starter, Basic, Epic, Legendary) | [docs/status/items.md](docs/status/items.md)         |
+| 🔮 **Runes & Keystones**     |     **12 Verified** (Keystones & Combat Modifiers)     | [docs/status/runes.md](docs/status/runes.md)         |
 
 > 🎨 **UI Rule**: Implemented champions appear in **full vibrant color** in the draft and builder grids; untested champions in the backlog are rendered in **grayscale** (`grayscale opacity-60`).
-
 
 ---
 

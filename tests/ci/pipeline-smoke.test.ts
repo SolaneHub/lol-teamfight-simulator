@@ -44,14 +44,16 @@ describe('Data Pipeline Contracts', () => {
     const champions = Object.values(champFull.data)
     expect(champions.length).toBeGreaterThan(150)
 
-    const sample = champions[0]!
-    expect(typeof sample.id).toBe('string')
-    expect(typeof sample.key).toBe('string')
-    expect(typeof sample.name).toBe('string')
-    expect(sample.stats).toBeTruthy()
-    expect(Array.isArray(sample.spells)).toBe(true)
-    expect(sample.spells.length).toBe(4)
-    expect(sample.passive).toBeTruthy()
+    for (const champ of champions) {
+      expect(typeof champ.id).toBe('string')
+      expect(champ.id.length).toBeGreaterThan(0)
+      expect(typeof champ.key).toBe('string')
+      expect(typeof champ.name).toBe('string')
+      expect(champ.stats).toBeTruthy()
+      expect(Array.isArray(champ.spells)).toBe(true)
+      expect(champ.spells.length).toBe(4)
+      expect(champ.passive).toBeTruthy()
+    }
   })
 
   it(`validates public/ddragon/${LATEST_PATCH}/item.json`, () => {
@@ -66,10 +68,12 @@ describe('Data Pipeline Contracts', () => {
     const items = Object.values(itemJson.data)
     expect(items.length).toBeGreaterThan(100)
 
-    const sample = items[0]!
-    expect(typeof sample.name).toBe('string')
-    expect(typeof sample.gold?.total).toBe('number')
-    expect(sample.stats).toBeTruthy()
+    for (const item of items) {
+      expect(typeof item.name).toBe('string')
+      expect(typeof item.gold?.total).toBe('number')
+      expect(Number.isNaN(item.gold.total)).toBe(false)
+      expect(item.stats).toBeTruthy()
+    }
   })
 
   it(`validates public/ddragon/${LATEST_PATCH}/runesReforged.json`, () => {
@@ -104,9 +108,11 @@ describe('Data Pipeline Contracts', () => {
     const champKeys = Object.keys(formulas)
     expect(champKeys.length).toBeGreaterThan(150)
 
-    const aatrox = formulas['Aatrox']!
-    expect(aatrox).toBeTruthy()
-    expect(aatrox['passive']).toBeTruthy()
+    for (const champKey of champKeys) {
+      const entry = formulas[champKey]
+      expect(entry).toBeTruthy()
+      expect(typeof entry).toBe('object')
+    }
   })
 
   it('validates public/data/championHudMap.json', () => {
@@ -117,10 +123,12 @@ describe('Data Pipeline Contracts', () => {
     const keys = Object.keys(hudMap)
     expect(keys.length).toBeGreaterThan(150)
 
-    const sample = hudMap[keys[0]!]!
-    expect(typeof sample.passive).toBe('string')
-    expect(Array.isArray(sample.spells)).toBe(true)
-    expect(sample.spells.length).toBe(4)
+    for (const key of keys) {
+      const entry = hudMap[key]!
+      expect(typeof entry.passive).toBe('string')
+      expect(Array.isArray(entry.spells)).toBe(true)
+      expect(entry.spells.length).toBe(4)
+    }
   })
 })
 
