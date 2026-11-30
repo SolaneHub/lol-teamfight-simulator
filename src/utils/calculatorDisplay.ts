@@ -1,5 +1,26 @@
 import { useDDragonStore } from '@/stores/ddragon'
 
+export interface CalculatorSlotStats {
+  ad: number
+  baseAd: number
+  ap: number
+  as: number
+  baseAp: number
+  blackfireBonusAp: number
+  mana: number
+  hp: number
+  armor: number
+  mr: number
+  crit: number
+  lethality: number
+  armorPen: number
+  magicPenFlat: number
+  magicPenPercent: number
+  abilityHaste: number
+  tenacity: number
+  adaptiveType: 'AD' | 'AP'
+}
+
 interface BadgeRule {
   matches: readonly string[]
   icon: string

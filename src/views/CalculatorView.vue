@@ -7,7 +7,7 @@
       class="flex flex-wrap items-center justify-between gap-4 bg-[#131926] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl"
     >
       <div class="flex items-center gap-3 min-w-0">
-        <span aria-hidden="true" class="text-2xl shrink-0">âš”ï¸</span>
+        <span aria-hidden="true" class="text-2xl shrink-0">⚔️</span>
         <div class="min-w-0">
           <h1 class="type-display font-bold text-white uppercase tracking-wide">
             Damage Calculator &amp; DPS Simulator
@@ -99,7 +99,7 @@
                   : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
               "
             >
-              ðŸ‘ï¸ Full View
+              👁️ Full View
             </button>
             <button
               type="button"
@@ -112,7 +112,7 @@
                   : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
               "
             >
-              âš¡ Action Sequence ({{ teamfightActions.length }})
+              ⚡ Action Sequence ({{ teamfightActions.length }})
             </button>
             <button
               type="button"
@@ -125,7 +125,7 @@
                   : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white'
               "
             >
-              ðŸ“œ Combat Log ({{ filteredEvents.length }})
+              📜 Combat Log ({{ filteredEvents.length }})
             </button>
           </div>
         </div>
@@ -133,10 +133,10 @@
         <ActionsSequence :center-view-tab="centerViewTab" :teamfight-actions="teamfightActions" :get-slot-by-id="getSlotById" :get-target-slots="getTargetSlots" @move-up="moveActionUp" @move-down="moveActionDown" @remove="removeTeamfightAction" />
         <CombatLogFeed
           v-model:event-filter="eventFilter"
+          v-model:action-creator-time="actionCreatorTime"
           :center-view-tab="centerViewTab"
           :filtered-events="filteredEvents"
           :combat-results="combatResults"
-          :action-creator-time="actionCreatorTime"
         />
       </div>
       <SquadPanel side="red" :draft="redDraft" :selected-slot-ids="selectedDefenderSlotIds" :selected-slots="selectedDefenderSlots" :get-calculated-stats-for-slot="getCalculatedStatsForSlot" :get-champion-end-state="getChampionEndState" @toggle-slot="toggleDefenderSlot" @open-workbench="openWorkbenchForSlot" />
@@ -161,6 +161,7 @@ import { calculateMonsterBuffStats } from '@/engine/formulas/monsterService'
 import { useCalculatorStore } from '@/stores/calculator'
 import { useDraftStore } from '@/stores/draft'
 import type { DraftSlot } from '@/types/draft'
+import type { CalculatorSlotStats } from '@/utils/calculatorDisplay'
 
 const router = useRouter()
 const draftStore = useDraftStore()
@@ -183,11 +184,11 @@ const { addTeamfightAction, removeTeamfightAction, clearComboSequence, setPreset
 
 // Presets
 const presetOptions = [
-  { id: '1v1', label: 'âš”ï¸ 1v1 Duel' },
-  { id: '1v2', label: 'âš”ï¸ 1v2 Gank' },
-  { id: '2v2', label: 'âš”ï¸ 2v2 Skirmish' },
-  { id: '3v3', label: 'âš”ï¸ 3v3 Dragon' },
-  { id: '5v5', label: 'âš”ï¸ 5v5 Teamfight' },
+  { id: '1v1', label: '⚔️ 1v1 Duel' },
+  { id: '1v2', label: '⚔️ 1v2 Gank' },
+  { id: '2v2', label: '⚔️ 2v2 Skirmish' },
+  { id: '3v3', label: '⚔️ 3v3 Dragon' },
+  { id: '5v5', label: '⚔️ 5v5 Teamfight' },
 ] as const
 
 const isPresetActive = (presetId: string) => {
@@ -346,19 +347,37 @@ const availableTargets = computed(() => {
 
 const actionCreatorTargetIds = ref<number[]>([6])
 
-// Update default target when actor changes
+// Keep actor and target selections synchronized with active squad slots
 watch(
-  actionCreatorActorId,
-  (newActorId) => {
-    const isBlue = newActorId <= 5
-    const oppSlots = isBlue ? selectedDefenderSlots.value : selectedAttackerSlots.value
-    const firstId = oppSlots[0]?.id
-    actionCreatorTargetIds.value = firstId === undefined ? [] : [firstId]
-    if (actionCreatorSpell.value === 'P') {
+  [actionCreatorActorId, selectedAttackerSlotIds, selectedDefenderSlotIds],
+  ([actorId, blueIds, redIds], prev) => {
+    const allActiveIds = [...blueIds, ...redIds]
+    let resolvedActorId = actorId
+    if (!allActiveIds.includes(resolvedActorId)) {
+      const fallbackActor = blueIds[0] ?? redIds[0]
+      if (fallbackActor !== undefined) {
+        resolvedActorId = fallbackActor
+        actionCreatorActorId.value = fallbackActor
+      }
+    }
+
+    const isBlue = resolvedActorId <= 5
+    const oppIds = isBlue ? redIds : blueIds
+    const actorChanged = !prev || prev[0] !== resolvedActorId
+    const validTargets = actionCreatorTargetIds.value.filter((id) => oppIds.includes(id))
+
+    if (actorChanged || validTargets.length === 0) {
+      const firstId = oppIds[0]
+      actionCreatorTargetIds.value = firstId === undefined ? [] : [firstId]
+    } else if (validTargets.length !== actionCreatorTargetIds.value.length) {
+      actionCreatorTargetIds.value = validTargets
+    }
+
+    if (actorChanged && actionCreatorSpell.value === 'P') {
       actionCreatorSpell.value = 'Q'
     }
   },
-  { immediate: true },
+  { immediate: true, deep: true },
 )
 
 const isAllTargetsSelected = computed(() => (
@@ -376,6 +395,7 @@ const toggleSelectAllTargets = () => {
 }
 
 const submitTeamfightAction = () => {
+  if (actionCreatorTargetIds.value.length === 0) { return }
   addTeamfightAction(
     actionCreatorActorId.value,
     actionCreatorSpell.value,
@@ -431,12 +451,11 @@ const openWorkbenchForSlot = (slotId: number) => {
   router.push('/')
 }
 
-// Stats helper
-const getCalculatedStatsForSlot = (slot: DraftSlot) => {
+// Memoized stats map to avoid redundant calculateStats/detectItemPassives calls per render
+const computeSlotStats = (slot: DraftSlot, isAttacker: boolean): CalculatorSlotStats | null => {
   if (!slot?.champion) { return null }
   const base = calculateStats(slot)
   if (!base) { return null }
-  const isAttacker = blueDraft.value.some((b) => b.id === slot.id)
   const mStats = calculateMonsterBuffStats(isAttacker ? attackerBuffs.value : defenderBuffs.value)
 
   const itemPassives = detectItemPassives(slot.items)
@@ -482,6 +501,20 @@ const getCalculatedStatsForSlot = (slot: DraftSlot) => {
     adaptiveType: getChampionDefaultAdaptiveType(slot.champion.id, slot.champion.tags),
   }
 }
+
+const calculatedStatsBySlotId = computed<Record<number, CalculatorSlotStats | null>>(() => {
+  const map: Record<number, CalculatorSlotStats | null> = {}
+  for (const slot of blueDraft.value) {
+    map[slot.id] = computeSlotStats(slot, true)
+  }
+  for (const slot of redDraft.value) {
+    map[slot.id] = computeSlotStats(slot, false)
+  }
+  return map
+})
+
+const getCalculatedStatsForSlot = (slot: DraftSlot): CalculatorSlotStats | null =>
+  calculatedStatsBySlotId.value[slot.id] ?? null
 
 // MAIN COMBAT SIMULATION ENGINE CALL
 const combatResults = computed(() => {
