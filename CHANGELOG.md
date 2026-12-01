@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-02
+
+### Fixed
+
+- **Seraphine W Heal Formula**: Aligned Seraphine W missing-HP heal formula in the combat simulator (`c20a9d7`).
+- **Tooltip XSS Sanitization**: Relocated `abilityKitHelpers` to `src/utils/` with XSS sanitization and added unit tests (`c707d1f`).
+
+### Changed / Refactored
+
+- **Seraphine Study Lab Modularization**: Decomposed Seraphine engine modules into `src/engine/studies/seraphine/` and centralized Helia synergy item specs in `src/engine/studies/helia/constants.ts` (`aa921a2`).
+
+### Testing & CI
+
+- **Verification Harness & Docs**: Expanded Study Lab oracle, architectural invariants, fuzz contracts, performance budgets, E2E smoke flows, and `ARCHITECTURE.md` (`5241236`).
+
 ## [1.8.0] - 2026-12-01
 
 ### Added
