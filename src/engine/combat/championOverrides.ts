@@ -62,7 +62,7 @@ export function handleSeraphinePreCast(
 
       const baseShield = (60 + (wRank - 1) * 20 + 0.2 * actorStats.ap) * healShieldMult
       const finalShield = Math.round(baseShield * echoMult)
-      const missingHpRate = 0.03 + (wRank - 1) * 0.005 + (actorStats.ap / 100) * 0.004
+      const missingHpRate = 0.08 + (wRank - 1) * 0.02
       const hasPreExistingShield = (actor.currentShield || 0) > 0
       const shouldHeal = isEchoCast || hasPreExistingShield
 
@@ -71,10 +71,8 @@ export function handleSeraphinePreCast(
         let finalHeal = 0
         if (shouldHeal) {
           const missingHp = Math.max(0, ally.maxHp - ally.currentHp)
-          const allyCount = Math.min(5, sameSideAlive.length)
-          const missingHeal = missingHp * missingHpRate * allyCount
-          const baseHeal = 40 + (wRank - 1) * 15 + 0.25 * actorStats.ap
-          finalHeal = Math.round(Math.max(baseHeal, missingHeal) * healShieldMult * echoMult)
+          const missingHeal = missingHp * missingHpRate
+          finalHeal = Math.round(missingHeal * healShieldMult * echoMult)
           const actualHeal = Math.min(ally.maxHp - ally.currentHp, finalHeal)
           ally.currentHp += actualHeal
         }

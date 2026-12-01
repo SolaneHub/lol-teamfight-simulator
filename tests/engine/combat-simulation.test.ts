@@ -905,6 +905,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       activeRedSlotIds: [6],
       actions: [
         { id: 'q1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'enemy_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 0.2 },
         { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.5 },
         { id: 'w1', actorSlotId: 1, action: 'W', targetSlotIds: [1], timestamp: 1.0 },
       ],
