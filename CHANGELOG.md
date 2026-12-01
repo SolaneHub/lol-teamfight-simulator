@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-01
+
+### Added
+
+- **Seraphine Study Lab**: Added dedicated Seraphine Study Lab with W aura math engine, multi-cast cycle simulator, runes/boots/scaling UI, and test suite (`46df390`).
+
+### Changed / Refactored
+
+- **Heal Calculator Expansion**: Expanded Echoes of Helia Lab into Heal Calculator with Echoes of Helia, Redemption, Mikael's Blessing, Imperial Mandate, and Shurelya's Battlesong toggles, Grievous Wounds switch, official LoL Attack Speed ratio / windup-backswing frame math, and optimal AA weaving (`eccf8fb`).
+
+### Fixed
+
+- **Solstice Sleigh Heal Calculation**: Fixed Solstice Sleigh 2× heal calculation (support + nearby ally) in Heal Calculator (`eccf8fb`).
+
 ## [1.7.0] - 2026-11-30
 
 ### Added
