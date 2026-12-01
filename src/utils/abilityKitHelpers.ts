@@ -1,6 +1,6 @@
 import type { calculateStats } from '@/engine/formulas/draftService'
 import type { ChampionPassive, ChampionSpells } from '@/types/champions'
-import { formatTooltipTags } from '@/utils/tooltipFormatter'
+import { formatTooltipTags, sanitizeTooltipHtml } from '@/utils/tooltipFormatter'
 
 export type CalculatedStats = ReturnType<typeof calculateStats>
 
@@ -518,7 +518,7 @@ export const interpolateSpellTooltip = (
     return ''
   })
 
-  return tooltip
+  return sanitizeTooltipHtml(tooltip)
 }
 
 const getExtrapolatedValueAtLevel = (arr: number[], targetLvl: number): number => {
@@ -748,9 +748,9 @@ export const interpolatePassiveDescription = (
     }
 
     if (statItems.length > 0) {
-      text += `<br /><div class="mt-2 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-1 text-base font-mono"><span class="text-amber-400/90 font-bold">Lv. ${lvl}:</span> ${statItems.join(' <span class="text-slate-700">|</span> ')}</div>`
+      text += `<br /><span class="mt-2 pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-1 text-base font-mono"><span class="text-amber-400/90 font-bold">Lv. ${lvl}:</span> ${statItems.join(' <span class="text-slate-700">|</span> ')}</span>`
     }
   }
 
-  return text
+  return sanitizeTooltipHtml(text)
 }

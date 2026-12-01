@@ -247,7 +247,7 @@
                   <div
                     v-if="isStackableItem(item)"
                     class="absolute top-1 left-1 h-7 min-w-7 px-1 rounded-md font-bold font-mono text-base backdrop-blur-md transition-all z-10 flex items-center justify-center border bg-slate-950/90 text-purple-200 border-purple-400 shadow-[0_2px_8px_rgba(0,0,0,0.8),0_0_10px_rgba(168,85,247,0.4)]"
-                    :title="`${getStackLabelForItem(item)}: ${getItemStacks(idx, item)} / ${getMaxStacksForItem(item)}${getStackEffectDescription(item, getItemStacks(idx, item)) ? ' (' + getStackEffectDescription(item, getItemStacks(idx, item)) + ')' : ''}`"
+                    :title="`${getStackLabelForItem(item)}: ${getItemStacks(idx, item)} / ${getMaxStacksForItem(item)}${getStackEffectDescription(item, getItemStacks(idx, item)) ? ` (${getStackEffectDescription(item, getItemStacks(idx, item))})` : ''}`"
                   >
                     <input
                       :id="`item-stack-${idx}`"

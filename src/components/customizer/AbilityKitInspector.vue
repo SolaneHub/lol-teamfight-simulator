@@ -289,8 +289,8 @@ import { computed, ref, watch } from 'vue'
 import { getChampionPassiveUrl, getChampionSpellUrl } from '@/data/championService'
 import type { calculateStats } from '@/engine/formulas/draftService'
 import { useDraftStore } from '@/stores/draft'
+import { interpolatePassiveDescription, interpolateSpellTooltip } from '@/utils/abilityKitHelpers'
 import { sanitizeTooltipHtml } from '@/utils/tooltipFormatter'
-import { interpolatePassiveDescription, interpolateSpellTooltip } from './abilityKitHelpers'
 
 const props = defineProps<{
   stats: ReturnType<typeof calculateStats>
