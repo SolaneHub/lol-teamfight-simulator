@@ -213,7 +213,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { SeraphineCycleCurveResult } from '@/engine/studies/seraphineCycleSim'
+import type { SeraphineCycleCurveResult } from '@/engine/studies/seraphine/sweeps'
 
 const props = defineProps<{
   curves: SeraphineCycleCurveResult

@@ -83,7 +83,7 @@
 </template>
 
 <script setup lang="ts">
-import type { SeraphineHealingBreakdown, SeraphineWAuraRow } from '@/engine/studies/seraphineMath'
+import type { SeraphineHealingBreakdown, SeraphineWAuraRow } from '@/engine/studies/seraphine/analysis'
 
 defineProps<{
   rows: SeraphineWAuraRow[]

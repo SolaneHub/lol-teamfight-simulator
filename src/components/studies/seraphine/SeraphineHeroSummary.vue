@@ -171,8 +171,9 @@
 </template>
 
 <script setup lang="ts">
-import type { SeraphineCycleSummary } from '@/engine/studies/seraphineCycleSim'
-import type { SeraphineAnalysisResult, SeraphineInput } from '@/engine/studies/seraphineMath'
+import type { SeraphineAnalysisResult } from '@/engine/studies/seraphine/analysis'
+import type { SeraphineInput } from '@/engine/studies/seraphine/constants'
+import type { SeraphineCycleSummary } from '@/engine/studies/seraphine/cycleSim'
 
 defineProps<{
   form: SeraphineInput

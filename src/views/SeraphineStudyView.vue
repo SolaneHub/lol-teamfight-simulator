@@ -51,18 +51,10 @@ import SeraphineScalingChart from '@/components/studies/seraphine/SeraphineScali
 import SeraphineWAuraTable from '@/components/studies/seraphine/SeraphineWAuraTable.vue'
 import { getChampionIconUrl } from '@/data/championService'
 import { getItemIconUrl } from '@/data/itemService'
-import {
-  computeSeraphineCycleCurves,
-  runSeraphineCycleSimulation,
-} from '@/engine/studies/seraphineCycleSim'
-import {
-  computeSeraphineAnalysis,
-  computeSeraphineWAuraTable,
-  createDefaultSeraphineInput,
-  SERAPHINE_BOOT_OPTIONS,
-  type SeraphineBuildItems,
-  type SeraphineInput,
-} from '@/engine/studies/seraphineMath'
+import { computeSeraphineAnalysis, computeSeraphineWAuraTable } from '@/engine/studies/seraphine/analysis'
+import { createDefaultSeraphineInput, SERAPHINE_BOOT_OPTIONS, type SeraphineBuildItems, type SeraphineInput } from '@/engine/studies/seraphine/constants'
+import { runSeraphineCycleSimulation } from '@/engine/studies/seraphine/cycleSim'
+import { computeSeraphineCycleCurves } from '@/engine/studies/seraphine/sweeps'
 import { useDDragonStore } from '@/stores/ddragon'
 
 const ddragon = useDDragonStore()

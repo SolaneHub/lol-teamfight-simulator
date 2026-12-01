@@ -160,6 +160,113 @@ export interface HeliaBuildBonusStats {
   moonstoneMult: number
 }
 
+export interface HeliaSynergyItemSpec {
+  id: string
+  name: string
+  synergyKey?: Exclude<keyof HeliaSynergies, 'supportQuestItem'>
+  isSupportQuest?: boolean
+  bmrPct?: number
+  hp?: number
+  mana?: number
+  ap?: number
+  hsp?: number
+  ah?: number
+  asPct?: number
+  onHitMagicDmg?: number
+  moonstoneMult?: number
+}
+
+export const HELIA_SYNERGY_ITEMS: Record<string, HeliaSynergyItemSpec> = {
+  '6620': {
+    id: '6620',
+    name: 'Echoes of Helia',
+    synergyKey: 'echoesOfHelia',
+    bmrPct: 125,
+    hp: 200,
+    ap: 35,
+  },
+  '3869': { id: '3869', name: 'Celestial Opposition', isSupportQuest: true, bmrPct: 75, hp: 200 },
+  '3870': { id: '3870', name: 'Dream Maker', isSupportQuest: true, bmrPct: 75, hp: 200 },
+  '3871': { id: '3871', name: "Zaz'Zak's Realmspike", isSupportQuest: true, bmrPct: 75, hp: 200 },
+  '3876': { id: '3876', name: 'Solstice Sleigh', isSupportQuest: true, bmrPct: 75, hp: 200 },
+  '3877': { id: '3877', name: 'Bloodsong', isSupportQuest: true, bmrPct: 75, hp: 200 },
+  '6617': {
+    id: '6617',
+    name: 'Moonstone Renewer',
+    synergyKey: 'moonstoneRenewer',
+    bmrPct: 125,
+    hp: 200,
+    ap: 25,
+    ah: 20,
+    moonstoneMult: 1.3,
+  },
+  '2530': {
+    id: '2530',
+    name: 'Diadem of Songs',
+    synergyKey: 'diademOfSongs',
+    bmrPct: 100,
+    hp: 200,
+    mana: 1000,
+    hsp: 8,
+  },
+  '6616': {
+    id: '6616',
+    name: 'Staff of Flowing Water',
+    synergyKey: 'staffOfFlowingWater',
+    bmrPct: 125,
+    ap: 75,
+    hsp: 10,
+    ah: 25,
+  },
+  '3504': {
+    id: '3504',
+    name: 'Ardent Censer',
+    synergyKey: 'ardentCenser',
+    bmrPct: 125,
+    ap: 45,
+    hsp: 10,
+    asPct: 25,
+    onHitMagicDmg: 20,
+  },
+  '6621': { id: '6621', name: 'Dawncore', synergyKey: 'dawncore', bmrPct: 100, ap: 45, hsp: 16 },
+  '3107': {
+    id: '3107',
+    name: 'Redemption',
+    synergyKey: 'redemption',
+    bmrPct: 100,
+    ap: 30,
+    hsp: 10,
+    ah: 15,
+  },
+  '3222': {
+    id: '3222',
+    name: "Mikael's Blessing",
+    synergyKey: 'mikaelsBlessing',
+    bmrPct: 100,
+    hp: 250,
+    hsp: 12,
+    ah: 15,
+  },
+  '4005': {
+    id: '4005',
+    name: 'Imperial Mandate',
+    synergyKey: 'imperialMandate',
+    bmrPct: 150,
+    ap: 60,
+    ah: 15,
+  },
+  '2065': {
+    id: '2065',
+    name: "Shurelya's Battlesong",
+    synergyKey: 'shurelyasBattlesong',
+    bmrPct: 125,
+    ap: 50,
+    ah: 15,
+  },
+}
+
+const HELIA_SYNERGY_ITEM_LIST = Object.values(HELIA_SYNERGY_ITEMS)
+
 /**
  * Computes exact Patch 16.23.1 stats contributed by Echoes of Helia + selected support items.
  * - Diadem of Songs (2530): +1000 Bonus Mana, +8% base HSP, Harmony (+0.5% HSP per 100 Bonus Mana = +5% from Diadem alone).
@@ -170,126 +277,56 @@ export function computeHeliaBuildStats(
 ): HeliaBuildBonusStats {
   const hasHelia = synergies.echoesOfHelia ?? true
   const questItem = synergies.supportQuestItem ?? 'none'
-  let totalBmrPct = hasHelia ? 125 : 0 // Echoes of Helia (6620)
-  if (questItem !== 'none') {
-    totalBmrPct += 75
-  }
-  if (synergies.moonstoneRenewer) {
-    totalBmrPct += 125
-  }
-  if (synergies.diademOfSongs) {
-    totalBmrPct += 100
-  }
-  if (synergies.staffOfFlowingWater) {
-    totalBmrPct += 125
-  }
-  if (synergies.ardentCenser) {
-    totalBmrPct += 125
-  }
-  if (synergies.dawncore) {
-    totalBmrPct += 100
-  }
-  if (synergies.redemption) {
-    totalBmrPct += 100
-  }
-  if (synergies.mikaelsBlessing) {
-    totalBmrPct += 100
-  }
-  if (synergies.imperialMandate) {
-    totalBmrPct += 150
-  }
-  if (synergies.shurelyasBattlesong) {
-    totalBmrPct += 125
-  }
-
-  let bonusHp = hasHelia ? 200 : 0 // Echoes of Helia (6620)
-  if (questItem !== 'none') {
-    bonusHp += 200
-  }
-  if (synergies.moonstoneRenewer) {
-    bonusHp += 200
-  }
-  if (synergies.diademOfSongs) {
-    bonusHp += 200
-  }
-  if (synergies.mikaelsBlessing) {
-    bonusHp += 250
-  }
-
+  let totalBmrPct = 0
+  let bonusHp = 0
   let bonusMana = Math.max(0, Number.isFinite(extraBonusMana) ? extraBonusMana : 0)
-  if (synergies.diademOfSongs) {
-    bonusMana += 1000 // Diadem of Songs (2530)
+  let bonusAp = 0
+  let bonusHsp = 0
+  let bonusAh = 0
+  let bonusAsPct = 0
+  let onHitMagicDmg = 0
+  let moonstoneMult = 1.0
+  let questApplied = false
+
+  for (const item of HELIA_SYNERGY_ITEM_LIST) {
+    let active = false
+    if (item.isSupportQuest) {
+      if (questItem !== 'none' && !questApplied) {
+        active = true
+        questApplied = true
+      }
+    } else if (item.synergyKey === 'echoesOfHelia') {
+      active = hasHelia
+    } else if (item.synergyKey) {
+      active = Boolean(synergies[item.synergyKey])
+    }
+    if (!active) {
+      continue
+    }
+    totalBmrPct += item.bmrPct ?? 0
+    bonusHp += item.hp ?? 0
+    bonusMana += item.mana ?? 0
+    bonusAp += item.ap ?? 0
+    bonusHsp += item.hsp ?? 0
+    bonusAh += item.ah ?? 0
+    bonusAsPct += item.asPct ?? 0
+    onHitMagicDmg += item.onHitMagicDmg ?? 0
+    if (item.moonstoneMult !== undefined) {
+      moonstoneMult = item.moonstoneMult
+    }
   }
 
-  let bonusAp = hasHelia ? 35 : 0 // Echoes of Helia (6620)
-  if (synergies.moonstoneRenewer) {
-    bonusAp += 25
-  }
-  if (synergies.staffOfFlowingWater) {
-    bonusAp += 75 // 35 base + 40 Rapids
-  }
-  if (synergies.ardentCenser) {
-    bonusAp += 45
-  }
-  if (synergies.redemption) {
-    bonusAp += 30
-  }
-  if (synergies.imperialMandate) {
-    bonusAp += 60
-  }
-  if (synergies.shurelyasBattlesong) {
-    bonusAp += 50
-  }
+  // Dawncore — First Light (16.23.1): +15 AP & +2% HSP per 100% total BMR
   if (synergies.dawncore) {
-    bonusAp += 45 + (totalBmrPct / 100) * 15 // First Light (16.23.1): +15 AP / 100% BMR
+    bonusAp += (totalBmrPct / 100) * 15
+    bonusHsp += (totalBmrPct / 100) * 2
   }
 
   // Diadem of Songs — Harmony: +0.5% Heal & Shield Power per 100 Bonus Mana (0.005 * bonusMana)
   const diademHarmonyHsp = synergies.diademOfSongs ? (bonusMana / 100) * 0.5 : 0
-
-  let bonusHsp = 0
   if (synergies.diademOfSongs) {
-    bonusHsp += 8 + diademHarmonyHsp // 8% base + 0.5% per 100 Bonus Mana
+    bonusHsp += diademHarmonyHsp
   }
-  if (synergies.staffOfFlowingWater) {
-    bonusHsp += 10
-  }
-  if (synergies.ardentCenser) {
-    bonusHsp += 10
-  }
-  if (synergies.redemption) {
-    bonusHsp += 10
-  }
-  if (synergies.mikaelsBlessing) {
-    bonusHsp += 12
-  }
-  if (synergies.dawncore) {
-    bonusHsp += 16 + (totalBmrPct / 100) * 2 // First Light: +2% HSP / 100% BMR
-  }
-
-  let bonusAh = 0
-  if (synergies.moonstoneRenewer) {
-    bonusAh += 20
-  }
-  if (synergies.staffOfFlowingWater) {
-    bonusAh += 25 // 10 base + 15 Rapids
-  }
-  if (synergies.redemption) {
-    bonusAh += 15
-  }
-  if (synergies.mikaelsBlessing) {
-    bonusAh += 15
-  }
-  if (synergies.imperialMandate) {
-    bonusAh += 15
-  }
-  if (synergies.shurelyasBattlesong) {
-    bonusAh += 15
-  }
-
-  const bonusAsPct = synergies.ardentCenser ? 25 : 0
-  const onHitMagicDmg = synergies.ardentCenser ? 20 : 0
-  const moonstoneMult = synergies.moonstoneRenewer ? 1.3 : 1.0
 
   return {
     bonusAp: round2(bonusAp),
@@ -304,8 +341,3 @@ export function computeHeliaBuildStats(
     moonstoneMult,
   }
 }
-
-/**
- * Computes realistic Q/W/E/R spell ranks for a champion at level L (1..20),
- * prioritizing the champion's primary slot (e.g., their ally-proc spell or Q).
- */

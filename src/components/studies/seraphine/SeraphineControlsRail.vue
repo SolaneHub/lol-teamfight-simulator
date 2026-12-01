@@ -374,14 +374,8 @@
 import { computed, ref } from 'vue'
 import SeraphineBootsSlot from '@/components/studies/seraphine/SeraphineBootsSlot.vue'
 import SeraphineRunePicker from '@/components/studies/seraphine/SeraphineRunePicker.vue'
-import {
-  createEmptySeraphineItems,
-  type SeraphineAnalysisResult,
-  type SeraphineBuildItems,
-  type SeraphineEchoChoice,
-  type SeraphineInput,
-  type SeraphineSpellRanks,
-} from '@/engine/studies/seraphineMath'
+import type { SeraphineAnalysisResult } from '@/engine/studies/seraphine/analysis'
+import { createEmptySeraphineItems, type SeraphineBuildItems, type SeraphineEchoChoice, type SeraphineInput, type SeraphineSpellRanks } from '@/engine/studies/seraphine/constants'
 import type { RuneKeystone } from '@/types/runes'
 
 const props = defineProps<{

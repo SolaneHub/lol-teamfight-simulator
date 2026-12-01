@@ -293,13 +293,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { getRuneIconUrl } from '@/data/runeService'
-import type {
-  SeraphineDefenseShard,
-  SeraphineFlexShard,
-  SeraphineOffenseShard,
-  SeraphineRuneBonusSummary,
-  SeraphineRunePage,
-} from '@/engine/studies/seraphineMath'
+import type { SeraphineDefenseShard, SeraphineFlexShard, SeraphineOffenseShard, SeraphineRunePage } from '@/engine/studies/seraphine/constants'
+import type { SeraphineRuneBonusSummary } from '@/engine/studies/seraphine/stats'
 import type { RuneKeystone } from '@/types/runes'
 
 const props = defineProps<{

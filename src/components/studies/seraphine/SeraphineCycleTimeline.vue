@@ -119,10 +119,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type {
-  SeraphineCycleEvent,
-  SeraphineCycleSummary,
-} from '@/engine/studies/seraphineCycleSim'
+import type { SeraphineCycleEvent, SeraphineCycleSummary } from '@/engine/studies/seraphine/cycleSim'
 
 const props = defineProps<{
   cycle: SeraphineCycleSummary

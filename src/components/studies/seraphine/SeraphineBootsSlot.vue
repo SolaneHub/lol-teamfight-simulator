@@ -106,11 +106,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import {
-  getSeraphineBootOption,
-  SERAPHINE_BOOT_OPTIONS,
-  type SeraphineBootTier,
-} from '@/engine/studies/seraphineMath'
+import { getSeraphineBootOption, SERAPHINE_BOOT_OPTIONS, type SeraphineBootTier } from '@/engine/studies/seraphine/constants'
 
 const props = defineProps<{
   modelValue: string

@@ -1,18 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import {
-  computeSeraphineCycleCurves,
-  runSeraphineCycleSimulation,
-} from '@/engine/studies/seraphineCycleSim'
+  computeSeraphineAnalysis,
+  computeSeraphineWAuraTable,
+} from '@/engine/studies/seraphine/analysis'
 import {
   clampSeraphineRanks,
-  computeSeraphineAnalysis,
-  computeSeraphineLevelCurves,
-  computeSeraphineWAuraTable,
   createDefaultSeraphineInput,
   createDefaultSeraphineRunePage,
   createEmptySeraphineItems,
   deriveSeraphineLevel,
-} from '@/engine/studies/seraphineMath'
+} from '@/engine/studies/seraphine/constants'
+import { runSeraphineCycleSimulation } from '@/engine/studies/seraphine/cycleSim'
+import {
+  computeSeraphineCycleCurves,
+  computeSeraphineLevelCurves,
+} from '@/engine/studies/seraphine/sweeps'
 
 const AP_CARRY_ITEMS = {
   ...createEmptySeraphineItems(),
