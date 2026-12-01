@@ -19,10 +19,10 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-xl font-bold text-white tracking-tight leading-tight text-balance">
-            Echoes of Helia Lab
+            Heal Calculator
           </h1>
           <p class="text-xs text-emerald-300/90 leading-normal">
-            Stores 30% of damage before resists
+            Enchanter healing, Soul Siphon &amp; item synergies
           </p>
         </div>
       </div>

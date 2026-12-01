@@ -211,6 +211,143 @@ const CURATED_SPELL_CAST_TIMES: Record<string, [number, number, number]> = {
 }
 
 /**
+ * Official League of Legends Wiki basic attack frame profiles:
+ * - windupPct: base attack windup as fraction of attack cycle (0..1)
+ * - windupMod: how bonus AS scales windup duration (default 1.0; Senna = 0.6, Taric = 0.25)
+ * - asRatio: official Attack Speed Ratio when different from base attackspeed (Senna = 0.4, Kayle = 0.667)
+ */
+export interface ChampionAttackFrameProfile {
+  windupPct: number
+  windupMod?: number
+  asRatio?: number
+}
+
+const DEFAULT_ATTACK_WINDUP_PCT = 0.2
+const CURATED_ATTACK_PROFILES: Record<string, ChampionAttackFrameProfile> = {
+  Sona: { windupPct: 0.17182 },
+  Nami: { windupPct: 0.18 },
+  Milio: { windupPct: 0.1714 },
+  Karma: { windupPct: 0.1615 },
+  Senna: { windupPct: 0.3125, windupMod: 0.6, asRatio: 0.4 },
+  Ivern: { windupPct: 0.2 },
+  Lulu: { windupPct: 0.1875 },
+  Soraka: { windupPct: 0.187 },
+  Janna: { windupPct: 0.2 },
+  Seraphine: { windupPct: 0.187 },
+  Lux: { windupPct: 0.1563 },
+  Yuumi: { windupPct: 0.1563 },
+  Renata: { windupPct: 0.188 },
+  Taric: { windupPct: 0.18, windupMod: 0.25 },
+  Rakan: { windupPct: 0.1714 },
+  Bard: { windupPct: 0.1875 },
+  Orianna: { windupPct: 0.17544 },
+  Kayle: { windupPct: 0.19355, asRatio: 0.667 },
+  Nidalee: { windupPct: 0.15 },
+  Morgana: { windupPct: 0.14 },
+  Annie: { windupPct: 0.1958 },
+  Fiddlesticks: { windupPct: 0.3 },
+  Mel: { windupPct: 0.2 },
+  Zilean: { windupPct: 0.18 },
+}
+
+export interface ChampionAttackFrames {
+  attackSpeed: number
+  attackIntervalSec: number
+  windupSec: number
+  backswingSec: number
+  windupPct: number
+}
+
+/**
+ * Computes official LoL Attack Speed (using exact AS ratio when applicable)
+ * and Attack Windup / Backswing durations in seconds at level L.
+ */
+export function computeChampionAttackFrames(
+  champion: Champion,
+  level: number,
+  bonusAsPct = 0,
+): ChampionAttackFrames {
+  const safeLvl = Math.max(1, Math.min(HELIA_MAX_LEVEL, Math.round(level)))
+  const statLvl = Math.min(18, safeLvl)
+  const baseAs = Math.max(0.4, champion.stats.attackspeed || 0.625)
+  const profile = CURATED_ATTACK_PROFILES[champion.id]
+  const asRatio = profile?.asRatio ?? champion.stats.attackspeedratio ?? baseAs
+  const lvlAsBonusPct =
+    champion.stats.attackspeedperlevel * (statLvl - 1) * (0.7025 + 0.0175 * (statLvl - 1))
+  const totalBonusAsPct = Math.max(0, lvlAsBonusPct + bonusAsPct)
+  const attackSpeed = Math.min(2.5, baseAs + asRatio * (totalBonusAsPct / 100))
+  const attackIntervalSec = 1 / attackSpeed
+
+  const windupPct = profile?.windupPct ?? DEFAULT_ATTACK_WINDUP_PCT
+  const windupMod = profile?.windupMod ?? 1.0
+  const baseWindupSec = windupPct / baseAs
+  const windupSec = Math.min(
+    attackIntervalSec,
+    Math.max(0.05, baseWindupSec + (windupPct / attackSpeed - baseWindupSec) * windupMod),
+  )
+  const backswingSec = Math.max(0, attackIntervalSec - windupSec)
+
+  return {
+    attackSpeed,
+    attackIntervalSec,
+    windupSec,
+    backswingSec,
+    windupPct,
+  }
+}
+
+/**
+ * Computes maximum achievable auto-attacks per second under optimal animation-cancel weaving:
+ * - Spells with cast time <= AA backswing fit cleanly between auto-attacks with zero AA loss.
+ * - Spells with cast time > AA backswing spill over and delay the next AA by (castTime - backswing).
+ * - Total non-overlapping lockouts (AA windups + spell cast animations) cannot exceed 100% of time.
+ */
+export function computeOptimalAaPerSec(
+  champion: Champion,
+  frames: ChampionAttackFrames,
+  cdrDiv: number,
+  spellRanks: { q: number; w: number; e: number; r: number },
+): { aaPerSec: number; effectiveAaUptime: number; frames: ChampionAttackFrames } {
+  const rankArr = [spellRanks.q, spellRanks.w, spellRanks.e]
+
+  let castBusyFraction = 0
+  let castOverflowFraction = 0
+  for (let i = 0; i < 3; i++) {
+    const rank = rankArr[i] ?? 0
+    if (rank <= 0) {
+      continue
+    }
+    const sp = champion.spells[i]
+    if (!sp) {
+      continue
+    }
+    const castTimeSec = getSpellCastTimeSec(champion.id, i as 0 | 1 | 2)
+    if (castTimeSec <= 0) {
+      continue
+    }
+    const cdArr = sp.cooldown ?? []
+    const rawCd = cdArr[Math.min(cdArr.length - 1, Math.max(0, rank - 1))] ?? 8
+    const effCd = Math.max(1.5, (rawCd > 0.5 ? rawCd : 6) / cdrDiv)
+    const cycleSec = effCd + castTimeSec
+    castBusyFraction += castTimeSec / cycleSec
+    const overflowSec = Math.max(0, castTimeSec - frames.backswingSec)
+    if (overflowSec > 0) {
+      castOverflowFraction += overflowSec / cycleSec
+    }
+  }
+
+  castBusyFraction = Math.min(0.6, castBusyFraction)
+  castOverflowFraction = Math.min(0.6, castOverflowFraction)
+
+  const maxAaByCooldown = frames.attackSpeed * (1 - castOverflowFraction)
+  const maxAaByWindup = (1 - castBusyFraction) / frames.windupSec
+  const aaPerSec = Math.max(0, Math.min(maxAaByCooldown, maxAaByWindup))
+  const effectiveAaUptime = frames.attackSpeed > 0 ? aaPerSec / frames.attackSpeed : 0
+
+  return { aaPerSec, effectiveAaUptime, frames }
+}
+
+/**
  * Returns the cast animation time in seconds for a champion's basic spell slot (0 = Q, 1 = W, 2 = E).
  */
 export function getSpellCastTimeSec(championId: string, spellIdx: 0 | 1 | 2): number {
@@ -257,42 +394,24 @@ export function computeRealChampionPreMitDps(
     statLvl,
   )
   const baseHp = calculateStatForLevel(champion.stats.hp, champion.stats.hpperlevel, statLvl)
-  const baseAs = Math.max(0.4, champion.stats.attackspeed || 0.625)
-  const lvlAsBonusPct =
-    champion.stats.attackspeedperlevel * (statLvl - 1) * (0.7025 + 0.0175 * (statLvl - 1))
-  const attackSpeed = Math.min(2.5, baseAs * (1 + (lvlAsBonusPct + buildStats.bonusAsPct) / 100))
-
   const range = champion.stats.attackrange || 125
-  const aaUptime = aaUptimeOverride ?? (range >= 450 ? 0.55 : range >= 300 ? 0.42 : 0.35)
 
   const spellRanks = computeSpellRanksForLevel(safeLvl, primarySpellIdx)
   const rankArr = [spellRanks.q, spellRanks.w, spellRanks.e]
   const spellKeys: Array<'Q' | 'W' | 'E'> = ['Q', 'W', 'E']
 
-  // Estimate fraction of combat time spent locked in spell cast animations across unlocked Q/W/E,
-  // reducing the free window available for auto-attack weaving (instant spells = 0s loss).
-  let castBusyFraction = 0
-  for (let i = 0; i < 3; i++) {
-    const rank = rankArr[i] ?? 0
-    if (rank <= 0) {
-      continue
-    }
-    const sp = champion.spells[i]
-    if (!sp) {
-      continue
-    }
-    const castTimeSec = getSpellCastTimeSec(champion.id, i as 0 | 1 | 2)
-    if (castTimeSec <= 0) {
-      continue
-    }
-    const cdArr = sp.cooldown ?? []
-    const rawCd = cdArr[Math.min(cdArr.length - 1, Math.max(0, rank - 1))] ?? 8
-    const effCd = Math.max(1.5, (rawCd > 0.5 ? rawCd : 6) / cdrDiv)
-    castBusyFraction += castTimeSec / (effCd + castTimeSec)
-  }
-  castBusyFraction = Math.min(0.6, castBusyFraction)
-  const effectiveAaUptime = aaUptime * (1 - castBusyFraction)
-  const aaPerSec = attackSpeed * effectiveAaUptime
+  // Optimal AA weaving baseline: fits every possible auto-attack allowed by official
+  // Attack Speed (with exact AS ratio), Attack Windup, and non-instant spell cast times.
+  const attackFrames = computeChampionAttackFrames(champion, safeLvl, buildStats.bonusAsPct)
+  const { aaPerSec: optimalAaPerSec, effectiveAaUptime: optimalAaUptime } = computeOptimalAaPerSec(
+    champion,
+    attackFrames,
+    cdrDiv,
+    spellRanks,
+  )
+  const aaUptimeScale = aaUptimeOverride ?? 1.0
+  const effectiveAaUptime = optimalAaUptime * aaUptimeScale
+  const aaPerSec = optimalAaPerSec * aaUptimeScale
 
   let spellDps = 0
   for (let i = 0; i < 3; i++) {
@@ -485,8 +604,7 @@ export function computeRealChampionPreMitDps(
   )
   spellDps += passiveDps
 
-  const aaDps =
-    (baseAd + buildStats.onHitMagicDmg + passiveOnHitMagicDmg) * attackSpeed * effectiveAaUptime
+  const aaDps = (baseAd + buildStats.onHitMagicDmg + passiveOnHitMagicDmg) * aaPerSec
 
   const questItem = synergies.supportQuestItem ?? 'none'
   let questDps = 0
@@ -507,13 +625,18 @@ export function computeRealChampionPreMitDps(
     const aeryHitDmg = 10 + (40 / 17) * (statLvl - 1) + 0.05 * buildStats.bonusAp
     keystoneDps = aeryHitDmg / 3.5
   } else if (synergies.arcaneComet) {
-    // Arcane Comet (8229 — Patch 16.23.1):
-    // 15 - 100 based on level + 0.05 AP, up to +100% amp at 750 range, CD 20 - 8s (~0.8x with spell hit CDR)
+    // Arcane Comet (8229 — Patch 16.23.1 / V26.09):
+    // 15 - 100 based on level + 0.05 AP, up to +100% amp at 750 range, fixed 20 - 8s CD (hit CDR removed)
     const cometBase = 15 + (85 / 17) * (statLvl - 1) + 0.05 * buildStats.bonusAp
     const effectivePokeRange = Math.min(750, Math.max(range, range >= 500 ? range + 150 : range))
     const rangeAmp = 1 + Math.min(1, effectivePokeRange / 750)
-    const cometCd = (20 - (12 / 17) * (statLvl - 1)) * 0.8
-    keystoneDps = (cometBase * rangeAmp) / Math.max(4, cometCd)
+    const cometCd = 20 - (12 / 17) * (statLvl - 1)
+    keystoneDps = (cometBase * rangeAmp) / Math.max(8, cometCd)
+  }
+
+  if (synergies.imperialMandate) {
+    // Official Patch 16.23.1: Imperial Mandate Command marks immobilized enemies +7% Vulnerable for 4s
+    questAmp *= 1.07
   }
 
   return Math.max(25, Math.round((spellDps + aaDps + questDps + keystoneDps) * questAmp))

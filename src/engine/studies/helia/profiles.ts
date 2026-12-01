@@ -40,7 +40,6 @@ export const CURATED_HELIA_CHAMPIONS: Record<string, CuratedHeliaSpec> = {
   Senna: {
     spellIdx: 0,
     overrideRankCds: [11, 10, 9, 8, 7.5],
-    aaUptime: 0.85,
     pokeReliability: 0.9,
     kitNote:
       '600+ range AAs rapidly stack Soul Charges and reduce Q cooldown for high-value procs.',
@@ -101,7 +100,6 @@ export const CURATED_HELIA_CHAMPIONS: Record<string, CuratedHeliaSpec> = {
   Bard: {
     spellIdx: 1,
     overrideRankCds: [16, 15, 14, 13, 12],
-    aaUptime: 0.65,
     pokeReliability: 0.8,
     kitNote: 'Strong meep poke damage, but slow W shrine charge rate limits proc frequency.',
   },
@@ -112,7 +110,6 @@ export const CURATED_HELIA_CHAMPIONS: Record<string, CuratedHeliaSpec> = {
   },
   Kayle: {
     spellIdx: 1,
-    aaUptime: 0.7,
     pokeReliability: 0.75,
     kitNote: 'Long W cooldown (15s) causes overcap; scales far better with carry items.',
   },

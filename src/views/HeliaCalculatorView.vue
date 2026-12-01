@@ -144,6 +144,7 @@ const chartLevelTicks = [1, 6, 11, 16, 20].map((level) => ({
 const chartLevelGridTicks = chartLevelTicks.filter((t) => !t.edge)
 
 const synergies = reactive<HeliaSynergies>({
+  echoesOfHelia: true,
   supportQuestItem: 'dream_maker',
   summonAery: false,
   arcaneComet: false,
@@ -152,6 +153,10 @@ const synergies = reactive<HeliaSynergies>({
   staffOfFlowingWater: false,
   dawncore: false,
   ardentCenser: false,
+  redemption: false,
+  mikaelsBlessing: false,
+  imperialMandate: false,
+  shurelyasBattlesong: false,
 })
 
 const toggleKeystone = (keystone: 'aery' | 'comet', checked: boolean) => {
@@ -224,8 +229,17 @@ const effectiveInput = computed(() =>
   ),
 )
 const analysis = computed(() => computeHeliaAnalysis(effectiveInput.value))
-const effectiveTotalHeal = computed(
-  () => analysis.value.effectiveHeal * (synergies.moonstoneRenewer ? 1.3 : 1.0),
+const effectiveTotalHeal = computed(() =>
+  synergies.echoesOfHelia !== false
+    ? analysis.value.effectiveHeal * (synergies.moonstoneRenewer ? 1.3 : 1.0)
+    : 0,
+)
+
+watch(
+  () => synergies.echoesOfHelia,
+  (enabled) => {
+    form.abilityHaste = enabled !== false ? 20 : 0
+  },
 )
 
 const fitEvaluation = computed(() =>
@@ -271,11 +285,16 @@ const findItemIcon = (id: string, nameSubstr: string): string => {
 const heliaIconUrl = computed(() => findItemIcon('6620', 'echoes of helia'))
 
 const itemIcons = computed(() => ({
+  helia: heliaIconUrl.value,
   moonstone: findItemIcon('6617', 'moonstone renewer'),
   diadem: findItemIcon('2530', 'diadem'),
   staff: findItemIcon('6616', 'staff of flowing water'),
   dawncore: findItemIcon('6621', 'dawncore'),
   ardent: findItemIcon('3504', 'ardent censer'),
+  redemption: findItemIcon('3107', 'redemption'),
+  mikaels: findItemIcon('3222', "mikael's blessing"),
+  mandate: findItemIcon('4005', 'imperial mandate'),
+  shurelyas: findItemIcon('2065', "shurelya's battlesong"),
   grievous: findItemIcon('3165', 'morellonomicon'),
 }))
 

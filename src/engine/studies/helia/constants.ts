@@ -96,6 +96,7 @@ export type HeliaSupportQuestItem =
   | 'celestial_opposition'
 
 export interface HeliaSynergies {
+  echoesOfHelia?: boolean
   supportQuestItem?: HeliaSupportQuestItem
   summonAery: boolean
   arcaneComet?: boolean
@@ -104,9 +105,14 @@ export interface HeliaSynergies {
   staffOfFlowingWater: boolean
   dawncore: boolean
   ardentCenser: boolean
+  redemption?: boolean
+  mikaelsBlessing?: boolean
+  imperialMandate?: boolean
+  shurelyasBattlesong?: boolean
 }
 
 export const DEFAULT_SYNERGIES: HeliaSynergies = {
+  echoesOfHelia: true,
   supportQuestItem: 'none',
   summonAery: false,
   arcaneComet: false,
@@ -115,6 +121,10 @@ export const DEFAULT_SYNERGIES: HeliaSynergies = {
   staffOfFlowingWater: false,
   dawncore: false,
   ardentCenser: false,
+  redemption: false,
+  mikaelsBlessing: false,
+  imperialMandate: false,
+  shurelyasBattlesong: false,
 }
 
 export const SUPPORT_QUEST_LABELS: Record<HeliaSupportQuestItem, string> = {
@@ -158,8 +168,9 @@ export function computeHeliaBuildStats(
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
   extraBonusMana = 0,
 ): HeliaBuildBonusStats {
+  const hasHelia = synergies.echoesOfHelia ?? true
   const questItem = synergies.supportQuestItem ?? 'none'
-  let totalBmrPct = 125 // Echoes of Helia (6620)
+  let totalBmrPct = hasHelia ? 125 : 0 // Echoes of Helia (6620)
   if (questItem !== 'none') {
     totalBmrPct += 75
   }
@@ -178,8 +189,20 @@ export function computeHeliaBuildStats(
   if (synergies.dawncore) {
     totalBmrPct += 100
   }
+  if (synergies.redemption) {
+    totalBmrPct += 100
+  }
+  if (synergies.mikaelsBlessing) {
+    totalBmrPct += 100
+  }
+  if (synergies.imperialMandate) {
+    totalBmrPct += 150
+  }
+  if (synergies.shurelyasBattlesong) {
+    totalBmrPct += 125
+  }
 
-  let bonusHp = 200 // Echoes of Helia (6620)
+  let bonusHp = hasHelia ? 200 : 0 // Echoes of Helia (6620)
   if (questItem !== 'none') {
     bonusHp += 200
   }
@@ -189,13 +212,16 @@ export function computeHeliaBuildStats(
   if (synergies.diademOfSongs) {
     bonusHp += 200
   }
+  if (synergies.mikaelsBlessing) {
+    bonusHp += 250
+  }
 
   let bonusMana = Math.max(0, Number.isFinite(extraBonusMana) ? extraBonusMana : 0)
   if (synergies.diademOfSongs) {
     bonusMana += 1000 // Diadem of Songs (2530)
   }
 
-  let bonusAp = 35 // Echoes of Helia (6620)
+  let bonusAp = hasHelia ? 35 : 0 // Echoes of Helia (6620)
   if (synergies.moonstoneRenewer) {
     bonusAp += 25
   }
@@ -204,6 +230,15 @@ export function computeHeliaBuildStats(
   }
   if (synergies.ardentCenser) {
     bonusAp += 45
+  }
+  if (synergies.redemption) {
+    bonusAp += 30
+  }
+  if (synergies.imperialMandate) {
+    bonusAp += 60
+  }
+  if (synergies.shurelyasBattlesong) {
+    bonusAp += 50
   }
   if (synergies.dawncore) {
     bonusAp += 45 + (totalBmrPct / 100) * 15 // First Light (16.23.1): +15 AP / 100% BMR
@@ -222,6 +257,12 @@ export function computeHeliaBuildStats(
   if (synergies.ardentCenser) {
     bonusHsp += 10
   }
+  if (synergies.redemption) {
+    bonusHsp += 10
+  }
+  if (synergies.mikaelsBlessing) {
+    bonusHsp += 12
+  }
   if (synergies.dawncore) {
     bonusHsp += 16 + (totalBmrPct / 100) * 2 // First Light: +2% HSP / 100% BMR
   }
@@ -232,6 +273,18 @@ export function computeHeliaBuildStats(
   }
   if (synergies.staffOfFlowingWater) {
     bonusAh += 25 // 10 base + 15 Rapids
+  }
+  if (synergies.redemption) {
+    bonusAh += 15
+  }
+  if (synergies.mikaelsBlessing) {
+    bonusAh += 15
+  }
+  if (synergies.imperialMandate) {
+    bonusAh += 15
+  }
+  if (synergies.shurelyasBattlesong) {
+    bonusAh += 15
   }
 
   const bonusAsPct = synergies.ardentCenser ? 25 : 0

@@ -94,7 +94,7 @@
                 @click="closeCollapsedMenu"
               >
                 <span aria-hidden="true">🌿</span>
-                <span>Echoes of Helia Lab</span>
+                <span>Heal Calculator</span>
               </router-link>
             </li>
             <li>

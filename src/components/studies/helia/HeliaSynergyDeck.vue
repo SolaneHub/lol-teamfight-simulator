@@ -94,12 +94,44 @@
         </div>
       </div>
 
-      <!-- Enchanter Build & Anti-Heal (Container-Responsive Icon Tile Grid) -->
-      <div class="p-4 flex flex-col gap-2">
+      <!-- Enchanter Build Items (Container-Responsive Icon Tile Grid) -->
+      <div class="p-4 flex flex-col gap-2.5">
         <span class="text-xs font-bold uppercase tracking-wider text-slate-300">
-          Build Synergies &amp; Anti-Heal
+          Build Items &amp; Synergies
         </span>
         <div class="helia-items-grid">
+          <!-- Echoes of Helia -->
+          <label
+            :class="
+              synergies.echoesOfHelia !== false
+                ? 'bg-emerald-500/15 border-emerald-400/60 text-white'
+                : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
+            "
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
+            title="Soul Siphon (30% pre-mit damage stored as heal), +35 AP, +20 AH, +200 HP, +125% BMR"
+          >
+            <img
+              v-if="itemIcons.helia"
+              :src="itemIcons.helia"
+              alt=""
+              width="28"
+              height="28"
+              class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
+            />
+            <div class="grow min-w-0">
+              <span class="block text-sm font-semibold leading-snug">Echoes of Helia</span>
+              <span class="block text-xs font-mono text-emerald-300/85 leading-snug">
+                Soul Siphon
+              </span>
+            </div>
+            <input
+              v-model="synergies.echoesOfHelia"
+              type="checkbox"
+              data-testid="helia-synergy-helia"
+              class="accent-emerald-400 shrink-0"
+            />
+          </label>
+
           <!-- Moonstone -->
           <label
             :class="
@@ -260,36 +292,181 @@
             />
           </label>
 
-          <!-- Enemy Grievous Wounds -->
+          <!-- Redemption -->
           <label
             :class="
-              hasGrievousWounds
-                ? 'bg-rose-500/20 border-rose-400/70 text-white'
-                : 'bg-rose-950/20 border-rose-900/50 text-rose-200/90 hover:border-rose-500/50'
+              synergies.redemption
+                ? 'bg-emerald-500/15 border-emerald-400/60 text-white'
+                : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
             "
             class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
-            title="Enemy Grievous Wounds (-40% healing received)"
+            title="+30 AP, +15 AH, +10% HSP, +100% BMR"
           >
+            <img
+              v-if="itemIcons.redemption"
+              :src="itemIcons.redemption"
+              alt=""
+              width="28"
+              height="28"
+              class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
+            />
+            <div class="grow min-w-0">
+              <span class="block text-sm font-semibold leading-snug">Redemption</span>
+              <span class="block text-xs font-mono text-emerald-300/85 leading-snug">
+                +10% HSP · +15 AH
+              </span>
+            </div>
+            <input
+              v-model="synergies.redemption"
+              type="checkbox"
+              data-testid="helia-synergy-redemption"
+              class="accent-emerald-400 shrink-0"
+            />
+          </label>
+
+          <!-- Mikael's Blessing -->
+          <label
+            :class="
+              synergies.mikaelsBlessing
+                ? 'bg-cyan-500/15 border-cyan-400/60 text-white'
+                : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
+            "
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
+            title="+250 HP, +15 AH, +12% HSP, +100% BMR"
+          >
+            <img
+              v-if="itemIcons.mikaels"
+              :src="itemIcons.mikaels"
+              alt=""
+              width="28"
+              height="28"
+              class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
+            />
+            <div class="grow min-w-0">
+              <span class="block text-sm font-semibold leading-snug">Mikael's</span>
+              <span class="block text-xs font-mono text-cyan-300/85 leading-snug">
+                +12% HSP · +15 AH
+              </span>
+            </div>
+            <input
+              v-model="synergies.mikaelsBlessing"
+              type="checkbox"
+              data-testid="helia-synergy-mikaels"
+              class="accent-cyan-400 shrink-0"
+            />
+          </label>
+
+          <!-- Imperial Mandate -->
+          <label
+            :class="
+              synergies.imperialMandate
+                ? 'bg-yellow-500/15 border-yellow-400/60 text-white'
+                : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
+            "
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
+            title="+60 AP, +15 AH, +150% BMR, +20 CC AH, +7% Vulnerable on CC"
+          >
+            <img
+              v-if="itemIcons.mandate"
+              :src="itemIcons.mandate"
+              alt=""
+              width="28"
+              height="28"
+              class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
+            />
+            <div class="grow min-w-0">
+              <span class="block text-sm font-semibold leading-snug">Mandate</span>
+              <span class="block text-xs font-mono text-yellow-300/85 leading-snug">
+                +7% Vuln · 150% BMR
+              </span>
+            </div>
+            <input
+              v-model="synergies.imperialMandate"
+              type="checkbox"
+              data-testid="helia-synergy-mandate"
+              class="accent-yellow-400 shrink-0"
+            />
+          </label>
+
+          <!-- Shurelya's Battlesong -->
+          <label
+            :class="
+              synergies.shurelyasBattlesong
+                ? 'bg-amber-500/15 border-amber-400/60 text-white'
+                : 'bg-slate-950/60 border-white/[0.08] text-slate-300 hover:border-white/20'
+            "
+            class="flex items-center gap-2.5 rounded-xl border p-2.5 cursor-pointer transition-all"
+            title="+50 AP, +15 AH, +4% MS, +125% BMR"
+          >
+            <img
+              v-if="itemIcons.shurelyas"
+              :src="itemIcons.shurelyas"
+              alt=""
+              width="28"
+              height="28"
+              class="h-7 w-7 rounded-md ring-1 ring-white/10 object-cover shrink-0"
+            />
+            <div class="grow min-w-0">
+              <span class="block text-sm font-semibold leading-snug">Shurelya's</span>
+              <span class="block text-xs font-mono text-amber-300/85 leading-snug">
+                +50 AP · +15 AH
+              </span>
+            </div>
+            <input
+              v-model="synergies.shurelyasBattlesong"
+              type="checkbox"
+              data-testid="helia-synergy-shurelyas"
+              class="accent-amber-400 shrink-0"
+            />
+          </label>
+        </div>
+
+        <!-- Enemy Grievous Wounds Toggle Switch -->
+        <label
+          :class="
+            hasGrievousWounds
+              ? 'bg-rose-500/20 border-rose-400/70 text-white'
+              : 'bg-rose-950/20 border-rose-900/50 text-rose-200/90 hover:border-rose-500/50'
+          "
+          class="flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 cursor-pointer transition-all"
+          title="Enemy Grievous Wounds (-40% healing received)"
+        >
+          <div class="flex items-center gap-2.5 min-w-0">
             <img
               v-if="itemIcons.grievous"
               :src="itemIcons.grievous"
               alt=""
-              width="28"
-              height="28"
-              class="h-7 w-7 rounded-md ring-1 ring-rose-400/30 object-cover shrink-0"
+              width="24"
+              height="24"
+              class="h-6 w-6 rounded-md ring-1 ring-rose-400/30 object-cover shrink-0"
             />
-            <div class="grow min-w-0">
-              <span class="block text-sm font-semibold leading-snug">Grievous</span>
-              <span class="block text-xs font-mono text-rose-300/90 leading-snug">-40% Heal</span>
+            <div class="min-w-0">
+              <span class="block text-sm font-semibold leading-tight">Enemy Grievous Wounds</span>
+              <span class="block text-xs font-mono text-rose-300/90 leading-tight">
+                {{ hasGrievousWounds ? 'Active · -40% Healing' : 'Off · 0% Anti-Heal' }}
+              </span>
             </div>
+          </div>
+          <span class="relative inline-flex items-center shrink-0">
             <input
               v-model="hasGrievousWounds"
               type="checkbox"
+              role="switch"
+              :aria-checked="hasGrievousWounds"
               data-testid="helia-gw-checkbox"
-              class="accent-rose-500 shrink-0"
+              class="sr-only peer"
             />
-          </label>
-        </div>
+            <span
+              :class="hasGrievousWounds ? 'bg-rose-500' : 'bg-slate-700'"
+              class="w-10 h-5.5 rounded-full transition-colors flex items-center p-0.5 ring-1 ring-white/10"
+            >
+              <span
+                :class="hasGrievousWounds ? 'translate-x-4.5' : 'translate-x-0'"
+                class="h-4.5 w-4.5 rounded-full bg-white shadow-sm transition-transform"
+              />
+            </span>
+          </span>
+        </label>
       </div>
 
       <!-- Derived Build Totals Strip (Read-Only) -->
@@ -330,11 +507,16 @@ const props = defineProps<{
   form: HeliaInput
   synergies: HeliaSynergies
   itemIcons: {
+    helia: string
     moonstone: string
     diadem: string
     staff: string
     dawncore: string
     ardent: string
+    redemption: string
+    mikaels: string
+    mandate: string
+    shurelyas: string
     grievous: string
   }
   supportQuestIconUrl: string

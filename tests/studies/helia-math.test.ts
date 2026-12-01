@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { computeEffectiveResistance } from '@/engine/mitigation'
 import {
+  computeChampionAttackFrames,
   computeChampionPassivePreMitContribution,
+  computeOptimalAaPerSec,
   computeSonaAccelerandoAh,
   getSpellCastTimeSec,
 } from '@/engine/studies/helia/championDps'
@@ -606,15 +608,15 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
     const consHps = computeDiademConsonanceHps(11, 13, 0, diademSyn, 1000)
     expect(consHps).toBeCloseTo(2000 * 0.008 * 1.13, 2)
 
-    // Solstice Sleigh: 7% of support Max HP / 30s CD scaled by HSP
+    // Solstice Sleigh: 2x 7% of support Max HP / 30s CD (heals both support + 1 nearby ally), scaled by HSP
     const sleighSyn = {
       ...diademSyn,
       supportQuestItem: 'solstice_sleigh' as const,
       diademOfSongs: false,
     }
-    expect(computeSolsticeSleighHps(0, 0, sleighSyn, 2000)).toBeCloseTo((2000 * 0.07) / 30, 2)
+    expect(computeSolsticeSleighHps(0, 0, sleighSyn, 2000)).toBeCloseTo((2000 * 0.07 * 2) / 30, 2)
     expect(computeSolsticeSleighHps(20, 0, sleighSyn, 2500)).toBeCloseTo(
-      ((2500 * 0.07) / 30) * 1.2,
+      ((2500 * 0.07 * 2) / 30) * 1.2,
       2,
     )
   })
@@ -653,5 +655,56 @@ describe('Echoes of Helia — Soul Siphon Mathematical & Logarithmic Engine', ()
       results[0]!.damageCapThreshold * expectedMit.damageMultiplier,
       2,
     )
+  })
+
+  it('computes official Attack Speed ratio, Attack Windup, and optimal AA weaving baseline', () => {
+    const champs = loadChampionsData()
+    const senna = champs['Senna']!
+    const nami = champs['Nami']!
+    const sona = champs['Sona']!
+
+    // Senna uses 0.400 AS ratio and 31.25% windup with 0.6 windup modifier
+    const sennaLv1 = computeChampionAttackFrames(senna, 1, 0)
+    const sennaLv18 = computeChampionAttackFrames(senna, 18, 25)
+    expect(sennaLv1.attackSpeed).toBeCloseTo(0.625, 3)
+    expect(sennaLv1.windupSec).toBeCloseTo(0.3125 / 0.625, 3) // 0.50s
+    // At Lv 18 + 25% bonus AS, Senna's 0.4 AS ratio keeps her AS lower than standard 0.625 ratio
+    expect(sennaLv18.attackSpeed).toBeLessThan(0.625 * (1 + (2.6 * 17 + 25) / 100))
+    // Windup shrinks with AS (scaled by 0.6 mod) and stays strictly below attack interval
+    expect(sennaLv18.windupSec).toBeLessThan(sennaLv1.windupSec)
+    expect(sennaLv18.windupSec + sennaLv18.backswingSec).toBeCloseTo(sennaLv18.attackIntervalSec, 4)
+
+    // Optimal weaving: when spell cast times fit inside AA backswing, 100% of AS is achieved (no arbitrary 0.55 penalty)
+    const ranks = { q: 5, w: 3, e: 1, r: 2 }
+    const namiOpt = computeOptimalAaPerSec(
+      nami,
+      computeChampionAttackFrames(nami, 11, 0),
+      1.45,
+      ranks,
+    )
+    expect(namiOpt.aaPerSec).toBeCloseTo(namiOpt.frames.attackSpeed, 4)
+    expect(namiOpt.effectiveAaUptime).toBeCloseTo(1.0, 4)
+
+    // Instant-cast Sona also achieves 100% of her Attack Speed
+    const sonaOpt = computeOptimalAaPerSec(
+      sona,
+      computeChampionAttackFrames(sona, 11, 0),
+      1.85,
+      ranks,
+    )
+    expect(sonaOpt.aaPerSec).toBeCloseTo(sonaOpt.frames.attackSpeed, 4)
+
+    // At high AS, Senna's slow windup (31.25%, 0.6 mod) leaves a short backswing (< 0.35s Q cast),
+    // so spell casts overflow the backswing and reduce effective AA uptime below 1.0
+    const sennaHyperAs = computeOptimalAaPerSec(
+      senna,
+      computeChampionAttackFrames(senna, 18, 400),
+      2.0,
+      ranks,
+    )
+    expect(sennaHyperAs.frames.attackSpeed).toBeGreaterThan(2.0)
+    expect(sennaHyperAs.frames.backswingSec).toBeLessThan(getSpellCastTimeSec('Senna', 0))
+    expect(sennaHyperAs.effectiveAaUptime).toBeLessThan(1.0)
+    expect(sennaHyperAs.aaPerSec).toBeGreaterThan(0)
   })
 })

@@ -1,6 +1,8 @@
 import { calculateStatForLevel } from '@/engine/formulas/draftService'
 import type { Champion } from '@/types/champions'
 import {
+  computeChampionAttackFrames,
+  computeOptimalAaPerSec,
   computeRealChampionPreMitDps,
   computeSonaAccelerandoAh,
   computeSpellRanksForLevel,
@@ -96,16 +98,10 @@ export function extractHeliaChampionProfile(
       const baseAhDiv = 1 + Math.max(0, abilityHaste + buildStats.bonusAh) / 100
       baseCd *= baseAhDiv / effectiveAhDiv
     }
-    // - Senna Q: each auto-attack refunds 1.0s of Q cooldown
+    // - Senna Q: each auto-attack refunds 1.0s of Q cooldown (using exact AS ratio & windup)
     if (champion.id === 'Senna') {
-      const baseAs = Math.max(0.4, champion.stats.attackspeed || 0.625)
-      const lvlAsBonusPct =
-        champion.stats.attackspeedperlevel * (statLvl - 1) * (0.7025 + 0.0175 * (statLvl - 1))
-      const attackSpeed = Math.min(
-        2.5,
-        baseAs * (1 + (lvlAsBonusPct + buildStats.bonusAsPct) / 100),
-      )
-      const aaPerSec = attackSpeed * (curated.aaUptime ?? 0.85)
+      const sennaFrames = computeChampionAttackFrames(champion, safeLvl, buildStats.bonusAsPct)
+      const { aaPerSec } = computeOptimalAaPerSec(champion, sennaFrames, effectiveAhDiv, ranks)
       baseCd /= 1 + aaPerSec
     }
     // - Taric Q: Bravado empowered AAs recharge Q stacks faster in skirmishes
@@ -324,7 +320,8 @@ export function computeDiademConsonanceHps(
 }
 
 /**
- * Computes Solstice Sleigh (3876 — Going Sledding) passive ally heal per second (7% of support Max HP / 30s CD),
+ * Computes Solstice Sleigh (3876 — Going Sledding) passive heal per second:
+ * heals BOTH the support and 1 nearby ally (2× 7% of support Max HP / 30s CD),
  * scaled by Heal & Shield Power, Grievous Wounds, and Moonstone bounce.
  */
 export function computeSolsticeSleighHps(
@@ -338,8 +335,8 @@ export function computeSolsticeSleighHps(
   }
   const baseHeal =
     championMaxHp !== undefined && Number.isFinite(championMaxHp) && championMaxHp > 0
-      ? championMaxHp * 0.07
-      : 120
+      ? championMaxHp * 0.07 * 2
+      : 240
   const hspMult = 1 + Math.max(0, totalHspPct) / 100
   const gwMult = 1 - Math.max(0, Math.min(90, grievousWoundsPct)) / 100
   const moonstoneMult = synergies.moonstoneRenewer ? 1.3 : 1.0

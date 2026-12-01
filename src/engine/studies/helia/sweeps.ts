@@ -31,6 +31,7 @@ export function computeHeliaMultiChampionCurves(
 ): HeliaMultiCurveResult {
   const targetChamps = resolveDefaultHeliaChampions(allChampions)
 
+  const hasHelia = synergies.echoesOfHelia ?? true
   const moonstoneMult = synergies.moonstoneRenewer ? 1.3 : 1.0
   const questItem = synergies.supportQuestItem ?? 'none'
   const levels = [1, 3, 5, 7, 9, 11, 13, 15, 18, 20]
@@ -93,9 +94,8 @@ export function computeHeliaMultiChampionCurves(
         prof.canTriggerNatively ||
         (prof.canTriggerWithAery && synergies.summonAery) ||
         synergies.diademOfSongs
-      const hps = canTrig
-        ? round2(res.sustainedHps * moonstoneMult * uptime + consHps + sleighHps)
-        : 0
+      const heliaHps = hasHelia && canTrig ? res.sustainedHps * moonstoneMult * uptime : 0
+      const hps = round2(heliaHps + (canTrig || !hasHelia ? consHps + sleighHps : 0))
       if (hps > peakHps) {
         peakHps = hps
       }
@@ -149,9 +149,8 @@ export function computeHeliaMultiChampionCurves(
       synergies,
       curProf.baseHp + computeHeliaBuildStats(synergies).bonusHp,
     )
-    const curHps = curCanTrig
-      ? round2(curRes.sustainedHps * moonstoneMult * curUptime + curConsHps + curSleighHps)
-      : 0
+    const curHeliaHps = curCanTrig && hasHelia ? curRes.sustainedHps * moonstoneMult * curUptime : 0
+    const curHps = round2(curHeliaHps + (curCanTrig || !hasHelia ? curConsHps + curSleighHps : 0))
     if (curHps > peakHps) {
       peakHps = curHps
     }
@@ -268,8 +267,10 @@ export function computeHeliaTierList(
   baseInput: HeliaInput,
   synergies: HeliaSynergies = DEFAULT_SYNERGIES,
 ): HeliaTierGroup[] {
-  const moonstoneMult = synergies.moonstoneRenewer ? 1.3 : 1.0
-  const questItem = synergies.supportQuestItem ?? 'none'
+  // Helia Fit Tier List always evaluates who uses Echoes of Helia best, regardless of the Heal Calculator item toggle
+  const tierSynergies: HeliaSynergies = { ...synergies, echoesOfHelia: true }
+  const moonstoneMult = tierSynergies.moonstoneRenewer ? 1.3 : 1.0
+  const questItem = tierSynergies.supportQuestItem ?? 'none'
   const buckets = new Map<HeliaTier, HeliaTierEntry[]>(HELIA_TIERS.map((t) => [t, []]))
   const targetChamps = resolveDefaultHeliaChampions(allChampions)
 
@@ -277,28 +278,34 @@ export function computeHeliaTierList(
     const profile = extractHeliaChampionProfile(
       champ,
       baseInput.level,
-      baseInput.abilityHaste,
-      synergies,
+      Math.max(20, baseInput.abilityHaste),
+      tierSynergies,
       baseInput.fightSize,
     )
 
     const synInput = applyHeliaSynergies(
       {
         ...baseInput,
+        abilityHaste: Math.max(20, baseInput.abilityHaste),
         baseProcCooldownSec: profile.baseProcCooldownSec,
         preMitigationDps: profile.estimatedPreMitDps,
         preMitigationDamage: profile.estimatedCyclePreDamage,
         attackRange: profile.attackRange,
       },
-      synergies,
+      tierSynergies,
       false,
     )
     const analysis = computeHeliaAnalysis(synInput)
-    const fit = evaluateHeliaChampionFit(profile, analysis, synergies, synInput.grievousWoundsPct)
+    const fit = evaluateHeliaChampionFit(
+      profile,
+      analysis,
+      tierSynergies,
+      synInput.grievousWoundsPct,
+    )
     const canTrigger =
       profile.canTriggerNatively ||
-      (profile.canTriggerWithAery && synergies.summonAery) ||
-      synergies.diademOfSongs
+      (profile.canTriggerWithAery && tierSynergies.summonAery) ||
+      tierSynergies.diademOfSongs
     const baseUptime = profile.canTriggerNatively
       ? profile.pokeReliability
       : Math.min(0.65, profile.pokeReliability)
@@ -308,14 +315,14 @@ export function computeHeliaTierList(
       baseInput.level,
       synInput.healShieldPowerPct,
       synInput.grievousWoundsPct,
-      synergies,
+      tierSynergies,
       profile.baseMana,
     )
     const sleighHps = computeSolsticeSleighHps(
       synInput.healShieldPowerPct,
       synInput.grievousWoundsPct,
-      synergies,
-      profile.baseHp + computeHeliaBuildStats(synergies).bonusHp,
+      tierSynergies,
+      profile.baseHp + computeHeliaBuildStats(tierSynergies).bonusHp,
     )
     const effectiveHps = canTrigger
       ? round2(analysis.sustainedHps * moonstoneMult * uptime + consHps + sleighHps)
