@@ -133,6 +133,18 @@
                 <span>Kraken &amp; BotRK</span>
               </router-link>
             </li>
+            <li>
+              <router-link
+                to="/seraphine"
+                data-testid="nav-seraphine"
+                data-accent="rose"
+                class="site-nav-link"
+                @click="closeCollapsedMenu"
+              >
+                <span aria-hidden="true">🎤</span>
+                <span>Seraphine Lab</span>
+              </router-link>
+            </li>
           </ul>
         </nav>
 

@@ -6,6 +6,7 @@ const HeliaCalculatorView = () => import('@/views/HeliaCalculatorView.vue')
 const BloodletterCalculatorView = () => import('@/views/BloodletterCalculatorView.vue')
 const ArmorPenStudyView = () => import('@/views/ArmorPenStudyView.vue')
 const AdcFirstItemStudyView = () => import('@/views/AdcFirstItemStudyView.vue')
+const SeraphineStudyView = () => import('@/views/SeraphineStudyView.vue')
 
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
@@ -49,6 +50,12 @@ const router = createRouter({
       name: 'adc-first-item',
       component: AdcFirstItemStudyView,
       meta: { title: 'Kraken & BotRK Study | LoL Simulator' },
+    },
+    {
+      path: '/seraphine',
+      name: 'seraphine',
+      component: SeraphineStudyView,
+      meta: { title: 'Seraphine Lab | LoL Simulator' },
     },
     {
       path: '/:pathMatch(.*)*',
