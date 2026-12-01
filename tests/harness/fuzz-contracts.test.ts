@@ -1,7 +1,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { readStorage, writeStorage } from '@/stores/persistence'
+import { useCalculatorStore } from '@/stores/calculator'
+import { useDraftStore } from '@/stores/draft'
+import { readStorage, readVersionedStorage, writeStorage } from '@/stores/persistence'
 
 const ROOT_DIR = path.resolve(__dirname, '..', '..')
 
@@ -41,6 +44,46 @@ describe('Contract & Fuzzing Harness', () => {
 
     expect(() => writeStorage('fuzz_key', 'latest')).not.toThrow()
     expect(readStorage('fuzz_key')).toBe('latest')
+  })
+
+  it('readVersionedStorage and Pinia stores safely fall back on corrupted or mismatched schemaVersion payloads', () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => store.set(k, v),
+      removeItem: (k: string) => store.delete(k),
+      clear: () => store.clear(),
+      key: (i: number) => [...store.keys()][i] ?? null,
+      get length() {
+        return store.size
+      },
+    })
+
+    const versionedFuzzPayloads = [
+      '{broken json',
+      'null',
+      '[]',
+      '{"schemaVersion": "1", "data": {}}',
+      '{"schemaVersion": 0, "data": {"slots": "bad"}}',
+      '{"schemaVersion": 999, "data": {"slots": null}}',
+      '{"schemaVersion": 1}',
+      '{"schemaVersion": 1, "data": null}',
+      '{"schemaVersion": 1, "data": {"slots": "not-an-array", "activeSlotId": "bad"}}',
+      '{"schemaVersion": 1, "data": {"actionSequence": 12345, "attackerSlotId": "nan"}}',
+    ]
+
+    for (const payload of versionedFuzzPayloads) {
+      store.set('versioned_fuzz', payload)
+      expect(() => readVersionedStorage('versioned_fuzz', 1)).not.toThrow()
+      expect(() => readVersionedStorage('versioned_fuzz', 1, (_raw, _v) => null)).not.toThrow()
+
+      // Hydrate real Pinia stores with corrupted localStorage
+      store.set('lol_teamfight_sim_draft', payload)
+      store.set('lol_teamfight_sim_calculator', payload)
+      setActivePinia(createPinia())
+      expect(() => useDraftStore()).not.toThrow()
+      expect(() => useCalculatorStore()).not.toThrow()
+    }
   })
 
   it('validates all spellFormulas.json numeric arrays contain zero NaN values', () => {

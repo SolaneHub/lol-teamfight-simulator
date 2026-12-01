@@ -173,4 +173,28 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
     }
     expect(violations).toEqual([])
   })
+
+  it('enforces E2E smoke-flow coverage for every public route in src/router/index.ts', () => {
+    const routerSource = fs.readFileSync(path.join(SRC_DIR, 'router', 'index.ts'), 'utf8')
+    const smokeSource = fs.readFileSync(
+      path.join(ROOT_DIR, 'tests', 'e2e', 'smoke-flows.spec.ts'),
+      'utf8',
+    )
+
+    const routeBlockRe = /path:\s*['"]([^'"]+)['"][\s\S]*?(?=\n\s*\},)/gu
+    const publicHashRoutes: string[] = []
+    let match: RegExpExecArray | null = routeBlockRe.exec(routerSource)
+    while (match !== null) {
+      const block = match[0]
+      const routePath = match[1]!
+      if (!block.includes('redirect:') && !routePath.includes(':pathMatch')) {
+        publicHashRoutes.push(`#${routePath}`)
+      }
+      match = routeBlockRe.exec(routerSource)
+    }
+
+    expect(publicHashRoutes.length).toBeGreaterThan(0)
+    const missing = publicHashRoutes.filter((hashRoute) => !smokeSource.includes(`'${hashRoute}'`))
+    expect(missing, 'Public routes missing from tests/e2e/smoke-flows.spec.ts').toEqual([])
+  })
 })

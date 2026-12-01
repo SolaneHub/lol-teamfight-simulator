@@ -12,7 +12,19 @@ import {
   computePenComparisonCurves,
   computePenDecisionMatrix,
 } from '@/engine/studies/bloodletter/sweeps'
+import { computeRealChampionPreMitDps } from '@/engine/studies/helia/championDps'
+import {
+  evaluateHeliaChampionFit,
+  extractHeliaChampionProfile,
+} from '@/engine/studies/helia/championFit'
 import { computeHeliaAnalysis } from '@/engine/studies/helia/coreMath'
+import {
+  computeSeraphineAnalysis,
+  computeSeraphineWAuraTable,
+} from '@/engine/studies/seraphine/analysis'
+import { createDefaultSeraphineInput } from '@/engine/studies/seraphine/constants'
+import { runSeraphineCycleSimulation } from '@/engine/studies/seraphine/cycleSim'
+import { computeSeraphineLevelCurves } from '@/engine/studies/seraphine/sweeps'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
 function measureP95(
@@ -42,9 +54,9 @@ function measureP95(
 describe('Harness: Micro-Benchmark Performance Budget Gates', () => {
   const dataset = loadDDragonDataset()
 
-  it('Study Labs full sweeps (Helia, Bloodletter, ArmorPen, AdcFirstItem) stay under p95 < 16 ms', () => {
+  it('Study Labs full sweeps (Helia, Bloodletter, ArmorPen, AdcFirstItem, Seraphine) stay under p95 < 16 ms', () => {
     const stats = measureP95(() => {
-      computeHeliaAnalysis({
+      const heliaAnalysis = computeHeliaAnalysis({
         level: 11,
         preMitigationDamage: 450,
         targetResistance: 70,
@@ -102,6 +114,16 @@ describe('Harness: Micro-Benchmark Performance Budget Gates', () => {
       }
       computeAdcFirstItemCurves(adcInput)
       computeAdcFirstItemDecisionMatrix(adcInput)
+
+      const seraphineInput = createDefaultSeraphineInput()
+      computeSeraphineAnalysis(seraphineInput)
+      computeSeraphineLevelCurves(seraphineInput)
+      runSeraphineCycleSimulation(seraphineInput)
+      computeSeraphineWAuraTable(seraphineInput)
+
+      const seraphineChamp = dataset.champions['Seraphine']!
+      computeRealChampionPreMitDps(seraphineChamp, 11, 120)
+      evaluateHeliaChampionFit(extractHeliaChampionProfile(seraphineChamp), heliaAnalysis)
     })
     expect(stats.p95).toBeLessThan(16)
   })

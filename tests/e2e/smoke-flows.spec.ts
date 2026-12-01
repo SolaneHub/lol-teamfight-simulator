@@ -9,6 +9,7 @@ const ROUTES = [
   { path: '#/bloodletter', name: 'Bloodletter Study Lab' },
   { path: '#/armor-pen', name: 'Armor Pen Study Lab' },
   { path: '#/adc-first-item', name: 'ADC First Item Study Lab' },
+  { path: '#/seraphine', name: 'Seraphine Study Lab' },
 ]
 
 const AATROX_RE = /Aatrox/iu
@@ -23,7 +24,7 @@ const BLACK_CLEAVER_RE = /Black Cleaver/iu
 const SLOT_ONE_RE = /Slot 1/iu
 
 it.describe('Pre-release Smoke Flows', () => {
-  it('all 6 public routes render with zero console errors, pageerrors, or local 404s', async ({
+  it('all 7 public routes render with zero console errors, pageerrors, or local 404s', async ({
     page,
   }) => {
     const consoleErrors: string[] = []
@@ -124,6 +125,42 @@ it.describe('Pre-release Smoke Flows', () => {
     expect(updatedText).not.toBe(initialText)
     expect(consoleErrors).toEqual([])
     expect(pageErrors).toEqual([])
+  })
+
+  it('seraphine study lab renders and interactive slider works without errors', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    const pageErrors: string[] = []
+    const local404s: string[] = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text())
+      }
+    })
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    page.on('response', (res) => {
+      if (res.url().startsWith('http://localhost:4173') && res.status() === 404) {
+        local404s.push(`${res.status()} ${res.url()}`)
+      }
+    })
+
+    await page.goto('#/seraphine')
+    await expect(page.locator('main')).toBeVisible()
+
+    const slider = page.locator('input[type="range"]').first()
+    await expect(slider).toBeVisible()
+    const initialText = await page.locator('main').textContent()
+
+    await slider.fill('150')
+    await slider.dispatchEvent('input')
+
+    await expect(slider).toHaveValue('150')
+    const updatedText = await page.locator('main').textContent()
+    expect(updatedText).not.toBe(initialText)
+    expect(consoleErrors).toEqual([])
+    expect(pageErrors).toEqual([])
+    expect(local404s).toEqual([])
   })
 
   it('end-to-end flow: Draft (Blue & Red) -> Equip Item in Customizer -> Damage Calculator updates', async ({

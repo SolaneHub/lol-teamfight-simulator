@@ -6,6 +6,8 @@ import { computeAdcFirstItemAnalysis } from '@/engine/studies/adcFirstItemMath'
 import { computeArmorPenAnalysis } from '@/engine/studies/armorPenMath'
 import { computeBloodletterAnalysis } from '@/engine/studies/bloodletter/analysis'
 import { computeHeliaAnalysis } from '@/engine/studies/helia/coreMath'
+import { computeSeraphineAnalysis } from '@/engine/studies/seraphine/analysis'
+import { createDefaultSeraphineInput } from '@/engine/studies/seraphine/constants'
 import type { DraftSlot } from '@/types/draft'
 import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
 
@@ -550,6 +552,64 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
       if (typeof ev.shieldAmount === 'number') {
         expect(Number.isFinite(ev.shieldAmount)).toBe(true)
         expect(ev.shieldAmount).toBeGreaterThanOrEqual(0)
+      }
+    }
+  })
+
+  it('computeSeraphineAnalysis: 100 seeded profiles satisfy finiteness and AP/HSP/rank monotonicity', () => {
+    const rng = createSeededRng(0x5e_fa_94_1e)
+    const base = createDefaultSeraphineInput()
+
+    for (let i = 0; i < 100; i++) {
+      const qRank = rng.int(1, 5)
+      const wRank = rng.int(1, 5)
+      const eRank = rng.int(1, 5)
+      const rRank = rng.int(0, 3)
+      const input = {
+        ...base,
+        spellRanks: { q: qRank, w: wRank, e: eRank, r: rRank },
+        targetMr: rng.range(30, 200),
+        targetMissingHpPct: rng.range(0, 100),
+        allyMissingHpPct: rng.range(0, 100),
+        alliesInW: rng.int(1, 5),
+        echoEnabled: rng.next() > 0.3,
+        echoChoice: rng.pick(['QQ', 'WW', 'EE'] as const),
+      }
+
+      const res = computeSeraphineAnalysis(input)
+      assertAllFinite(res, `seraphine[${i}]`)
+
+      // Monotonicity: adding AP (Rabadon's) must not reduce Q/E/R damage or W shield
+      const moreAp = computeSeraphineAnalysis({
+        ...input,
+        items: { ...input.items, rabadonsDeathcap: true },
+      })
+      expect(moreAp.damage.totalComboPostMit).toBeGreaterThanOrEqual(
+        res.damage.totalComboPostMit - 1e-6,
+      )
+      expect(moreAp.healing.wShieldPerAlly).toBeGreaterThanOrEqual(
+        res.healing.wShieldPerAlly - 1e-6,
+      )
+
+      // Monotonicity: adding HSP (Dawncore) must not reduce W shield or heal
+      const moreHsp = computeSeraphineAnalysis({
+        ...input,
+        items: { ...input.items, dawncore: true },
+      })
+      expect(moreHsp.healing.wShieldPerAlly).toBeGreaterThanOrEqual(
+        res.healing.wShieldPerAlly - 1e-6,
+      )
+      expect(moreHsp.healing.wHealPerAlly).toBeGreaterThanOrEqual(res.healing.wHealPerAlly - 1e-6)
+
+      // Monotonicity: higher W rank must not reduce W shield
+      if (wRank < 5) {
+        const higherW = computeSeraphineAnalysis({
+          ...input,
+          spellRanks: { ...input.spellRanks, w: wRank + 1 },
+        })
+        expect(higherW.healing.wShieldPerAlly).toBeGreaterThanOrEqual(
+          res.healing.wShieldPerAlly - 1e-6,
+        )
       }
     }
   })

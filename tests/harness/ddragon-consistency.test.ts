@@ -28,6 +28,9 @@ import {
   computeBloodletterBuildStats,
   VOID_STAFF_AP,
 } from '@/engine/studies/bloodletter/constants'
+import { HELIA_SYNERGY_ITEMS } from '@/engine/studies/helia/constants'
+import { SERAPHINE_BOOT_OPTIONS } from '@/engine/studies/seraphine/constants'
+import { SERAPHINE_ITEMS } from '@/engine/studies/seraphine/items'
 import { loadDDragonDataset } from './helpers/ddragonLoader'
 
 describe('Harness: DDragon <-> Study Labs Consistency Oracle', () => {
@@ -168,5 +171,47 @@ describe('Harness: DDragon <-> Study Labs Consistency Oracle', () => {
     expect(ie.gold.total).toBe(IE_GOLD)
     expect(ie.stats.FlatPhysicalDamageMod ?? 0).toBe(IE_AD)
     expect(ie.stats.FlatCritChanceMod ?? 0).toBe(IE_CRIT)
+  })
+
+  it('Helia Study Lab synergy items match DDragon item.json', () => {
+    // Staff of Flowing Water (6616) includes +40 AP from Rapids passive in study lab specs.
+    const passiveApBonus: Record<string, number> = { '6616': 40 }
+    for (const [id, spec] of Object.entries(HELIA_SYNERGY_ITEMS)) {
+      const item = dataset.items[id]
+      expect(item, `Helia synergy item ${spec.name} (${id}) missing from DDragon`).toBeDefined()
+      expect(
+        (item!.stats.FlatMagicDamageMod ?? 0) + (passiveApBonus[id] ?? 0),
+        `${spec.name} (${id}) AP`,
+      ).toBe(spec.ap ?? 0)
+      expect(item!.stats.FlatHPPoolMod ?? 0, `${spec.name} (${id}) HP`).toBe(spec.hp ?? 0)
+      expect(item!.stats.FlatMPPoolMod ?? 0, `${spec.name} (${id}) Mana`).toBe(spec.mana ?? 0)
+    }
+  })
+
+  it('Seraphine Study Lab items and boots match DDragon item.json', () => {
+    const passiveApBonus: Record<string, number> = { '6616': 40 }
+    for (const [id, spec] of Object.entries(SERAPHINE_ITEMS)) {
+      const item = dataset.items[id]
+      expect(item, `Seraphine item ${spec.name} (${id}) missing from DDragon`).toBeDefined()
+      expect(item!.gold.total, `${spec.name} (${id}) gold`).toBe(spec.gold)
+      expect(
+        (item!.stats.FlatMagicDamageMod ?? 0) + (passiveApBonus[id] ?? 0),
+        `${spec.name} (${id}) AP`,
+      ).toBe(spec.ap ?? 0)
+      expect(item!.stats.FlatHPPoolMod ?? 0, `${spec.name} (${id}) HP`).toBe(spec.hp ?? 0)
+      expect(item!.stats.FlatMPPoolMod ?? 0, `${spec.name} (${id}) Mana`).toBe(spec.mana ?? 0)
+    }
+
+    for (const boot of SERAPHINE_BOOT_OPTIONS) {
+      if (boot.id === 'none') {
+        continue
+      }
+      const item = dataset.items[boot.id]
+      expect(item, `Seraphine boot ${boot.name} (${boot.id}) missing from DDragon`).toBeDefined()
+      expect(item!.gold.total, `${boot.name} (${boot.id}) gold`).toBe(boot.gold)
+      expect(item!.stats.FlatMovementSpeedMod ?? 0, `${boot.name} (${boot.id}) MS`).toBe(
+        boot.moveSpeed,
+      )
+    }
   })
 })
