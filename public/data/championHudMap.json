@@ -1332,7 +1332,7 @@
     ]
   },
   "veigar": {
-    "passive": "veigar_entropy.png",
+    "passive": "veigarbalefulstrike.png",
     "spells": [
       "veigarbalefulstrike.png",
       "veigardarkmatter.png",
