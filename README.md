@@ -3,7 +3,7 @@
 A **League of Legends Teamfight Simulator** built with Vue 3 + TypeScript + Vite.  
 Simulate 5v5 teamfights using real champion data fetched from the Riot Data Dragon API.
 
-> 🚀 **v1.8.1** — Seraphine Study Lab modular decomposition, Seraphine W heal fix, tooltip XSS sanitization, and expanded verification harness!
+> 🚀 **v1.8.2** — Jack Of All Trades adaptive force bonuses aligned with DDragon!
 
 ---
 

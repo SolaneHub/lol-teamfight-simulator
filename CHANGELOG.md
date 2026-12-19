@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-12-19
+
+### Fixed
+
+- **Jack Of All Trades Scaling**: Aligned adaptive force bonuses at 5+ (`+8 AP / +4.8 AD`) and 10+ (`+20 AP / +12 AD`) stacks with DDragon across combat stats, rune stack descriptions, Seraphine Study Lab, and engine tests (`24ca8cc`).
+
 ## [1.8.1] - 2026-12-02
 
 ### Fixed
