@@ -458,15 +458,15 @@ export const calculateStats = (slot: DraftSlot) => {
       bonusHaste += joatStacks
       if (joatStacks >= 10) {
         if (isApAdaptive) {
-          bonusAp += 25
+          bonusAp += 20
         } else {
-          bonusAd += 15
+          bonusAd += 12
         }
       } else if (joatStacks >= 5) {
         if (isApAdaptive) {
-          bonusAp += 10
+          bonusAp += 8
         } else {
-          bonusAd += 6
+          bonusAd += 4.8
         }
       }
     } else if (runeName.includes('celerity')) {

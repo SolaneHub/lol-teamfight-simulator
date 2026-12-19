@@ -606,7 +606,7 @@ describe('Seraphine Study Lab — Damage & Healing/Shielding Engine', () => {
     })
     expect(rAxiom.damage.rPostMit).toBeCloseTo(rBase.damage.rPostMit * 1.08, 1)
 
-    // 3) Jack of All Trades: 0 items => 0 AH & 0 AP; Echoes of Helia (AP, AH, HP, BMR) + Lucidity (flatMs) => 5 stacks => +5 AH & +10 AP
+    // 3) Jack of All Trades: 0 items => 0 AH & 0 AP; Echoes of Helia (AP, AH, HP, BMR) + Lucidity (flatMs) => 5 stacks => +5 AH & +8 AP
     const jackEmpty = computeSeraphineAnalysis({
       ...base,
       runes: { ...createDefaultSeraphineRunePage(), secondaryRune1Id: 8316 },
@@ -620,7 +620,7 @@ describe('Seraphine Study Lab — Damage & Healing/Shielding Engine', () => {
       runes: { ...createDefaultSeraphineRunePage(), secondaryRune1Id: 8316 },
     })
     expect(jack5.stats.runeBonuses.bonusAh).toBe(5)
-    expect(jack5.stats.runeBonuses.bonusAp).toBe(10)
+    expect(jack5.stats.runeBonuses.bonusAp).toBe(8)
 
     // 4) Celerity (+1% MS + 7% flat bonus MS)
     const cel = computeSeraphineAnalysis({

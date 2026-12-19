@@ -614,21 +614,21 @@ describe('Stackable Runes Dynamic Stats Scaling', () => {
     expect(stats4?.abilityHaste.total).toBe(4)
     expect(stats4?.ap.bonus).toBe(0)
 
-    // 5 stacks: +5 AH, +10 AP (Mage adaptive)
+    // 5 stacks: +5 AH, +8 AP (Mage adaptive)
     const slot5 = createSlot(mockChampionAp, [joat], 1, {
       runeStacks: { jackOfAllTrades: 5 },
     })
     const stats5 = calculateStats(slot5)
     expect(stats5?.abilityHaste.total).toBe(5)
-    expect(stats5?.ap.bonus).toBe(10)
+    expect(stats5?.ap.bonus).toBe(8)
 
-    // 10 stacks: +10 AH, +25 AP
+    // 10 stacks: +10 AH, +20 AP
     const slot10 = createSlot(mockChampionAp, [joat], 1, {
       runeStacks: { jackOfAllTrades: 10 },
     })
     const stats10 = calculateStats(slot10)
     expect(stats10?.abilityHaste.total).toBe(10)
-    expect(stats10?.ap.bonus).toBe(25)
+    expect(stats10?.ap.bonus).toBe(20)
   })
 
   it('scales Gathering Storm adaptive stats across 10-minute intervals', () => {

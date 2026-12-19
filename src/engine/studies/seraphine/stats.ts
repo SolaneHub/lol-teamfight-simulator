@@ -236,13 +236,13 @@ function computeRuneStatBonuses(
 
   // Inspiration minor runes
   if (hasRune(runes, 8316)) {
-    // Official Wiki: Jack Of All Trades grants +1 AH per unique innate item/boot stat,
-    // +10 AP at 5+ stacks, and +25 AP at 10+ stacks.
+    // DDragon: Jack Of All Trades grants +1 AH per unique innate item/boot stat,
+    // +8 Adaptive Force (+8 AP) at 5+ stacks, and +20 Adaptive Force (+20 AP) at 10+ stacks.
     bonusAh += jackStacks
     if (jackStacks >= 10) {
-      bonusAp += 25
+      bonusAp += 20
     } else if (jackStacks >= 5) {
-      bonusAp += 10
+      bonusAp += 8
     }
   }
   if (hasRune(runes, 8345)) {

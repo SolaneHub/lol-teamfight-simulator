@@ -92,7 +92,7 @@ export const STACKABLE_RUNES: Record<string, Omit<StackableRuneInfo, 'key'>> = {
     max: 10,
     default: 5,
     description: (s) =>
-      `+${s} AH${s >= 10 ? ' (+25 AP / 15 AD)' : s >= 5 ? ' (+10 AP / 6 AD)' : ''}`,
+      `+${s} AH${s >= 10 ? ' (+20 AP / 12 AD)' : s >= 5 ? ' (+8 AP / 4.8 AD)' : ''}`,
   },
   gatheringStorm: {
     name: 'Gathering Storm',
