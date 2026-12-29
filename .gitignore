@@ -16,17 +16,6 @@ coverage
 scripts/.bin/
 *.exe
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-!.vscode/settings.json
-.idea
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
 *.tsbuildinfo
 
 # Personal notes
