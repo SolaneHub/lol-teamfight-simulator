@@ -1,21 +1,10 @@
 ﻿export type Milestone = 1 | 2 | 3 | 4
 
 export type CompPresetId =
-  | 'squishy'
-  | 'bruiser'
-  | 'front_to_back'
-  | 'drain'
-  | 'soloq_chaos'
-  | 'full_tank'
+  'squishy' | 'bruiser' | 'front_to_back' | 'drain' | 'soloq_chaos' | 'full_tank'
 
 export type EnemyArchetype =
-  | 'tank'
-  | 'bruiser'
-  | 'drain_fighter'
-  | 'assassin'
-  | 'mage'
-  | 'marksman'
-  | 'enchanter'
+  'tank' | 'bruiser' | 'drain_fighter' | 'assassin' | 'mage' | 'marksman' | 'enchanter'
 
 export type HealingLevelPreset = 'low' | 'medium' | 'high'
 export type BurstThreatPreset = 'low' | 'medium' | 'high'

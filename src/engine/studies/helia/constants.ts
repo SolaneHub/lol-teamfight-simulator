@@ -88,12 +88,7 @@ export const HELIA_TIERS = ['Z', 'S', 'A', 'B', 'C', 'D', 'E', 'F', 'G'] as cons
 export type HeliaTier = (typeof HELIA_TIERS)[number]
 
 export type HeliaSupportQuestItem =
-  | 'none'
-  | 'dream_maker'
-  | 'zazzak'
-  | 'bloodsong'
-  | 'solstice_sleigh'
-  | 'celestial_opposition'
+  'none' | 'dream_maker' | 'zazzak' | 'bloodsong' | 'solstice_sleigh' | 'celestial_opposition'
 
 export interface HeliaSynergies {
   echoesOfHelia?: boolean
