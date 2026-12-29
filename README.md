@@ -58,7 +58,8 @@ pnpm lint
 ## 📁 Project Structure
 
 ```
-docs/              # Project tracking & status matrices
+docs/              # Documentation & tracking matrices
+├── ARCHITECTURE.md # Architecture overview & engineering invariants
 └── status/        # Champions (173) & Items (203) implementation matrices
 src/
 ├── assets/        # Static assets
@@ -91,4 +92,4 @@ We maintain exhaustive implementation registries for champions, abilities, items
 
 ## 📜 License
 
-MIT — feel free to fork and experiment!
+[MIT License (with Attribution)](LICENSE) — see the LICENSE file for details.
