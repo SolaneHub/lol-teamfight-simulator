@@ -542,9 +542,9 @@ export function computeRealChampionPreMitDps(
           // W Rebuttal: retaliatory magic missiles (~50% projectile block proc rate)
           effectiveRawDmg = (40 + 25 * (rank - 1) + 0.35 * buildStats.bonusAp) * 0.5
         } else if (i === 2) {
-          // E Solar Snare: direct orb (60..220 + 50% AP) + ~1.5s DoT (16..56 + 12% AP per sec)
-          const orbDmg = 60 + 40 * (rank - 1) + 0.5 * buildStats.bonusAp
-          const dotDmg = (16 + 10 * (rank - 1) + 0.12 * buildStats.bonusAp) * 1.5
+          // E Solar Snare (16.23.1): direct orb (60..240 + 70% AP) + ~1.5s DoT (16..64 + 8% AP per sec)
+          const orbDmg = 60 + 45 * (rank - 1) + 0.7 * buildStats.bonusAp
+          const dotDmg = (16 + 12 * (rank - 1) + 0.08 * buildStats.bonusAp) * 1.5
           effectiveRawDmg = orbDmg + dotDmg
         }
       }
