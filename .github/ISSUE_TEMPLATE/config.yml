@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "📖 Architecture & Documentation"
+    url: "https://github.com/SolaneHub/lol-teamfight-simulator/blob/main/docs/ARCHITECTURE.md"
+    about: "Read the architecture overview and engineering invariants."
+  - name: "📊 Champions, Items & Runes Status"
+    url: "https://github.com/SolaneHub/lol-teamfight-simulator/tree/main/docs/status"
+    about: "Check implementation coverage before requesting a champion, item, or rune."

@@ -1,0 +1,70 @@
+name: "🐛 Bug Report"
+description: "Report unexpected simulation math, UI bugs, or Data Dragon / patch discrepancies"
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please check existing issues first to avoid duplicates.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      description: Which part of LoL Teamfight Simulator is affected?
+      options:
+        - Combat / Simulation Engine
+        - Champion / Ability Implementation
+        - Items / Runes
+        - Study Labs
+        - UI / Draft / Team Builder
+        - Data Dragon / Patch Pipeline
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App / Patch Version
+      description: App version (e.g. v1.8.1) and LoL patch if relevant (e.g. 16.x.1).
+      placeholder: "v1.8.1 / patch latest"
+    validations:
+      required: false
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment
+      description: Where did you encounter the bug?
+      options:
+        - GitHub Pages (solanehub.github.io/lol-teamfight-simulator)
+        - Local dev server (pnpm dev)
+        - Local production preview (pnpm build && pnpm preview)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description of the Problem
+      description: A clear and concise description of what happened vs. what you expected.
+      placeholder: "When simulating Seraphine W shield/heal..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: How can maintainers reproduce this?
+      placeholder: |
+        1. Select champions...
+        2. Equip items / runes...
+        3. Run simulation and observe...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Browser Console / Test Output
+      description: Paste any relevant errors, stack traces, or screenshots if available.
+      render: shell
+    validations:
+      required: false
