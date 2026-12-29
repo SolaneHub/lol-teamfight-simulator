@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3] - 2026-12-29
+
+### Changed
+
+- **CI & Automation**: Hardened `patch-update.yml` (concurrency group, least-privilege permissions, patch-aware PR titles, and rework issue deduplication), added grouped Dependabot config, Dependabot auto-merge workflow for passing minor/patch PRs, and GitHub issue templates.
+- **Documentation & Governance**: Added `LICENSE` and `SECURITY.md`, relocated `ARCHITECTURE.md` to `docs/ARCHITECTURE.md`, and updated `README.md` structure and license links.
+- **Repository Config**: Removed `.editorconfig`, `.vscode/` settings/extensions, and the redundant editor block in `.gitignore`.
+
 ## [1.8.2] - 2026-12-19
 
 ### Fixed
