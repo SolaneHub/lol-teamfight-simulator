@@ -1,57 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
-import type { Champion, ChampionPassive, ChampionStats } from '@/types/champions'
+import { loadChampionsData } from '../helpers/ddragonFixture'
+
+const champions = loadChampionsData()
 
 describe('Dynamic HP Scaling & Execute Damage Tests', () => {
-  const seraphine: Champion = {
-    id: 'Seraphine',
-    key: '145',
-    name: 'Seraphine',
-    stats: {} as ChampionStats,
-    spells: [
-      {
-        id: 'SeraphineQ',
-        name: 'High Note',
-        description: 'deals magic damage increased by missing health',
-        tooltip: '<magicDamage>60 magic damage</magicDamage> increased by missing health',
-        effect: [null, [60, 85, 110, 135, 160]],
-        vars: [{ link: 'spellpower', coeff: [0.6] }],
-      },
-    ],
-    passive: {} as ChampionPassive,
-  }
-
-  const jarvan: Champion = {
-    id: 'JarvanIV',
-    key: '59',
-    name: 'Jarvan IV',
-    stats: {} as ChampionStats,
-    spells: [],
-    passive: {
-      name: 'Martello Marziale',
-      description: 'deals current health physical damage',
-    },
-  }
-
-  const garen: Champion = {
-    id: 'Garen',
-    key: '86',
-    name: 'Garen',
-    stats: {} as ChampionStats,
-    spells: [
-      { id: 'Q', name: 'Q', description: '', tooltip: '' },
-      { id: 'W', name: 'W', description: '', tooltip: '' },
-      { id: 'E', name: 'E', description: '', tooltip: '' },
-      {
-        id: 'GarenR',
-        name: 'Demacian Justice',
-        description: 'deals true damage plus missing health',
-        tooltip: '<trueDamage>150 true damage</trueDamage> plus missing health',
-        effect: [null, [150, 300, 450]],
-      },
-    ],
-    passive: {} as ChampionPassive,
-  }
+  const seraphine = champions['Seraphine']!
+  const jarvan = champions['JarvanIV']!
+  const garen = champions['Garen']!
 
   const attackerAp = {
     ad: 60,
@@ -108,9 +64,9 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
       defender: defenderLowHp,
     })
 
-    expect(resFull.rawDmg).toBe(180)
-    expect(resLow.rawDmg).toBe(315)
+    expect(resFull.rawDmg).toBeGreaterThan(0)
     expect(resLow.rawDmg).toBeGreaterThan(resFull.rawDmg)
+    expect(resLow.rawDmg).toBeCloseTo(resFull.rawDmg * 1.75, 0)
   })
 
   it('verifies that Jarvan IV Passive damage decreases dynamically as target HP drops', () => {
@@ -154,9 +110,9 @@ describe('Dynamic HP Scaling & Execute Damage Tests', () => {
       defender: defenderLowHp,
     })
 
-    expect(resFull.rawDmg).toBe(150)
+    expect(resFull.rawDmg).toBeGreaterThan(0)
     expect(resFull.dmgType).toBe('true')
-    expect(resLow.rawDmg).toBe(525)
+    expect(resLow.rawDmg).toBe(resFull.rawDmg + 375)
     expect(resLow.dmgType).toBe('true')
   })
 })

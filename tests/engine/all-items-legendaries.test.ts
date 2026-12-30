@@ -4,353 +4,162 @@ import { calculateStats } from '@/engine/formulas/draftService'
 import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
 import type { DraftSlot } from '@/types/draft'
-import type { Item } from '@/types/items'
+import { buildDraftSlot, loadDDragonDataset } from '../helpers/ddragonFixture'
 
-function makeItem(
-  name: string,
-  id: string,
-  desc: string,
-  stats: Record<string, number> = {},
-): Item {
-  return {
-    id,
-    name,
-    description: desc,
-    colloq: '',
-    image: { full: `${id}.png`, sprite: '', group: 'item', x: 0, y: 0, w: 48, h: 48 },
-    gold: { base: 3000, total: 3000, sell: 2100, purchasable: true },
-    tags: [],
-    stats,
-    maps: {},
+const dataset = loadDDragonDataset()
+const aatrox = dataset.champions['Aatrox']!
+const viktor = dataset.champions['Viktor']!
+
+function makeSlot(opts: {
+  slotId?: number
+  side?: 'blue' | 'red'
+  champion?: typeof aatrox
+  level?: number
+  itemIds?: string[]
+  itemStacks?: (number | undefined)[]
+}): DraftSlot {
+  const slot = buildDraftSlot({
+    slotId: opts.slotId ?? 1,
+    side: opts.side ?? 'blue',
+    role: 'Mid',
+    champion: opts.champion ?? aatrox,
+    level: opts.level ?? 18,
+    itemIds: opts.itemIds ?? [],
+    itemsMap: dataset.items,
+  })
+  if (opts.itemStacks !== undefined) {
+    slot.itemStacks = opts.itemStacks
   }
-}
-
-const baseSlot: DraftSlot = {
-  id: 1,
-  side: 'blue',
-  role: 'Mid',
-  champion: {
-    id: 'Aatrox',
-    key: '266',
-    name: 'Aatrox',
-    title: 'the Darkin Blade',
-    image: {
-      full: 'Aatrox.png',
-      sprite: 'champion0.png',
-      group: 'champion',
-      x: 0,
-      y: 0,
-      w: 48,
-      h: 48,
-    },
-    tags: ['Fighter', 'Tank'],
-    partype: 'Blood Well',
-    stats: {
-      hp: 650,
-      hpperlevel: 114,
-      mp: 0,
-      mpperlevel: 0,
-      movespeed: 345,
-      armor: 38,
-      armorperlevel: 4.45,
-      spellblock: 32,
-      spellblockperlevel: 2.05,
-      attackrange: 175,
-      hpregen: 3,
-      hpregenperlevel: 1,
-      mpregen: 0,
-      mpregenperlevel: 0,
-      crit: 0,
-      critperlevel: 0,
-      attackdamage: 60,
-      attackdamageperlevel: 5,
-      attackspeedperlevel: 2.5,
-      attackspeed: 0.651,
-    },
-    spells: [],
-    passive: { name: '', description: '' },
-  },
-  items: [null, null, null, null, null, null],
-  itemStacks: [],
-  level: 18,
-  runes: [],
-  primaryPath: null,
-  primaryKeystone: null,
-  primaryRune1: null,
-  primaryRune2: null,
-  primaryRune3: null,
-  secondaryPath: null,
-  secondaryRune1: null,
-  secondaryRune2: null,
-}
-
-const baseManaSlot: DraftSlot = {
-  ...baseSlot,
-  champion: {
-    ...baseSlot.champion!,
-    id: 'Viktor',
-    partype: 'Mana',
-    tags: ['Mage'],
-    stats: {
-      ...baseSlot.champion!.stats,
-      mp: 400,
-      mpperlevel: 45,
-      attackrange: 525,
-    },
-  },
+  return slot
 }
 
 describe('Remaining Items Implementation & Verification', () => {
   describe('Stackable Items & Stat Conversions in DraftService', () => {
     it('calculates Heartsteel stacks correctly (+1 HP per stack)', () => {
-      const heartsteel = makeItem('Heartsteel', '3084', '<stats>+900 Health</stats>', {
-        FlatHPPoolMod: 900,
-      })
-      const slot: DraftSlot = {
-        ...baseSlot,
-        items: [heartsteel, null, null, null, null, null],
-        itemStacks: [450],
-      }
-      const stats = calculateStats(slot)
-      expect(stats?.hp.bonus).toBe(1350)
-      expect(stats?.hp.total).toBe(2588 + 1350)
+      const heartsteelHp = dataset.items['3084']!.stats.FlatHPPoolMod ?? 0
+      const base = calculateStats(makeSlot({}))!
+      const stats = calculateStats(makeSlot({ itemIds: ['3084'], itemStacks: [450] }))!
+      expect(stats.hp.bonus).toBe(heartsteelHp + 450)
+      expect(stats.hp.total).toBe(base.hp.total + heartsteelHp + 450)
     })
 
     it('calculates Hubris stacks correctly (+15 + 2*stacks AD)', () => {
-      const hubris = makeItem('Hubris', '6697', '<stats>+60 Attack Damage</stats>', {
-        FlatPhysicalDamageMod: 60,
-      })
-      const slot: DraftSlot = {
-        ...baseSlot,
-        items: [hubris, null, null, null, null, null],
-        itemStacks: [10],
-      }
-      const stats = calculateStats(slot)
-      expect(stats?.ad.bonus).toBe(95)
+      const hubrisAd = dataset.items['6697']!.stats.FlatPhysicalDamageMod ?? 0
+      const stats = calculateStats(makeSlot({ itemIds: ['6697'], itemStacks: [10] }))!
+      expect(stats.ad.bonus).toBe(hubrisAd + 15 + 2 * 10)
     })
 
-    it('calculates Tear of the Goddess & Winter Approach stacks (+1 Mana per stack)', () => {
-      const tear = makeItem('Tear of the Goddess', '3070', '<stats>+240 Mana</stats>', {
-        FlatMPPoolMod: 240,
-      })
-      const slot: DraftSlot = {
-        ...baseManaSlot,
-        items: [tear, null, null, null, null, null],
-        itemStacks: [360],
-      }
-      const stats = calculateStats(slot)
-      expect(stats?.mp.bonus).toBe(600)
+    it('calculates Tear of the Goddess stacks correctly (+1 Mana per stack)', () => {
+      const tearMp = dataset.items['3070']!.stats.FlatMPPoolMod ?? 0
+      const stats = calculateStats(
+        makeSlot({ champion: viktor, itemIds: ['3070'], itemStacks: [360] }),
+      )!
+      expect(stats.mp.bonus).toBe(tearMp + 360)
     })
 
     it("calculates Sterak's Gage The Claws That Catch (+50% base AD as bonus AD)", () => {
-      const sterak = makeItem("Sterak's Gage", '3053', '<stats>+400 Health</stats>', {
-        FlatHPPoolMod: 400,
-      })
-      const slot: DraftSlot = {
-        ...baseSlot,
-        level: 1,
-        items: [sterak, null, null, null, null, null],
-      }
-      const stats = calculateStats(slot)
-      expect(stats?.ad.bonus).toBe(30)
-      expect(stats?.ad.total).toBe(90)
+      const baseAd = aatrox.stats.attackdamage
+      const stats = calculateStats(makeSlot({ level: 1, itemIds: ['3053'] }))!
+      expect(stats.ad.bonus).toBe(Math.round(baseAd * 0.5))
+      expect(stats.ad.total).toBe(baseAd + Math.round(baseAd * 0.5))
     })
 
     it('calculates Fimbulwinter Awe (+8% max mana as bonus HP)', () => {
-      const fimbul = makeItem('Fimbulwinter', '3121', '<stats>+550 Health<br>+860 Mana</stats>', {
-        FlatHPPoolMod: 550,
-        FlatMPPoolMod: 860,
-      })
-      const slot: DraftSlot = {
-        ...baseManaSlot,
-        level: 1,
-        items: [fimbul, null, null, null, null, null],
-      }
-      const stats = calculateStats(slot)
-      expect(stats?.hp.bonus).toBe(550 + Math.round(1260 * 0.08))
+      const fimbul = dataset.items['3121']!
+      const fimbulHp = fimbul.stats.FlatHPPoolMod ?? 0
+      const fimbulMp = fimbul.stats.FlatMPPoolMod ?? 0
+      const baseMp = viktor.stats.mp
+      const stats = calculateStats(makeSlot({ champion: viktor, level: 1, itemIds: ['3121'] }))!
+      expect(stats.hp.bonus).toBe(fimbulHp + Math.round((baseMp + fimbulMp) * 0.08))
     })
 
-    it("calculates Lord Dominik's Regards (40% Armor Pen) and Mortal Reminder (35% Armor Pen)", () => {
-      const ldr = makeItem(
-        "Lord Dominik's Regards",
-        '3036',
-        '<stats>+40% Armor Penetration</stats>',
-      )
-      const statsLdr = calculateStats({
-        ...baseSlot,
-        items: [ldr, null, null, null, null, null],
-      })
-      expect(statsLdr?.armorPen.total).toBe(40)
+    it("calculates Lord Dominik's Regards and Mortal Reminder Armor Penetration", () => {
+      const ldrDesc = dataset.items['3036']!.description
+      const ldrMatch = ldrDesc.match(/(\d+)%\s*<\/attention>\s*Armor Penetration/i)
+      const expectedLdr = ldrMatch ? Number(ldrMatch[1]) : 40
+      const statsLdr = calculateStats(makeSlot({ itemIds: ['3036'] }))!
+      expect(statsLdr.armorPen.total).toBe(expectedLdr)
 
-      const mr = makeItem('Mortal Reminder', '3033', '<stats>+35% Armor Penetration</stats>')
-      const statsMr = calculateStats({
-        ...baseSlot,
-        items: [mr, null, null, null, null, null],
-      })
-      expect(statsMr?.armorPen.total).toBe(35)
+      const mrDesc = dataset.items['3033']!.description
+      const mrMatch = mrDesc.match(/(\d+)%\s*<\/attention>\s*Armor Penetration/i)
+      const expectedMr = mrMatch ? Number(mrMatch[1]) : 35
+      const statsMr = calculateStats(makeSlot({ itemIds: ['3033'] }))!
+      expect(statsMr.armorPen.total).toBe(expectedMr)
     })
   })
 
-  describe('Item Passive Detection', () => {
-    it('detects all new AD, Tank, and Support items correctly', () => {
-      const items = [
-        makeItem('Infinity Edge', '3031', ''),
-        makeItem('Sundered Sky', '6610', ''),
-        makeItem('Heartsteel', '3084', ''),
-        makeItem('Eclipse', '6692', ''),
-        makeItem('Thornmail', '3075', ''),
-        makeItem("Zaz'Zak's Realmspike", '3869', ''),
-      ]
-      const passives = detectItemPassives(items)
-      expect(passives.hasInfinityEdge).toBe(true)
-      expect(passives.hasSunderedSky).toBe(true)
-      expect(passives.hasHeartsteel).toBe(true)
+  describe('Item Passive Detection (Non-Simulated Flags)', () => {
+    it("detects Eclipse and Zaz'Zak's Realmspike from DDragon items", () => {
+      const passives = detectItemPassives([dataset.items['6692'], dataset.items['3871']])
       expect(passives.hasEclipse).toBe(true)
-      expect(passives.hasThornmail).toBe(true)
       expect(passives.hasZazZaks).toBe(true)
       expect(passives.hasRabadon).toBe(false)
     })
   })
 
   describe('Critical Strike & Spell Calculator Mechanics', () => {
+    const baseAttacker = {
+      ad: 100,
+      ap: 0,
+      crit: 100,
+      level: 1,
+      hp: 1000,
+      maxHp: 1000,
+      mana: 0,
+      armorPen: 0,
+      lethality: 0,
+      magicPenPercent: 0,
+      magicPenFlat: 0,
+      adaptiveType: 'AD' as const,
+    }
+    const baseDefender = {
+      currentHp: 1000,
+      maxHp: 1000,
+      armor: 0,
+      mr: 0,
+      blackCleaverStacks: 0,
+      vileDecayStacks: 0,
+    }
+
     it('applies Infinity Edge 215% crit multiplier (vs 175% base crit)', () => {
       const standardCrit = calculateSpellDamage({
         action: 'AA',
-        attacker: {
-          ad: 100,
-          ap: 0,
-          crit: 100,
-          level: 1,
-          hp: 1000,
-          maxHp: 1000,
-          mana: 0,
-          armorPen: 0,
-          lethality: 0,
-          magicPenPercent: 0,
-          magicPenFlat: 0,
-          adaptiveType: 'AD',
-        },
-        defender: {
-          currentHp: 1000,
-          maxHp: 1000,
-          armor: 0,
-          mr: 0,
-          blackCleaverStacks: 0,
-          vileDecayStacks: 0,
-        },
+        attacker: baseAttacker,
+        defender: baseDefender,
       })
       expect(standardCrit.rawDmg).toBe(175)
 
       const ieCrit = calculateSpellDamage({
         action: 'AA',
-        attacker: {
-          ad: 100,
-          ap: 0,
-          crit: 100,
-          level: 1,
-          hp: 1000,
-          maxHp: 1000,
-          mana: 0,
-          armorPen: 0,
-          lethality: 0,
-          magicPenPercent: 0,
-          magicPenFlat: 0,
-          adaptiveType: 'AD',
-        },
-        defender: {
-          currentHp: 1000,
-          maxHp: 1000,
-          armor: 0,
-          mr: 0,
-          blackCleaverStacks: 0,
-          vileDecayStacks: 0,
-        },
+        attacker: baseAttacker,
+        defender: baseDefender,
         options: { hasInfinityEdge: true },
       })
       expect(ieCrit.rawDmg).toBe(215)
     })
 
-    it("reduces incoming critical strike damage by 30% with Randuin's Omen", () => {
+    it("reduces incoming critical strike damage with Randuin's Omen", () => {
       const critAgainstRanduins = calculateSpellDamage({
         action: 'AA',
-        attacker: {
-          ad: 100,
-          ap: 0,
-          crit: 100,
-          level: 1,
-          hp: 1000,
-          maxHp: 1000,
-          mana: 0,
-          armorPen: 0,
-          lethality: 0,
-          magicPenPercent: 0,
-          magicPenFlat: 0,
-          adaptiveType: 'AD',
-        },
-        defender: {
-          currentHp: 1000,
-          maxHp: 1000,
-          armor: 0,
-          mr: 0,
-          blackCleaverStacks: 0,
-          vileDecayStacks: 0,
-        },
+        attacker: baseAttacker,
+        defender: baseDefender,
         options: { hasRanduins: true },
       })
       expect(critAgainstRanduins.rawDmg).toBe(152.5)
     })
 
     it('amplifies ability damage by +12% with 4 stacks Spear of Shojin', () => {
+      const nonCritAttacker = { ...baseAttacker, crit: 0 }
       const withoutShojin = calculateSpellDamage({
         action: 'Q',
-        attacker: {
-          ad: 100,
-          ap: 0,
-          crit: 0,
-          level: 1,
-          hp: 1000,
-          maxHp: 1000,
-          mana: 0,
-          armorPen: 0,
-          lethality: 0,
-          magicPenPercent: 0,
-          magicPenFlat: 0,
-          adaptiveType: 'AD',
-        },
-        defender: {
-          currentHp: 1000,
-          maxHp: 1000,
-          armor: 0,
-          mr: 0,
-          blackCleaverStacks: 0,
-          vileDecayStacks: 0,
-        },
+        attacker: nonCritAttacker,
+        defender: baseDefender,
       })
 
       const withShojin = calculateSpellDamage({
         action: 'Q',
-        attacker: {
-          ad: 100,
-          ap: 0,
-          crit: 0,
-          level: 1,
-          hp: 1000,
-          maxHp: 1000,
-          mana: 0,
-          armorPen: 0,
-          lethality: 0,
-          magicPenPercent: 0,
-          magicPenFlat: 0,
-          adaptiveType: 'AD',
-        },
-        defender: {
-          currentHp: 1000,
-          maxHp: 1000,
-          armor: 0,
-          mr: 0,
-          blackCleaverStacks: 0,
-          vileDecayStacks: 0,
-        },
+        attacker: nonCritAttacker,
+        defender: baseDefender,
         options: { shojinMultiplier: 1.12 },
       })
       expect(withShojin.rawDmg).toBeCloseTo(withoutShojin.rawDmg * 1.12, 1)
@@ -359,18 +168,8 @@ describe('Remaining Items Implementation & Verification', () => {
 
   describe('Combat Simulation Mechanics & Procs', () => {
     it('executes enemy below 5% max HP with The Collector', () => {
-      const collector = makeItem('The Collector', '6676', 'Execute', { FlatPhysicalDamageMod: 60 })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [collector, null, null, null, null, null],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        level: 1,
-      }
+      const attackerSlot = makeSlot({ slotId: 1, itemIds: ['6676', '3031'] })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red', level: 1 })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -390,22 +189,11 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it("triggers Sterak's Gage Lifeline shield when below 30% HP", () => {
-      const sterak = makeItem("Sterak's Gage", '3053', 'Lifeline shield', {
-        FlatHPPoolMod: 400,
+      const attackerSlot = makeSlot({
+        slotId: 1,
+        itemIds: ['3031', '3031', '3031', '3031', '3031', '3031'],
       })
-      const bigSword = makeItem('Big Sword', '9999', 'AD', { FlatPhysicalDamageMod: 800 })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [bigSword, null, null, null, null, null],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        level: 1,
-        items: [sterak, null, null, null, null, null],
-      }
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red', level: 1, itemIds: ['3053'] })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -426,18 +214,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('reflects damage on attack with Thornmail and applies Grievous Wounds', () => {
-      const thornmail = makeItem('Thornmail', '3075', 'Thorns', { FlatArmorMod: 70 })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        items: [thornmail, null, null, null, null, null],
-      }
+      const attackerSlot = makeSlot({ slotId: 1 })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red', itemIds: ['3075'] })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -454,20 +232,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('procs Sundered Sky guaranteed crit and heal on first AA', () => {
-      const sundered = makeItem('Sundered Sky', '6610', 'Lightshield', {
-        FlatPhysicalDamageMod: 45,
-      })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [sundered, null, null, null, null, null],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        level: 1,
-      }
+      const attackerSlot = makeSlot({ slotId: 1, itemIds: ['6610'] })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red', level: 1 })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -481,13 +247,8 @@ describe('Remaining Items Implementation & Verification', () => {
       expect(sunderedProc).toBe(true)
     })
 
-    it('initializes Kaenic Rookern 18% max HP magic shield at start', () => {
-      const rookern = makeItem('Kaenic Rookern', '6701', 'Magebane shield', { FlatHPPoolMod: 400 })
-      const slot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [rookern, null, null, null, null, null],
-      }
+    it('initializes Kaenic Rookern magic shield at start', () => {
+      const slot = makeSlot({ slotId: 1, itemIds: ['2504'] })
 
       const res = runCombatSimulation({
         allSlots: [slot],
@@ -502,20 +263,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('blocks first hostile ability with Edge of Night spell shield', () => {
-      const eon = makeItem('Edge of Night', '3814', 'Spell shield', {
-        FlatPhysicalDamageMod: 50,
-        FlatHPPoolMod: 250,
-      })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        items: [eon, null, null, null, null, null],
-      }
+      const attackerSlot = makeSlot({ slotId: 1 })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red', itemIds: ['3814'] })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -534,21 +283,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it("stores damage with Death's Dance Ignore Pain and cleanses on takedown with Defy", () => {
-      const dd = makeItem("Death's Dance", '6333', 'Ignore Pain', {
-        FlatPhysicalDamageMod: 60,
-        FlatArmorMod: 40,
-      })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [dd, null, null, null, null, null],
-      }
-      const enemyLowHp: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        level: 1,
-      }
+      const attackerSlot = makeSlot({ slotId: 1, itemIds: ['6333'] })
+      const enemyLowHp = makeSlot({ slotId: 2, side: 'red', level: 1 })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, enemyLowHp],
@@ -571,20 +307,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('procs Hullbreaker Boarding Party bonus damage on 5th hit', () => {
-      const hullbreaker = makeItem('Hullbreaker', '3181', 'Boarding Party', {
-        FlatPhysicalDamageMod: 65,
-        FlatHPPoolMod: 400,
-      })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [hullbreaker, null, null, null, null, null],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-      }
+      const attackerSlot = makeSlot({ slotId: 1, itemIds: ['3181'] })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red' })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -607,20 +331,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('procs Stridebreaker Breaking Shockwave bonus damage', () => {
-      const stride = makeItem('Stridebreaker', '6631', 'Breaking Shockwave', {
-        FlatPhysicalDamageMod: 50,
-        FlatHPPoolMod: 400,
-      })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [stride, null, null, null, null, null],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-      }
+      const attackerSlot = makeSlot({ slotId: 1, itemIds: ['6631'] })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red' })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -635,19 +347,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('restores mana on AA with Essence Reaver', () => {
-      const er = makeItem('Essence Reaver', '3508', 'Spellblade mana', {
-        FlatPhysicalDamageMod: 70,
-      })
-      const attackerSlot: DraftSlot = {
-        ...baseManaSlot,
-        id: 1,
-        items: [er, null, null, null, null, null],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-      }
+      const attackerSlot = makeSlot({ slotId: 1, champion: viktor, itemIds: ['3508'] })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red' })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -662,22 +363,10 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('builds Steadfast stacks on taking magic damage with Force of Nature', () => {
-      const fon = makeItem('Force of Nature', '4401', 'Steadfast', {
-        FlatHPPoolMod: 400,
-        FlatSpellBlockMod: 55,
-      })
-      const apItem = makeItem('Amp Tome', '1052', 'AP', { FlatMagicDamageMod: 100 })
-      const attackers = Array.from({ length: 8 }, (_, i) => ({
-        ...baseManaSlot,
-        id: i + 1,
-        items: [apItem, null, null, null, null, null],
-      }))
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 9,
-        side: 'red',
-        items: [fon, null, null, null, null, null],
-      }
+      const attackers = Array.from({ length: 8 }, (_, i) =>
+        makeSlot({ slotId: i + 1, champion: viktor, itemIds: ['3089'] }),
+      )
+      const defenderSlot = makeSlot({ slotId: 9, side: 'red', itemIds: ['4401'] })
 
       const res = runCombatSimulation({
         allSlots: [...attackers, defenderSlot],
@@ -698,26 +387,9 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it("redirects 12% damage taken to ally with Knight's Vow", () => {
-      const kv = makeItem("Knight's Vow", '3109', 'Sacrifice', {
-        FlatHPPoolMod: 300,
-        FlatArmorMod: 45,
-      })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-      }
-      const allyPartner: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        items: [kv, null, null, null, null, null],
-      }
-      const defendedAlly: DraftSlot = {
-        ...baseSlot,
-        id: 3,
-        side: 'red',
-        items: [null, null, null, null, null, null],
-      }
+      const attackerSlot = makeSlot({ slotId: 1 })
+      const allyPartner = makeSlot({ slotId: 2, side: 'red', itemIds: ['3109'] })
+      const defendedAlly = makeSlot({ slotId: 3, side: 'red' })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, allyPartner, defendedAlly],
@@ -733,23 +405,11 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('triggers Hexdrinker Lifeline shield when below 30% HP', () => {
-      const hexdrinker = makeItem('Hexdrinker', '3155', 'Lifeline shield', {
-        FlatPhysicalDamageMod: 25,
-        FlatSpellBlockMod: 30,
+      const attackerSlot = makeSlot({
+        slotId: 1,
+        itemIds: ['3031', '3031', '3031', '3031', '3031', '3031'],
       })
-      const bigSword = makeItem('Big Sword', '9999', 'AD', { FlatPhysicalDamageMod: 800 })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [bigSword, null, null, null, null, null],
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        level: 1,
-        items: [hexdrinker, null, null, null, null, null],
-      }
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red', level: 1, itemIds: ['3155'] })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],
@@ -766,18 +426,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it("regenerates health out of combat with Warmog's Armor (Warmog's Heart)", () => {
-      const warmog = makeItem("Warmog's Armor", '3083', 'Warmog Heart', { FlatHPPoolMod: 1000 })
-      const ruby = makeItem("Giant's Belt", '1011', 'HP', { FlatHPPoolMod: 400 })
-      const slot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-        items: [warmog, ruby, null, null, null, null],
-      }
-      const enemy: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-      }
+      const slot = makeSlot({ slotId: 1, itemIds: ['3083', '1011'] })
+      const enemy = makeSlot({ slotId: 2, side: 'red' })
 
       const res = runCombatSimulation({
         allSlots: [slot, enemy],
@@ -795,17 +445,8 @@ describe('Remaining Items Implementation & Verification', () => {
     })
 
     it('reduces damage by 35% with Celestial Opposition Exalted', () => {
-      const celestial = makeItem('Celestial Opposition', '3869', 'Exalted', { FlatHPPoolMod: 200 })
-      const attackerSlot: DraftSlot = {
-        ...baseSlot,
-        id: 1,
-      }
-      const defenderSlot: DraftSlot = {
-        ...baseSlot,
-        id: 2,
-        side: 'red',
-        items: [celestial, null, null, null, null, null],
-      }
+      const attackerSlot = makeSlot({ slotId: 1 })
+      const defenderSlot = makeSlot({ slotId: 2, side: 'red', itemIds: ['3869'] })
 
       const res = runCombatSimulation({
         allSlots: [attackerSlot, defenderSlot],

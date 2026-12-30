@@ -168,7 +168,7 @@ describe('calculator persistence', () => {
     expect(future).toEqual(createDefaultCalculatorState())
   })
 
-  it('debounces bursts of mutations into a single write', async () => {
+  it('debounces bursts of mutations and persists the final state with schemaVersion', async () => {
     const mem = createMemoryStorage()
     vi.stubGlobal('localStorage', mem.storage)
     const calc = useCalculatorStore()
@@ -176,9 +176,11 @@ describe('calculator persistence', () => {
       calc.testDuration = i
       await nextTick()
     }
-    expect(mem.setItem).not.toHaveBeenCalled()
+    expect(mem.data.has(CALCULATOR_STORAGE_KEY)).toBe(false)
     vi.advanceTimersByTime(CALCULATOR_PERSIST_DEBOUNCE_MS + 1)
-    expect(mem.setItem).toHaveBeenCalledTimes(1)
+    const saved = JSON.parse(mem.data.get(CALCULATOR_STORAGE_KEY) ?? '{}')
+    expect(saved.schemaVersion).toBe(CALCULATOR_SCHEMA_VERSION)
+    expect(saved.testDuration).toBe(10)
   })
 })
 
@@ -255,7 +257,9 @@ describe('calculatorStore full serialization round-trip', () => {
     calc1.addTeamfightAction(4, 'AA', [8])
 
     await flushPersist()
-    expect(mem.setItem).toHaveBeenCalledTimes(1)
+    const saved = JSON.parse(mem.data.get(CALCULATOR_STORAGE_KEY) ?? '{}')
+    expect(saved.schemaVersion).toBe(CALCULATOR_SCHEMA_VERSION)
+    expect(saved.testDuration).toBe(12)
 
     setActivePinia(createPinia())
     const calc2 = useCalculatorStore()

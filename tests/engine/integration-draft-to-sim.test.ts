@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { runCombatSimulation } from '@/engine/combat/combatSimulationService'
@@ -8,21 +6,14 @@ import { useDraftStore } from '@/stores/draft'
 import type { Champion } from '@/types/champions'
 import type { Item } from '@/types/items'
 import type { RuneKeystone } from '@/types/runes'
+import {
+  getLatestPatch,
+  loadChampionsData,
+  loadItemsData,
+  loadRunesData,
+} from '../helpers/ddragonFixture'
 
-interface DDragonChampionFile {
-  data: Record<string, Champion>
-}
-
-interface DDragonItemFile {
-  data: Record<string, Omit<Item, 'id'>>
-}
-
-const LATEST_PATCH = (
-  JSON.parse(readFileSync(resolve(process.cwd(), 'public/ddragon/latest.json'), 'utf8')) as {
-    patch: string
-  }
-).patch
-const DDRAGON_DIR = resolve(process.cwd(), 'public/ddragon', LATEST_PATCH)
+const LATEST_PATCH = getLatestPatch()
 
 let championsById: Record<string, Champion>
 let itemsById: Record<string, Item>
@@ -53,21 +44,9 @@ function getRuneTree(key: string): RuneKeystone {
 }
 
 beforeAll(() => {
-  const champRaw = JSON.parse(
-    readFileSync(resolve(DDRAGON_DIR, 'championFull.json'), 'utf-8'),
-  ) as DDragonChampionFile
-  championsById = champRaw.data
-
-  const itemRaw = JSON.parse(
-    readFileSync(resolve(DDRAGON_DIR, 'item.json'), 'utf-8'),
-  ) as DDragonItemFile
-  itemsById = Object.fromEntries(
-    Object.entries(itemRaw.data).map(([id, item]) => [id, { ...item, id } as Item]),
-  )
-
-  runeTrees = JSON.parse(
-    readFileSync(resolve(DDRAGON_DIR, 'runesReforged.json'), 'utf-8'),
-  ) as RuneKeystone[]
+  championsById = loadChampionsData()
+  itemsById = loadItemsData()
+  runeTrees = loadRunesData()
 })
 
 beforeEach(() => {

@@ -1,236 +1,79 @@
 import { describe, expect, it } from 'vitest'
-import { mapItem } from '@/data/itemService'
-import { type CombatAction, runCombatSimulation } from '@/engine/combat/combatSimulationService'
+import {
+  type CombatAction,
+  getSpellBaseCooldown,
+  getSpellEffectiveCooldown,
+  runCombatSimulation,
+} from '@/engine/combat/combatSimulationService'
 import { calculateStats } from '@/engine/formulas/draftService'
 import type { Champion } from '@/types/champions'
 import type { DraftSlot } from '@/types/draft'
-import type { Item } from '@/types/items'
-import { loadChampionsData, loadItemsData, loadRunesData } from '../helpers/ddragonFixture'
+import {
+  buildDraftSlot,
+  createDefaultSideBuffs,
+  loadDDragonDataset,
+} from '../helpers/ddragonFixture'
 
-const makeMockItem = (id: string, name: string, description: string): Item => ({
-  id,
-  name,
-  description,
-  colloq: '',
-  image: { full: `${id}.png`, sprite: '', group: 'item', x: 0, y: 0, w: 48, h: 48 },
-  gold: { base: 3000, total: 3000, sell: 2100, purchasable: true },
-  tags: [],
-  stats: {},
-  maps: {},
-})
+const dataset = loadDDragonDataset()
+const { champions, items } = dataset
+
+const mustChampion = (id: string): Champion => {
+  const champ = champions[id]
+  if (!champ) {
+    throw new Error(`Missing champion "${id}" in DDragon snapshot`)
+  }
+  return champ
+}
+
+const dariusChamp = mustChampion('Darius')
+const garenChamp = mustChampion('Garen')
+const seraphineChamp = mustChampion('Seraphine')
+const jarvanChamp = mustChampion('JarvanIV')
+const luxChamp = mustChampion('Lux')
+const malphiteChamp = mustChampion('Malphite')
+const brandChamp = mustChampion('Brand')
+
+const makeItem = (id: string) => {
+  const item = items[id]
+  if (!item) {
+    throw new Error(`Missing item "${id}" in DDragon snapshot`)
+  }
+  return { ...item, id }
+}
+
+const allBadges = (res: ReturnType<typeof runCombatSimulation>) =>
+  res.events.flatMap((e) => e.badges ?? [])
 
 describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
-  const dariusChamp: Champion = {
-    id: 'Darius',
-    key: '122',
-    name: 'Darius',
-    stats: {
-      hp: 652,
-      hpperlevel: 114,
-      mp: 263,
-      mpperlevel: 58,
-      movespeed: 340,
-      armor: 39,
-      armorperlevel: 5.2,
-      spellblock: 32,
-      spellblockperlevel: 2.05,
-      attackrange: 175,
-      hpregen: 10,
-      hpregenperlevel: 0.95,
-      mpregen: 6.6,
-      mpregenperlevel: 0.35,
-      crit: 0,
-      critperlevel: 0,
-      attackdamage: 64,
-      attackdamageperlevel: 5,
-      attackspeedperlevel: 1,
-      attackspeed: 0.625,
-    },
-    spells: [
-      {
-        id: 'DariusCleave',
-        name: 'Decimate',
-        description: 'deals physical damage',
-        tooltip: '<physicalDamage>100</physicalDamage>',
-        effect: [null, [100, 140, 180, 220, 260]],
-        vars: [{ link: 'bonusattackdamage', coeff: [1.2] }],
-      },
-      {
-        id: 'DariusNoxianTacticsWMK',
-        name: 'Crippling Strike',
-        description: 'empowered AA',
-        tooltip: '<physicalDamage>140%</physicalDamage>',
-      },
-      {
-        id: 'DariusAxeGrab',
-        name: 'Apprehend',
-        description: 'pulls enemies',
-        tooltip: '<physicalDamage>0</physicalDamage>',
-      },
-      {
-        id: 'DariusExecute',
-        name: 'Noxian Guillotine',
-        description: 'true damage execute',
-        tooltip: '<trueDamage>300</trueDamage>',
-        effect: [null, [125, 250, 375]],
-        vars: [{ link: 'bonusattackdamage', coeff: [0.75] }],
-      },
-    ],
-    passive: {
-      name: 'Hemorrhage',
-      description: 'deals bleed damage',
-    },
-    tags: ['Fighter', 'Tank'],
-  }
+  const createBlueDariusSlot = () =>
+    buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
+      level: 11,
+      itemIds: ['3071'], // Black Cleaver
+      itemsMap: items,
+      keystoneId: 8010, // Conqueror
+    })
 
-  const garenChamp: Champion = {
-    id: 'Garen',
-    key: '86',
-    name: 'Garen',
-    stats: {
-      hp: 690,
-      hpperlevel: 98,
-      mp: 0,
-      mpperlevel: 0,
-      movespeed: 340,
-      armor: 38,
-      armorperlevel: 4.2,
-      spellblock: 32,
-      spellblockperlevel: 1.55,
-      attackrange: 175,
-      hpregen: 8,
-      hpregenperlevel: 0.5,
-      mpregen: 0,
-      mpregenperlevel: 0,
-      crit: 0,
-      critperlevel: 0,
-      attackdamage: 69,
-      attackdamageperlevel: 4.5,
-      attackspeedperlevel: 3.65,
-      attackspeed: 0.625,
-    },
-    spells: [
-      {
-        id: 'GarenQ',
-        name: 'Decisive Strike',
-        description: 'empowers attack',
-        tooltip: '<physicalDamage>90</physicalDamage>',
-        effect: [null, [30, 60, 90, 120, 150]],
-        vars: [{ link: 'attackdamage', coeff: [0.5] }],
-      },
-      {
-        id: 'GarenW',
-        name: 'Courage',
-        description: 'shield and defense',
-        tooltip: '<shield>65</shield>',
-      },
-      {
-        id: 'GarenE',
-        name: 'Judgment',
-        description: 'spins dealing damage',
-        tooltip: '<physicalDamage>150</physicalDamage>',
-        effect: [null, [4, 8, 12, 16, 20]],
-      },
-      {
-        id: 'GarenR',
-        name: 'Demacian Justice',
-        description: 'true damage execute',
-        tooltip: '<trueDamage>150 + 25% missing HP</trueDamage>',
-        effect: [null, [150, 300, 450]],
-      },
-    ],
-    passive: {
-      name: 'Perseverance',
-      description: 'health regen',
-    },
-    tags: ['Fighter', 'Tank'],
-  }
-
-  const defaultBuffs = {
-    red: false,
-    blue: false,
-    baron: false,
-    elder: false,
-    infernal: 0,
-    mountain: 0,
-    ocean: 0,
-    cloud: 0,
-    hextech: 0,
-    chemtech: 0,
-    soul: 'none',
-  }
-
-  const blueDariusSlot: DraftSlot = {
-    id: 1,
-    side: 'blue',
-    role: 'Top',
-    champion: dariusChamp,
-    level: 11,
-    items: [
-      makeMockItem(
-        '3071',
-        'Black Cleaver',
-        '<attention>+400</attention> Health <attention>+55</attention> Attack Damage',
-      ),
-      null,
-      null,
-      null,
-      null,
-      null,
-    ],
-    primaryPath: null,
-    primaryKeystone: {
-      id: 8010,
-      key: 'Conqueror',
-      name: 'Conqueror',
-    } as unknown as DraftSlot['primaryKeystone'],
-    primaryRune1: null,
-    primaryRune2: null,
-    primaryRune3: null,
-    secondaryPath: null,
-    secondaryRune1: null,
-    secondaryRune2: null,
-    shardOffensive: null,
-    shardFlex: null,
-    shardDefensive: null,
-  }
-
-  const redGarenSlot: DraftSlot = {
-    id: 6,
-    side: 'red',
-    role: 'Top',
-    champion: garenChamp,
-    level: 11,
-    items: [
-      makeMockItem(
-        '3068',
-        'Sunfire Aegis',
-        '<attention>+500</attention> Health <attention>+50</attention> Armor',
-      ),
-      null,
-      null,
-      null,
-      null,
-      null,
-    ],
-    primaryPath: null,
-    primaryKeystone: {
-      id: 8010,
-      key: 'Conqueror',
-      name: 'Conqueror',
-    } as unknown as DraftSlot['primaryKeystone'],
-    primaryRune1: null,
-    primaryRune2: null,
-    primaryRune3: null,
-    secondaryPath: null,
-    secondaryRune1: null,
-    secondaryRune2: null,
-    shardOffensive: null,
-    shardFlex: null,
-    shardDefensive: null,
-  }
+  const createRedGarenSlot = () =>
+    buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemIds: ['3068'], // Sunfire Aegis
+      itemsMap: items,
+      keystoneId: 8010, // Conqueror
+    })
 
   it('correctly simulates mutual trade and computes DPS for both champions', () => {
+    const buffs = createDefaultSideBuffs()
+    const blueDariusSlot = createBlueDariusSlot()
+    const redGarenSlot = createRedGarenSlot()
+
     const actions: CombatAction[] = [
       { id: 'a1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 },
       { id: 'a2', actorSlotId: 6, action: 'Q', targetSlotIds: [1], timestamp: 0.5 },
@@ -243,8 +86,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       actions,
       duration: 5.0,
       enableAutoAttacks: true,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     expect(result.duration).toBe(5.0)
@@ -259,12 +102,12 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     expect(dariusResult.totalDamageDealt).toBeGreaterThan(0)
     expect(dariusResult.damageTaken).toBeGreaterThan(0)
     expect(dariusResult.dps).toBeGreaterThan(0)
-    expect(dariusResult.dps).toBe(Math.round((dariusResult.totalDamageDealt / 5.0) * 10) / 10)
+    expect(dariusResult.dps).toBeCloseTo(dariusResult.totalDamageDealt / 5.0, 5)
 
     expect(garenResult.totalDamageDealt).toBeGreaterThan(0)
     expect(garenResult.damageTaken).toBeGreaterThan(0)
     expect(garenResult.dps).toBeGreaterThan(0)
-    expect(garenResult.dps).toBe(Math.round((garenResult.totalDamageDealt / 5.0) * 10) / 10)
+    expect(garenResult.dps).toBeCloseTo(garenResult.totalDamageDealt / 5.0, 5)
 
     // Team totals match
     expect(result.blueTeamTotalDamage).toBe(dariusResult.totalDamageDealt)
@@ -272,6 +115,10 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('correctly propagates continuous DoT ticks (Darius Bleed & Sunfire Aura) over time', () => {
+    const buffs = createDefaultSideBuffs()
+    const blueDariusSlot = createBlueDariusSlot()
+    const redGarenSlot = createRedGarenSlot()
+
     const actions: CombatAction[] = [
       { id: 'a1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
     ]
@@ -283,8 +130,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       actions,
       duration: 4.0,
       enableAutoAttacks: false, // Only manual actions and DoTs
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     // Darius AA applied Hemorrhage DoT, which ticks multiple times over 4s
@@ -301,60 +148,25 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('correctly applies and refreshes Liandry and Blackfire burns', () => {
-    const mageSlot: DraftSlot = {
-      id: 2,
+    const buffs = createDefaultSideBuffs()
+    const mageSlot = buildDraftSlot({
+      slotId: 2,
       side: 'blue',
-      role: 'Mid',
-      champion: dariusChamp, // using dummy champ stats
+      role: 'MID',
+      champion: luxChamp,
       level: 11,
-      items: [
-        makeMockItem(
-          '3151',
-          "Liandry's Torment",
-          '<attention>+90</attention> Ability Power <attention>+300</attention> Health',
-        ),
-        makeMockItem(
-          '2503',
-          'Blackfire Torch',
-          '<attention>+90</attention> Ability Power <attention>+600</attention> Mana',
-        ),
-        null,
-        null,
-        null,
-        null,
-      ],
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemIds: ['6653', '2503'], // Liandry's Torment, Blackfire Torch
+      itemsMap: items,
+    })
 
-    const targetDummy: DraftSlot = {
-      id: 7,
+    const targetDummy = buildDraftSlot({
+      slotId: 7,
       side: 'red',
-      role: 'Mid',
+      role: 'MID',
       champion: garenChamp,
       level: 11,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
     const result = runCombatSimulation({
       allSlots: [mageSlot, targetDummy],
@@ -363,8 +175,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       actions: [{ id: 'm1', actorSlotId: 2, action: 'Q', targetSlotIds: [7], timestamp: 0.0 }],
       duration: 3.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const liandryEvents = result.events.filter((e) => e.action.includes("Liandry's Torment Burn"))
@@ -375,114 +187,25 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('correctly executes Seraphine Stage Presence: Echo on 3rd basic ability and Notes on AA', () => {
-    const seraChamp: Champion = {
-      id: 'Seraphine',
-      key: '147',
-      name: 'Seraphine',
-      passive: { name: 'Stage Presence', description: '' },
-      stats: {
-        hp: 600,
-        hpperlevel: 104,
-        mp: 440,
-        mpperlevel: 40,
-        movespeed: 325,
-        armor: 26,
-        armorperlevel: 4.2,
-        spellblock: 30,
-        spellblockperlevel: 1.3,
-        attackrange: 525,
-        hpregen: 6.5,
-        hpregenperlevel: 0.6,
-        mpregen: 8,
-        mpregenperlevel: 1,
-        crit: 0,
-        critperlevel: 0,
-        attackdamage: 55,
-        attackdamageperlevel: 3,
-        attackspeedperlevel: 1,
-        attackspeed: 0.669,
-      },
-      spells: [
-        {
-          id: 'SeraphineQ',
-          name: 'High Note',
-          description: 'deals magic damage increasing with missing HP',
-          tooltip: '<magicDamage>120</magicDamage>',
-          effect: [null, [60, 85, 110, 135, 160]],
-          vars: [{ link: 'spellpower', coeff: [0.5] }],
-        },
-        {
-          id: 'SeraphineW',
-          name: 'Surround Sound',
-          description: 'shields allies',
-          tooltip: '<shield>60</shield>',
-        },
-        {
-          id: 'SeraphineE',
-          name: 'Beat Drop',
-          description: 'deals magic damage',
-          tooltip: '<magicDamage>100</magicDamage>',
-          effect: [null, [70, 100, 130, 160, 190]],
-          vars: [{ link: 'spellpower', coeff: [0.5] }],
-        },
-        {
-          id: 'SeraphineR',
-          name: 'Encore',
-          description: 'deals magic damage',
-          tooltip: '<magicDamage>250</magicDamage>',
-          effect: [null, [150, 200, 250]],
-          vars: [{ link: 'spellpower', coeff: [0.6] }],
-        },
-      ],
-      tags: ['Mage', 'Support'],
-    }
-
-    const seraSlot: DraftSlot = {
-      id: 3,
+    const buffs = createDefaultSideBuffs()
+    const seraSlot = buildDraftSlot({
+      slotId: 3,
       side: 'blue',
-      role: 'Mid',
-      champion: seraChamp,
+      role: 'MID',
+      champion: seraphineChamp,
       level: 11,
-      items: [
-        makeMockItem('3089', "Rabadon's Deathcap", '<attention>+140</attention> Ability Power'),
-        null,
-        null,
-        null,
-        null,
-        null,
-      ],
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemIds: ['3089'], // Rabadon's Deathcap
+      itemsMap: items,
+    })
 
-    const dummyEnemy: DraftSlot = {
-      id: 8,
+    const dummyEnemy = buildDraftSlot({
+      slotId: 8,
       side: 'red',
-      role: 'Mid',
+      role: 'MID',
       champion: garenChamp,
       level: 11,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
     // Sequence: 1. Q, 2. E, 3. Q (3rd cast => ECHO!), 4. AA (consumes notes)
     const actions: CombatAction[] = [
@@ -499,8 +222,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       actions,
       duration: 3.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     // 1st cast: Q (1 hit)
@@ -527,38 +250,17 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     expect(noteEvents[0]!.amount).toBeGreaterThan(0)
   })
 
-  it('calculates spell cooldowns and scales with Ability Haste', async () => {
-    const slotWithHaste: DraftSlot = {
-      id: 1,
+  it('calculates spell cooldowns and scales with Ability Haste', () => {
+    const slotWithHaste = buildDraftSlot({
+      slotId: 1,
       side: 'blue',
-      role: 'Top',
+      role: 'TOP',
       champion: dariusChamp,
       level: 11,
-      items: [
-        makeMockItem('3071', 'Black Cleaver', '+20 Ability Haste'),
-        null,
-        null,
-        null,
-        null,
-        null,
-      ],
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemIds: ['3071'], // Black Cleaver (+20 Ability Haste)
+      itemsMap: items,
+    })
 
-    const { getSpellBaseCooldown, getSpellEffectiveCooldown } = await import(
-      '@/engine/combat/combatSimulationService'
-    )
-    // Decimate base cooldown at max rank is 5s
     const baseCd = getSpellBaseCooldown(slotWithHaste, 'Q')
     expect(baseCd).toBeGreaterThan(0)
 
@@ -568,47 +270,25 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('automatically rotates spells on cooldown and weaves auto-attacks when autoCastSpells is true', () => {
-    const slotDarius: DraftSlot = {
-      id: 1,
+    const buffs = createDefaultSideBuffs()
+    const slotDarius = buildDraftSlot({
+      slotId: 1,
       side: 'blue',
-      role: 'Top',
+      role: 'TOP',
       champion: dariusChamp,
       level: 11,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
-    const slotGaren: DraftSlot = {
-      id: 6,
+    const slotGaren = buildDraftSlot({
+      slotId: 6,
       side: 'red',
-      role: 'Top',
+      role: 'TOP',
       champion: garenChamp,
       level: 11,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
-    // Run 6s simulation with autoCastSpells and autoAttacks enabled, without manual actions!
     const result = runCombatSimulation({
       allSlots: [slotDarius, slotGaren],
       activeBlueSlotIds: [1],
@@ -620,8 +300,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       duration: 6.0,
       enableAutoAttacks: true,
       autoCastSpells: true,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     // Both sides should have cast abilities and performed auto attacks
@@ -639,32 +319,24 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('terminates immediately when target reaches 0 HP (Time To Kill - TTK) and calculates true burst DPS', () => {
+    const buffs = createDefaultSideBuffs()
+    const blueDariusSlot = createBlueDariusSlot()
+    // Override base HP to isolate instant-KO burst termination at t = 0.0s
     const lowHpChamp: Champion = {
       ...garenChamp,
       stats: { ...garenChamp.stats, hp: 150 },
     }
 
-    const fragileTarget: DraftSlot = {
-      id: 6,
+    const fragileTarget = buildDraftSlot({
+      slotId: 6,
       side: 'red',
-      role: 'Top',
+      role: 'TOP',
       champion: lowHpChamp,
       level: 1,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
-    // Darius casts Q at 0.0s (deals ~180 damage, instantly executing the 150 HP target)
+    // Darius casts Q at 0.0s (instantly executing the 150 HP target)
     const result = runCombatSimulation({
       allSlots: [blueDariusSlot, fragileTarget],
       activeBlueSlotIds: [1],
@@ -673,8 +345,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       duration: 15.0, // Long safety ceiling
       enableAutoAttacks: false,
       autoCastSpells: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     // Target must be KO at t = 0.0s
@@ -683,36 +355,28 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     expect(result.terminationReason).toBe('ko')
     expect(result.timeToKill).toBe(0.0)
 
-    // Effective duration should be ~0.1s minimum to calculate true burst DPS (not diluted across 15 seconds!)
+    // Effective duration should be 0.1s minimum to calculate true burst DPS (not diluted across 15s)
     expect(result.duration).toBe(0.1)
     expect(result.blueTeamDps).toBeGreaterThanOrEqual(1000)
   })
 
   it('terminates cleanly when combo sequence concludes without K.O. (combo_complete)', () => {
+    const buffs = createDefaultSideBuffs()
+    const blueDariusSlot = createBlueDariusSlot()
+    // Override base HP to ensure the target survives the full combo and bleed duration
     const tankyChamp: Champion = {
       ...garenChamp,
       stats: { ...garenChamp.stats, hp: 20_000 },
     }
 
-    const giantTarget: DraftSlot = {
-      id: 6,
+    const giantTarget = buildDraftSlot({
+      slotId: 6,
       side: 'red',
-      role: 'Top',
+      role: 'TOP',
       champion: tankyChamp,
       level: 18,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
     // Combo: Darius Q at 0.0s and W at 0.5s
     const result = runCombatSimulation({
@@ -726,8 +390,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       duration: 30.0, // High ceiling
       enableAutoAttacks: false,
       autoCastSpells: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     expect(result.championResults[6]!.isKo).toBe(false)
@@ -741,56 +405,25 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     )
   })
 
-  it('automatically triggers champion on-hit passives (Jarvan Martial Cadence & Aatrox Deathbringer) on basic attacks', () => {
-    const jarvanChamp: Champion = {
-      id: 'JarvanIV',
-      key: '59',
-      name: 'Jarvan IV',
-      stats: { ...dariusChamp.stats, attackdamage: 100 },
-      spells: [],
-      passive: { name: 'Martial Cadence', description: 'bonus % current hp physical damage' },
-      tags: ['Fighter', 'Tank'],
-    }
-
-    const jarvanSlot: DraftSlot = {
-      id: 1,
+  it('automatically triggers champion on-hit passives (Jarvan Martial Cadence) on basic attacks', () => {
+    const buffs = createDefaultSideBuffs()
+    const jarvanSlot = buildDraftSlot({
+      slotId: 1,
       side: 'blue',
-      role: 'Jungle',
+      role: 'JUNGLE',
       champion: jarvanChamp,
       level: 10,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
-    const targetSlot: DraftSlot = {
-      id: 6,
+    const targetSlot = buildDraftSlot({
+      slotId: 6,
       side: 'red',
-      role: 'Top',
+      role: 'TOP',
       champion: garenChamp,
       level: 10,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
     const res = runCombatSimulation({
       allSlots: [jarvanSlot, targetSlot],
@@ -800,8 +433,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       duration: 3.0,
       enableAutoAttacks: false,
       autoCastSpells: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const martialCadenceEvent = res.events.find(
@@ -813,65 +446,24 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('implements Seraphine W (Surround Sound) to heal and grant shield, with hpPct exceeding 100%', () => {
-    const seraphineChamp: Champion = {
-      id: 'Seraphine',
-      key: '147',
-      name: 'Seraphine',
-      stats: { ...dariusChamp.stats, hp: 1000 },
-      spells: [
-        { id: 'SeraphineQ', name: 'High Note', description: 'execute', tooltip: '' },
-        {
-          id: 'SeraphineW',
-          name: 'Surround Sound',
-          description: 'shield and heal',
-          tooltip: '<shield>60</shield><heal>5%</heal>',
-        },
-        { id: 'SeraphineE', name: 'Beat Drop', description: 'slow', tooltip: '' },
-        { id: 'SeraphineR', name: 'Encore', description: 'charm', tooltip: '' },
-      ],
-      passive: { name: 'Stage Presence', description: 'echo' },
-      tags: ['Mage', 'Support'],
-    }
-
-    const seraSlot: DraftSlot = {
-      id: 1,
+    const buffs = createDefaultSideBuffs()
+    const seraSlot = buildDraftSlot({
+      slotId: 1,
       side: 'blue',
-      role: 'Support',
+      role: 'SUPPORT',
       champion: seraphineChamp,
       level: 10,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
-    const dummyEnemy: DraftSlot = {
-      id: 6,
+    const dummyEnemy = buildDraftSlot({
+      slotId: 6,
       side: 'red',
-      role: 'Top',
+      role: 'TOP',
       champion: garenChamp,
       level: 10,
-      items: new Array(6).fill(null),
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
     const res = runCombatSimulation({
       allSlots: [seraSlot, dummyEnemy],
@@ -881,8 +473,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       duration: 3.0,
       enableAutoAttacks: false,
       autoCastSpells: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const wEventNormal = res.events.find((e) => e.action === 'W')
@@ -898,7 +490,7 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
     // When at full HP and gaining shield, total effective health percentage exceeds 100%!
     expect(seraResult.hpPct).toBeGreaterThan(100)
 
-    // Now verify that 3rd ability cast as W (Echo W) both shields AND heals!
+    // Verify that 3rd ability cast as W (Echo W) both shields AND heals
     const resEcho = runCombatSimulation({
       allSlots: [seraSlot, dummyEnemy],
       activeBlueSlotIds: [1],
@@ -912,8 +504,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       duration: 3.0,
       enableAutoAttacks: false,
       autoCastSpells: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const wEventEcho = resEcho.events.find((e) => e.action === 'W')
@@ -924,110 +516,33 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('correctly applies and amplifies Deathfire Touch keystone burn on ability damage', () => {
-    const dftMage: DraftSlot = {
-      id: 2,
+    const buffs = createDefaultSideBuffs()
+    const dftMage = buildDraftSlot({
+      slotId: 2,
       side: 'blue',
-      role: 'Mid',
-      champion: {
-        id: 'Lux',
-        key: '99',
-        name: 'Lux',
-        stats: {
-          hp: 580,
-          hpperlevel: 99,
-          mp: 480,
-          mpperlevel: 23.5,
-          movespeed: 330,
-          armor: 21,
-          armorperlevel: 5.2,
-          spellblock: 30,
-          spellblockperlevel: 1.3,
-          attackrange: 550,
-          hpregen: 5.5,
-          hpregenperlevel: 0.55,
-          mpregen: 8,
-          mpregenperlevel: 0.8,
-          crit: 0,
-          critperlevel: 0,
-          attackdamage: 54,
-          attackdamageperlevel: 3.3,
-          attackspeedperlevel: 2,
-          attackspeed: 0.669,
-        },
-        tags: ['Mage'],
-      } as Champion,
+      role: 'MID',
+      champion: luxChamp,
       level: 13,
-      items: [
-        makeMockItem('3089', "Rabadon's Deathcap", '<attention>+140</attention> Ability Power'),
-      ],
-      primaryKeystone: {
-        id: 8992,
-        key: 'DeathfireTouch',
-        name: 'Deathfire Touch',
-        icon: 'perk-images/Styles/Sorcery/DeathfireTouch/DEATHFIRE_TOUCH_KEYSTONE.png',
-        shortDesc: '',
-        longDesc: '',
-      },
-      primaryPath: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemIds: ['3089'], // Rabadon's Deathcap
+      itemsMap: items,
+      keystoneId: 8992, // Deathfire Touch
+    })
 
-    const dummyEnemy: DraftSlot = {
-      id: 7,
+    // Override base HP so target survives the full 5s burn window
+    const highHpGaren: Champion = {
+      ...garenChamp,
+      stats: { ...garenChamp.stats, hp: 5000 },
+    }
+    const dummyEnemy = buildDraftSlot({
+      slotId: 7,
       side: 'red',
-      role: 'Mid',
-      champion: {
-        id: 'TargetDummy',
-        key: '999',
-        name: 'Target Dummy',
-        stats: {
-          hp: 5000,
-          hpperlevel: 0,
-          mp: 0,
-          mpperlevel: 0,
-          movespeed: 0,
-          armor: 50,
-          armorperlevel: 0,
-          spellblock: 50,
-          spellblockperlevel: 0,
-          attackrange: 100,
-          hpregen: 0,
-          hpregenperlevel: 0,
-          mpregen: 0,
-          mpregenperlevel: 0,
-          crit: 0,
-          critperlevel: 0,
-          attackdamage: 0,
-          attackdamageperlevel: 0,
-          attackspeedperlevel: 0,
-          attackspeed: 0.625,
-        },
-        tags: ['Tank'],
-      } as Champion,
+      role: 'MID',
+      champion: highHpGaren,
       level: 13,
-      items: [],
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemsMap: items,
+    })
 
-    // Lux casts single target spell at t=0.0 (duration 4s). After 3s of burn, it should amplify by 75%!
+    // Lux casts single target spell at t=0.0 (duration 4s). After 3s of burn, it amplifies by 75%
     const res = runCombatSimulation({
       allSlots: [dftMage, dummyEnemy],
       activeBlueSlotIds: [2],
@@ -1035,8 +550,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       actions: [{ id: 'q1', actorSlotId: 2, action: 'Q', targetSlotIds: [7], timestamp: 0.0 }],
       duration: 5.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const dftEvents = res.events.filter((e) => e.action.includes('Deathfire Touch'))
@@ -1057,105 +572,30 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('ensures Blackfire Torch does not re-proc or stack on same user rapid casts (e.g. Q at 0s, E at 0.3s)', () => {
-    const mageSlot: DraftSlot = {
-      id: 1,
+    const buffs = createDefaultSideBuffs()
+    const mageSlot = buildDraftSlot({
+      slotId: 1,
       side: 'blue',
-      role: 'Mid',
-      champion: {
-        id: 'Lux',
-        key: '99',
-        name: 'Lux',
-        stats: {
-          hp: 580,
-          hpperlevel: 99,
-          mp: 480,
-          mpperlevel: 23.5,
-          movespeed: 330,
-          armor: 21,
-          armorperlevel: 5.2,
-          spellblock: 30,
-          spellblockperlevel: 1.3,
-          attackrange: 550,
-          hpregen: 5.5,
-          hpregenperlevel: 0.55,
-          mpregen: 8,
-          mpregenperlevel: 0.8,
-          crit: 0,
-          critperlevel: 0,
-          attackdamage: 54,
-          attackdamageperlevel: 3.3,
-          attackspeedperlevel: 2,
-          attackspeed: 0.669,
-        },
-        tags: ['Mage'],
-      } as Champion,
+      role: 'MID',
+      champion: luxChamp,
       level: 11,
-      items: [
-        makeMockItem(
-          '2503',
-          'Blackfire Torch',
-          '<attention>+90</attention> Ability Power <attention>+600</attention> Mana',
-        ),
-      ],
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
-    }
+      itemIds: ['2503'], // Blackfire Torch
+      itemsMap: items,
+    })
 
-    const dummyEnemy: DraftSlot = {
-      id: 6,
-      side: 'red',
-      role: 'Mid',
-      champion: {
-        id: 'TargetDummy',
-        key: '999',
-        name: 'Target Dummy',
-        stats: {
-          hp: 5000,
-          hpperlevel: 0,
-          mp: 0,
-          mpperlevel: 0,
-          movespeed: 0,
-          armor: 50,
-          armorperlevel: 0,
-          spellblock: 50,
-          spellblockperlevel: 0,
-          attackrange: 100,
-          hpregen: 0,
-          hpregenperlevel: 0,
-          mpregen: 0,
-          mpregenperlevel: 0,
-          crit: 0,
-          critperlevel: 0,
-          attackdamage: 0,
-          attackdamageperlevel: 0,
-          attackspeedperlevel: 0,
-          attackspeed: 0.625,
-        },
-        tags: ['Tank'],
-      } as Champion,
-      level: 11,
-      items: [],
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-      shardOffensive: null,
-      shardFlex: null,
-      shardDefensive: null,
+    // Override base HP so target survives repeated spell + burn tests
+    const highHpGaren: Champion = {
+      ...garenChamp,
+      stats: { ...garenChamp.stats, hp: 5000 },
     }
+    const dummyEnemy = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'MID',
+      champion: highHpGaren,
+      level: 11,
+      itemsMap: items,
+    })
 
     // Test Case 1: Lux casts Q at 0.0s and E at 0.0s simultaneously -> exactly 6 ticks (no double proc)
     const resSimultaneous = runCombatSimulation({
@@ -1168,8 +608,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       ],
       duration: 4.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const simBlackfireEvents = resSimultaneous.events.filter((ev) =>
@@ -1192,8 +632,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       ],
       duration: 4.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const extBlackfireEvents = resExtended.events.filter((ev) =>
@@ -1218,8 +658,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       ],
       duration: 4.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
     const rapid01Events = resRapid01.events.filter((ev) =>
       ev.action.includes('Blackfire Torch Burn'),
@@ -1236,8 +676,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       ],
       duration: 4.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
     const rapid04Events = resRapid04.events.filter((ev) =>
       ev.action.includes('Blackfire Torch Burn'),
@@ -1246,6 +686,10 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('correctly executes actions and measures combat beyond the former 30-second limit', () => {
+    const buffs = createDefaultSideBuffs()
+    const blueDariusSlot = createBlueDariusSlot()
+    const redGarenSlot = createRedGarenSlot()
+
     const resExtended = runCombatSimulation({
       allSlots: [blueDariusSlot, redGarenSlot],
       activeBlueSlotIds: [1],
@@ -1256,8 +700,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       ],
       duration: 60.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const executedActions = resExtended.events.filter((e) => e.actorSlotId === 1)
@@ -1266,38 +710,19 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
   })
 
   it('correctly uses Heal and Shield Power to amplify shields and heals', () => {
-    const baseRedemptionItem = {
-      id: '3107',
-      name: 'Redemption',
-      description: '<attention>+10%</attention> Heal and Shield Power',
-    }
-    const bonusHspItem = makeMockItem(
-      '3114',
-      'Forbidden Idol',
-      '<attention>+8%</attention> Heal and Shield Power',
-    )
+    const buffs = createDefaultSideBuffs()
+    const target = createRedGarenSlot()
 
-    // Baseline: Darius without HSP items
-    const baseActor: DraftSlot = {
-      ...blueDariusSlot,
-      id: 1,
-      items: [
-        makeMockItem(
-          baseRedemptionItem.id,
-          baseRedemptionItem.name,
-          baseRedemptionItem.description,
-        ),
-        null,
-        null,
-        null,
-        null,
-        null,
-      ],
-    }
-    const target: DraftSlot = {
-      ...redGarenSlot,
-      id: 6,
-    }
+    // Baseline: Darius with Redemption (3107, 10% Heal and Shield Power)
+    const baseActor = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
+      level: 11,
+      itemIds: ['3107'],
+      itemsMap: items,
+    })
 
     const resBase = runCombatSimulation({
       allSlots: [baseActor, target],
@@ -1306,27 +731,20 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       actions: [{ id: 'a1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 }],
       duration: 1.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
-    // Boosted: Darius with extra Forbidden Idol
-    const boostedActor: DraftSlot = {
-      ...blueDariusSlot,
-      id: 1,
-      items: [
-        makeMockItem(
-          baseRedemptionItem.id,
-          baseRedemptionItem.name,
-          baseRedemptionItem.description,
-        ),
-        bonusHspItem,
-        null,
-        null,
-        null,
-        null,
-      ],
-    }
+    // Boosted: Darius with Redemption (3107) + Forbidden Idol (3114, +8% Heal and Shield Power)
+    const boostedActor = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
+      level: 11,
+      itemIds: ['3107', '3114'],
+      itemsMap: items,
+    })
 
     const resBoosted = runCombatSimulation({
       allSlots: [boostedActor, target],
@@ -1335,8 +753,8 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
       actions: [{ id: 'a1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 }],
       duration: 1.0,
       enableAutoAttacks: false,
-      attackerBuffs: defaultBuffs,
-      defenderBuffs: defaultBuffs,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
     })
 
     const baseEvent = resBase.events.find((e) => e.badges?.some((b) => b.includes('Redemption')))
@@ -1355,57 +773,24 @@ describe('Combat Simulation Engine (DPS, DoT, Two-way Trading)', () => {
 })
 
 describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runCombatSimulation)', () => {
-  const champs = loadChampionsData()
-  const rawItems = loadItemsData()
-
-  const makeRealSlot = (params: {
-    id: number
-    team: 'blue' | 'red'
-    champKey: string
-    itemIds: string[]
-    level?: number
-  }): DraftSlot => {
-    const { id, team, champKey, itemIds, level = 11 } = params
-    const champion = champs[champKey]!
-    const items = Array.from({ length: 6 }, (_, i) => {
-      const itemId = itemIds[i]
-      // biome-ignore lint/suspicious/noExplicitAny: raw DDragon item JSON
-      return itemId && rawItems[itemId] ? mapItem(itemId, rawItems[itemId] as any) : null
-    })
-    return {
-      id,
-      side: team,
-      role: team === 'blue' ? 'Top' : 'Mid',
-      champion,
-      level,
-      items,
-      runes: [],
-      spellRanks: { q: 5, w: 3, e: 1, r: 2 },
-      primaryPath: null,
-      primaryKeystone: null,
-      primaryRune1: null,
-      primaryRune2: null,
-      primaryRune3: null,
-      secondaryPath: null,
-      secondaryRune1: null,
-      secondaryRune2: null,
-    }
-  }
-
   it('verifies shred, DoT, lifeline, cooldowns, and KO on real DDragon champions and items', () => {
     // Darius with Black Cleaver (3071) & Sterak's Gage (3053) vs Lux with Liandry's Torment (6653)
-    const darius = makeRealSlot({
-      id: 1,
-      team: 'blue',
-      champKey: 'Darius',
+    const darius = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
       itemIds: ['3071', '3053'],
+      itemsMap: items,
       level: 11,
     })
-    const lux = makeRealSlot({
-      id: 6,
-      team: 'red',
-      champKey: 'Lux',
+    const lux = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'MID',
+      champion: luxChamp,
       itemIds: ['6653'],
+      itemsMap: items,
       level: 11,
     })
 
@@ -1436,16 +821,21 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
     }
   })
 
-  const mapRealItem = (itemId: string) =>
-    // biome-ignore lint/suspicious/noExplicitAny: raw DDragon item JSON
-    mapItem(itemId, rawItems[itemId] as any)
-
-  const allBadges = (res: ReturnType<typeof runCombatSimulation>) =>
-    res.events.flatMap((e) => e.badges ?? [])
-
   it('reflects in-place mutation of slot.items between consecutive simulations (no stale cache)', () => {
-    const darius = makeRealSlot({ id: 1, team: 'blue', champKey: 'Darius', itemIds: [] })
-    const lux = makeRealSlot({ id: 6, team: 'red', champKey: 'Lux', itemIds: [] })
+    const darius = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
+      itemsMap: items,
+    })
+    const lux = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'MID',
+      champion: luxChamp,
+      itemsMap: items,
+    })
     const input = {
       allSlots: [darius, lux],
       activeBlueSlotIds: [1],
@@ -1463,7 +853,7 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
 
     // Pinia-style in-place mutation: same `items` array reference, new content
     const itemsRef = darius.items
-    darius.items[0] = mapRealItem('3071') // Black Cleaver
+    darius.items[0] = makeItem('3071') // Black Cleaver
     expect(darius.items).toBe(itemsRef)
     expect(hasBc(runCombatSimulation(input))).toBe(true)
 
@@ -1475,28 +865,28 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
       res.events.find((e) => e.targetSlotId === 6)?.badges?.some((b) => b.includes('Absorbed')) ??
       false
     expect(luxShield(runCombatSimulation(input))).toBe(false)
-    lux.items[0] = mapRealItem('2504')
+    lux.items[0] = makeItem('2504')
     expect(luxShield(runCombatSimulation(input))).toBe(true)
     lux.items[0] = null
     expect(luxShield(runCombatSimulation(input))).toBe(false)
   })
 
   it('reflects in-place mutation of SideBuffs between consecutive simulations (no stale cache)', () => {
-    const darius = makeRealSlot({ id: 1, team: 'blue', champKey: 'Darius', itemIds: [] })
-    const lux = makeRealSlot({ id: 6, team: 'red', champKey: 'Lux', itemIds: [] })
-    const attackerBuffs = {
-      red: false,
-      blue: false,
-      baron: false,
-      elder: false,
-      infernal: 0,
-      mountain: 0,
-      ocean: 0,
-      cloud: 0,
-      hextech: 0,
-      chemtech: 0,
-      soul: 'none',
-    }
+    const darius = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
+      itemsMap: items,
+    })
+    const lux = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'MID',
+      champion: luxChamp,
+      itemsMap: items,
+    })
+    const attackerBuffs = createDefaultSideBuffs()
     const input = {
       allSlots: [darius, lux],
       activeBlueSlotIds: [1],
@@ -1524,23 +914,25 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
   })
 
   it('Aftershock grants MR scaled by the real bonus MR of the champion (not a hardcoded 20)', () => {
-    const aftershock = loadRunesData()
-      .flatMap((p) => p.slots.flatMap((s) => s.runes))
-      .find((r) => r.id === 8439)
-    expect(aftershock).toBeDefined()
-
-    const brand = makeRealSlot({ id: 6, team: 'red', champKey: 'Brand', itemIds: [] })
-    const makeMalphite = (withAftershock: boolean) => {
-      const slot = makeRealSlot({
-        id: 1,
-        team: 'blue',
-        champKey: 'Malphite',
-        itemIds: ['3065', '4401'].filter((id) => rawItems[id]).slice(0, 1),
+    const brand = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'MID',
+      champion: brandChamp,
+      itemsMap: items,
+    })
+    const mrItemId = ['3065', '4401'].find((id) => items[id])
+    const makeMalphite = (withAftershock: boolean): DraftSlot =>
+      buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: malphiteChamp,
+        itemIds: mrItemId ? [mrItemId] : [],
+        itemsMap: items,
+        keystoneId: withAftershock ? 8439 : null, // Aftershock
       })
-      // biome-ignore lint/suspicious/noExplicitAny: DDragon rune shape
-      slot.primaryKeystone = withAftershock ? (aftershock as any) : null
-      return slot
-    }
+
     const brandEOnMalphite = (malphite: DraftSlot) => {
       const res = runCombatSimulation({
         allSlots: [malphite, brand],

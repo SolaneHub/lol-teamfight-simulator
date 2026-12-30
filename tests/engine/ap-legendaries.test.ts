@@ -7,125 +7,35 @@ import {
   detectItemPassives,
 } from '@/engine/formulas/itemPassiveService'
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
-import type { Champion } from '@/types/champions'
 import type { DraftSlot } from '@/types/draft'
-import type { Item } from '@/types/items'
+import { buildDraftSlot, loadDDragonDataset } from '../helpers/ddragonFixture'
 
-// Mock base champion (Seraphine)
-const mockMageChampion: Champion = {
-  id: 'Seraphine',
-  name: 'Seraphine',
-  key: '147',
-  title: 'the Starry-Eyed Songstress',
-  tags: ['Mage', 'Support'],
-  partype: 'Mana',
-  stats: {
-    hp: 600,
-    hpperlevel: 100,
-    mp: 500,
-    mpperlevel: 40,
-    movespeed: 325,
-    armor: 30,
-    armorperlevel: 4,
-    spellblock: 30,
-    spellblockperlevel: 1.3,
-    attackrange: 525,
-    hpregen: 6.5,
-    hpregenperlevel: 0.6,
-    mpregen: 8,
-    mpregenperlevel: 1,
-    crit: 0,
-    critperlevel: 0,
-    attackdamage: 55,
-    attackdamageperlevel: 3,
-    attackspeedperlevel: 1.5,
-    attackspeed: 0.669,
-  },
-  image: { full: 'Seraphine.png', sprite: '', group: 'champion', x: 0, y: 0, w: 48, h: 48 },
-  spells: [],
-  passive: { name: '', description: '' },
+const dataset = loadDDragonDataset()
+const seraphine = dataset.champions['Seraphine']!
+const jinx = dataset.champions['Jinx']!
+
+function makeSlot(opts: {
+  slotId?: number
+  side?: 'blue' | 'red'
+  champion?: typeof seraphine
+  level?: number
+  itemIds?: string[]
+  itemStacks?: (number | undefined)[]
+}): DraftSlot {
+  const slot = buildDraftSlot({
+    slotId: opts.slotId ?? 1,
+    side: opts.side ?? 'blue',
+    role: 'Mid',
+    champion: opts.champion ?? seraphine,
+    level: opts.level ?? 10,
+    itemIds: opts.itemIds ?? [],
+    itemsMap: dataset.items,
+  })
+  if (opts.itemStacks !== undefined) {
+    slot.itemStacks = opts.itemStacks
+  }
+  return slot
 }
-
-const mockEnemyChampion: Champion = {
-  id: 'Jinx',
-  name: 'Jinx',
-  key: '222',
-  title: 'the Loose Cannon',
-  tags: ['Marksman'],
-  partype: 'Mana',
-  stats: {
-    hp: 650,
-    hpperlevel: 105,
-    mp: 300,
-    mpperlevel: 45,
-    movespeed: 325,
-    armor: 26,
-    armorperlevel: 4.2,
-    spellblock: 30,
-    spellblockperlevel: 1.3,
-    attackrange: 525,
-    hpregen: 3.75,
-    hpregenperlevel: 0.5,
-    mpregen: 6.7,
-    mpregenperlevel: 1,
-    crit: 0,
-    critperlevel: 0,
-    attackdamage: 59,
-    attackdamageperlevel: 3.15,
-    attackspeedperlevel: 1,
-    attackspeed: 0.625,
-  },
-  image: { full: 'Jinx.png', sprite: '', group: 'champion', x: 0, y: 0, w: 48, h: 48 },
-  spells: [],
-  passive: { name: '', description: '' },
-}
-
-const makeItem = (
-  name: string,
-  id: string,
-  desc: string,
-  stats: Record<string, number> = {},
-): Item => ({
-  id,
-  name,
-  description: desc,
-  colloq: ';',
-  image: { full: `${id}.png`, sprite: '', group: 'item', x: 0, y: 0, w: 48, h: 48 },
-  gold: { base: 1000, total: 3000, sell: 2100, purchasable: true },
-  tags: ['SpellDamage', 'Mage'],
-  stats,
-  maps: {},
-})
-
-// biome-ignore lint/complexity/useMaxParams: positional API signature
-const createTestSlot = (
-  id: number,
-  side: 'blue' | 'red',
-  champ: Champion,
-  items: (Item | null)[],
-  level = 10,
-  itemStacks?: (number | undefined)[],
-): DraftSlot => ({
-  id,
-  side,
-  role: 'Mid',
-  champion: champ,
-  level,
-  items,
-  ...(itemStacks === undefined ? {} : { itemStacks }),
-  masterworkItems: items.map(() => false),
-  shardOffensive: null,
-  shardFlex: null,
-  shardDefensive: null,
-  primaryPath: null,
-  primaryKeystone: null,
-  primaryRune1: null,
-  primaryRune2: null,
-  primaryRune3: null,
-  secondaryPath: null,
-  secondaryRune1: null,
-  secondaryRune2: null,
-})
 
 function runTestSimulation({
   blueSlots,
@@ -151,65 +61,30 @@ function runTestSimulation({
 }
 
 describe('AP Legendary Items Full Implementation', () => {
-  describe('Passive Detection for All 24 AP Legendaries', () => {
-    it('should correctly detect passive flags for all AP legendaries', () => {
-      const items: Item[] = [
-        makeItem("Nashor's Tooth", '3115', 'Icathian Bite'),
-        makeItem("Guinsoo's Rageblade", '3124', 'Wrath'),
-        makeItem('Hextech Gunblade', '3146', 'Lightning Bolt active'),
-        makeItem('Hextech Rocketbelt', '3152', 'Supersonic active'),
-        makeItem('Dusk and Dawn', '3100', 'Solar strike'),
-        makeItem('Imperial Mandate', '4005', 'Coordinated Fire'),
-        makeItem('Horizon Focus', '4628', 'Hyperfocus'),
-        makeItem("Rylai's Crystal Scepter", '3116', 'Rimefrost slow'),
-        makeItem('Morellonomicon', '3165', 'Affliction Grievous Wounds'),
-        makeItem("Archangel's Staff", '3003', 'Awe bonus mana to AP'),
-        makeItem("Seraph's Embrace", '3040', 'Lifeline shield'),
-        makeItem('Rod of Ages', '6657', 'Timeless stacking'),
-        makeItem('Cosmic Drive', '4629', 'Spelldance haste'),
-        makeItem('Cryptbloom', '3118', 'Life from Death heal nova'),
-        makeItem("Banshee's Veil", '3102', 'Annul spell shield'),
-        makeItem("Zhonya's Hourglass", '3157', 'Stasis active'),
-        makeItem('Actualizer', '2800', '15% spell damage amp'),
-        makeItem('Ardent Censer', '3504', 'Sanctify on-hit magic damage'),
-        makeItem('Staff of Flowing Water', '2301', 'Rapids AP buff'),
-        makeItem('Echoes of Helia', '6620', 'Soul Siphon'),
-        makeItem('Moonstone Renewer', '6617', 'Starlit Grace'),
-        makeItem("Shurelya's Battlesong", '2065', 'Motivate haste'),
-        makeItem('Dawncore', '6621', 'First Light conversion'),
+  describe('Passive Detection (Remaining Non-Simulated AP Legendaries)', () => {
+    it('detects passive flags for AP legendaries without standalone simulation tests', () => {
+      const items = [
+        dataset.items['2510'], // Dusk and Dawn
+        dataset.items['4629'], // Cosmic Drive
+        dataset.items['3157'], // Zhonya's Hourglass
+        dataset.items['6616'], // Staff of Flowing Water
+        dataset.items['6617'], // Moonstone Renewer
+        dataset.items['2065'], // Shurelya's Battlesong
       ]
 
       const passives = detectItemPassives(items)
-      expect(passives.hasNashors).toBe(true)
-      expect(passives.hasGuinsoo).toBe(true)
-      expect(passives.hasGunblade).toBe(true)
-      expect(passives.hasRocketbelt).toBe(true)
       expect(passives.hasDuskAndDawn).toBe(true)
-      expect(passives.hasImperialMandate).toBe(true)
-      expect(passives.hasHorizonFocus).toBe(true)
-      expect(passives.hasRylais).toBe(true)
-      expect(passives.hasMorellonomicon).toBe(true)
-      expect(passives.hasArchangels).toBe(true)
-      expect(passives.hasSeraphs).toBe(true)
-      expect(passives.hasRodOfAges).toBe(true)
       expect(passives.hasCosmicDrive).toBe(true)
-      expect(passives.hasCryptbloom).toBe(true)
-      expect(passives.hasBansheesVeil).toBe(true)
       expect(passives.hasZhonyas).toBe(true)
-      expect(passives.hasActualizer).toBe(true)
-      expect(passives.hasArdentCenser).toBe(true)
       expect(passives.hasStaffOfFlowingWater).toBe(true)
-      expect(passives.hasEchoesOfHelia).toBe(true)
       expect(passives.hasMoonstone).toBe(true)
       expect(passives.hasShurelyas).toBe(true)
-      expect(passives.hasDawncore).toBe(true)
     })
   })
 
   describe("Nashor's Tooth", () => {
     it('should compute on-hit magic damage scaling: 15 + 15% AP', () => {
-      const passives = detectItemPassives([makeItem("Nashor's Tooth", '3115', 'Icathian Bite')])
-      // 100 AP -> 15 + 15 = 30 magic on-hit
+      const passives = detectItemPassives([dataset.items['3115']])
       const results = calculateItemDamagePassives({
         action: 'AA',
         passives,
@@ -234,10 +109,8 @@ describe('AP Legendary Items Full Implementation', () => {
     })
 
     it('should apply Nashors on-hit damage and badge in combat simulation', () => {
-      const attackerSlot = createTestSlot(1, 'blue', mockMageChampion, [
-        makeItem("Nashor's Tooth", '3115', 'Icathian Bite', { FlatMagicDamageMod: 90 }),
-      ])
-      const defenderSlot = createTestSlot(6, 'red', mockEnemyChampion, [])
+      const attackerSlot = makeSlot({ slotId: 1, champion: seraphine, itemIds: ['3115'] })
+      const defenderSlot = makeSlot({ slotId: 6, side: 'red', champion: jinx })
 
       const result = runTestSimulation({
         blueSlots: [attackerSlot],
@@ -252,48 +125,36 @@ describe('AP Legendary Items Full Implementation', () => {
 
   describe("Archangel's Staff & Seraph's Embrace", () => {
     it("should grant bonus AP from bonus mana via Awe passive (Archangel's Staff 1%)", () => {
-      const archangel = makeItem(
-        "Archangel's Staff",
-        '3003',
-        '<mainText>Grants Ability Power equal to 1% bonus mana.<stats><attention>80</attention> Ability Power<br><attention>1000</attention> Mana</stats></mainText>',
-        { FlatMagicDamageMod: 80, FlatMPPoolMod: 1000 },
-      )
-      const slot = createTestSlot(1, 'blue', mockMageChampion, [archangel])
-      const stats = calculateStats(slot)!
-      // Base AP: 80 from item. Bonus MP: 1000. 1% of 1000 = 10 AP. Total AP: 90.
-      expect(stats.ap.total).toBe(90)
+      const item = dataset.items['3003']!
+      const baseAp = item.stats.FlatMagicDamageMod ?? 0
+      const baseMp = item.stats.FlatMPPoolMod ?? 0
+      const stats = calculateStats(makeSlot({ itemIds: ['3003'] }))!
+      expect(stats.ap.total).toBe(baseAp + Math.round(baseMp * 0.01))
     })
 
     it("should grant bonus AP from bonus mana via Awe passive (Seraph's Embrace 2%)", () => {
-      const seraph = makeItem(
-        "Seraph's Embrace",
-        '3040',
-        '<mainText>Grants Ability Power equal to 2% bonus mana.<stats><attention>80</attention> Ability Power<br><attention>1000</attention> Mana</stats></mainText>',
-        { FlatMagicDamageMod: 80, FlatMPPoolMod: 1000 },
-      )
-      const slot = createTestSlot(1, 'blue', mockMageChampion, [seraph])
-      const stats = calculateStats(slot)!
-      // Base AP: 80 from item. Bonus MP: 1000. 2% of 1000 = 20 AP. Total AP: 100.
-      expect(stats.ap.total).toBe(100)
+      const item = dataset.items['3040']!
+      const baseAp = item.stats.FlatMagicDamageMod ?? 0
+      const baseMp = item.stats.FlatMPPoolMod ?? 0
+      const stats = calculateStats(makeSlot({ itemIds: ['3040'] }))!
+      expect(stats.ap.total).toBe(baseAp + Math.round(baseMp * 0.02))
     })
 
     it("should trigger Lifeline shield when dropping below 30% HP with Seraph's Embrace", () => {
-      const seraph = makeItem(
-        "Seraph's Embrace",
-        '3040',
-        'Lifeline shield upon falling below 30% HP',
-        { FlatMagicDamageMod: 80, FlatMPPoolMod: 1000 },
-      )
-      // Defender with Seraph's
-      const defender = createTestSlot(6, 'red', mockMageChampion, [seraph], 1)
-      // Attacker deals huge damage
-      const attacker = createTestSlot(
-        1,
-        'blue',
-        mockEnemyChampion,
-        [makeItem('Infinity Edge', '3031', '', { FlatPhysicalDamageMod: 500 })],
-        18,
-      )
+      const defender = makeSlot({
+        slotId: 6,
+        side: 'red',
+        champion: seraphine,
+        level: 1,
+        itemIds: ['3040'],
+      })
+      const attacker = makeSlot({
+        slotId: 1,
+        side: 'blue',
+        champion: jinx,
+        level: 18,
+        itemIds: ['3031', '3031', '3031', '3031', '3031', '3031'],
+      })
 
       const result = runTestSimulation({
         blueSlots: [attacker],
@@ -312,121 +173,79 @@ describe('AP Legendary Items Full Implementation', () => {
 
   describe('Rod of Ages', () => {
     it('should grant Timeless stacking stats: +10 HP, +30 Mana, +3 AP per stack (10 stacks default)', () => {
-      const roa = makeItem('Rod of Ages', '6657', 'Timeless stacking', {
-        FlatHPPoolMod: 400,
-        FlatMPPoolMod: 400,
-        FlatMagicDamageMod: 50,
-      })
-      const slot = createTestSlot(1, 'blue', mockMageChampion, [roa], 1)
-      const stats = calculateStats(slot)!
-      // Base champ lvl 1: HP 600, MP 500, AP 0
-      // Item base: HP 400, MP 400, AP 50
-      // 10 stacks default: +100 HP, +300 MP, +30 AP
-      // Total HP: 600 + 400 + 100 = 1100
-      // Total MP: 500 + 400 + 300 = 1200
-      // Total AP: 50 + 30 = 80
-      expect(stats.hp.total).toBe(1100)
-      expect(stats.mp.total).toBe(1200)
-      expect(stats.ap.total).toBe(80)
+      const roa = dataset.items['6657']!
+      const base = calculateStats(makeSlot({ level: 1 }))!
+      const stats = calculateStats(makeSlot({ level: 1, itemIds: ['6657'] }))!
+      expect(stats.hp.total).toBe(base.hp.total + (roa.stats.FlatHPPoolMod ?? 0) + 100)
+      expect(stats.mp.total).toBe(base.mp.total + (roa.stats.FlatMPPoolMod ?? 0) + 300)
+      expect(stats.ap.total).toBe((roa.stats.FlatMagicDamageMod ?? 0) + 30)
     })
 
     it('should scale dynamically when itemStacks is customized', () => {
-      const roa = makeItem('Rod of Ages', '6657', 'Timeless stacking', {
-        FlatHPPoolMod: 400,
-        FlatMPPoolMod: 400,
-        FlatMagicDamageMod: 50,
-      })
-      const slot = createTestSlot(1, 'blue', mockMageChampion, [roa], 1, [5])
-      const stats = calculateStats(slot)!
-      // 5 stacks: +50 HP, +150 MP, +15 AP
-      expect(stats.hp.total).toBe(600 + 400 + 50)
-      expect(stats.mp.total).toBe(500 + 400 + 150)
-      expect(stats.ap.total).toBe(50 + 15)
+      const roa = dataset.items['6657']!
+      const base = calculateStats(makeSlot({ level: 1 }))!
+      const stats = calculateStats(makeSlot({ level: 1, itemIds: ['6657'], itemStacks: [5] }))!
+      expect(stats.hp.total).toBe(base.hp.total + (roa.stats.FlatHPPoolMod ?? 0) + 50)
+      expect(stats.mp.total).toBe(base.mp.total + (roa.stats.FlatMPPoolMod ?? 0) + 150)
+      expect(stats.ap.total).toBe((roa.stats.FlatMagicDamageMod ?? 0) + 15)
     })
   })
 
   describe("Mejai's Soulstealer", () => {
     it('should scale AP with Glory stacks and grant 10% MS at >= 10 stacks', () => {
-      const mejai = makeItem("Mejai's Soulstealer", '3041', 'Glory stacks', {
-        FlatMagicDamageMod: 20,
-        FlatHPPoolMod: 100,
-      })
-      const slotMax = createTestSlot(1, 'blue', mockMageChampion, [mejai], 1, [25])
-      const statsMax = calculateStats(slotMax)!
-      expect(statsMax.ap.total).toBe(20 + 125) // 145 AP
-      expect(statsMax.ms.total).toBeGreaterThan(mockMageChampion.stats.movespeed) // +10% MS
+      const mejaiAp = dataset.items['3041']!.stats.FlatMagicDamageMod ?? 0
+      const statsMax = calculateStats(makeSlot({ level: 1, itemIds: ['3041'], itemStacks: [25] }))!
+      expect(statsMax.ap.total).toBe(mejaiAp + 125)
+      expect(statsMax.ms.total).toBeGreaterThan(seraphine.stats.movespeed)
     })
 
     it('should clamp stacks to a maximum limit of 25 for Mejai', () => {
-      const mejai = makeItem("Mejai's Soulstealer", '3041', 'Glory stacks', {
-        FlatMagicDamageMod: 20,
-      })
-      // If user inputs 99, clamp should limit to 25 -> 25 * 5 = +125 AP
-      const slotOver = createTestSlot(1, 'blue', mockMageChampion, [mejai], 1, [99])
-      const statsOver = calculateStats(slotOver)!
-      expect(statsOver.ap.total).toBe(20 + 125)
+      const mejaiAp = dataset.items['3041']!.stats.FlatMagicDamageMod ?? 0
+      const statsOver = calculateStats(makeSlot({ level: 1, itemIds: ['3041'], itemStacks: [99] }))!
+      expect(statsOver.ap.total).toBe(mejaiAp + 125)
     })
   })
 
   describe('Dark Seal', () => {
     it('should scale AP by 4 per Glory stack up to a maximum limit of 10', () => {
-      const darkSeal = makeItem('Dark Seal', '1082', 'Glory stacks', {
-        FlatMagicDamageMod: 15,
-        FlatHPPoolMod: 40,
-      })
-      // 10 stacks (default / max) -> 10 * 4 = +40 AP -> 15 + 40 = 55 AP
-      const slotDefault = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1)
-      const statsDefault = calculateStats(slotDefault)!
-      expect(statsDefault.ap.total).toBe(15 + 40)
-
-      // Custom 5 stacks -> 5 * 4 = +20 AP -> 15 + 20 = 35 AP
-      const slot5 = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1, [5])
-      const stats5 = calculateStats(slot5)!
-      expect(stats5.ap.total).toBe(15 + 20)
-
-      // Clamp limit to 10 stacks even if 50 is provided
-      const slotOver = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1, [50])
-      const statsOver = calculateStats(slotOver)!
-      expect(statsOver.ap.total).toBe(15 + 40)
-
-      // 0 stacks -> 15 AP
-      const slotZero = createTestSlot(1, 'blue', mockMageChampion, [darkSeal], 1, [0])
-      const statsZero = calculateStats(slotZero)!
-      expect(statsZero.ap.total).toBe(15)
+      const dsAp = dataset.items['1082']!.stats.FlatMagicDamageMod ?? 0
+      expect(calculateStats(makeSlot({ level: 1, itemIds: ['1082'] }))!.ap.total).toBe(dsAp + 40)
+      expect(
+        calculateStats(makeSlot({ level: 1, itemIds: ['1082'], itemStacks: [5] }))!.ap.total,
+      ).toBe(dsAp + 20)
+      expect(
+        calculateStats(makeSlot({ level: 1, itemIds: ['1082'], itemStacks: [50] }))!.ap.total,
+      ).toBe(dsAp + 40)
+      expect(
+        calculateStats(makeSlot({ level: 1, itemIds: ['1082'], itemStacks: [0] }))!.ap.total,
+      ).toBe(dsAp)
     })
 
     it('should recognize Italian localized name Sigillo Oscuro', () => {
-      const darkSealIt = makeItem('Sigillo oscuro', '1082', 'Glory stacks', {
-        FlatMagicDamageMod: 15,
-      })
-      const slot = createTestSlot(1, 'blue', mockMageChampion, [darkSealIt], 1, [8])
+      const baseDarkSeal = dataset.items['1082']!
+      const dsAp = baseDarkSeal.stats.FlatMagicDamageMod ?? 0
+      const slot = makeSlot({ level: 1, itemStacks: [8] })
+      slot.items[0] = { ...baseDarkSeal, name: 'Sigillo oscuro' }
       const stats = calculateStats(slot)!
-      expect(stats.ap.total).toBe(15 + 8 * 4)
+      expect(stats.ap.total).toBe(dsAp + 8 * 4)
     })
   })
 
   describe('Cryptbloom', () => {
-    it('should detect Cryptbloom and parse 30% Magic Penetration', () => {
-      const desc =
-        '<mainText><stats><attention>60</attention> Ability Power<br><attention>30%</attention> Magic Penetration</stats><br>Life from Death</mainText>'
-      const parsed = parseItemStatsFromDescription(desc)
+    it('should parse 30% Magic Penetration from DDragon description', () => {
+      const cryptbloom = dataset.items['3137']!
+      const parsed = parseItemStatsFromDescription(cryptbloom.description)
       expect(parsed.rPercentMagicPenetrationMod).toBe(0.3)
-
-      const cryptbloom = makeItem('Cryptbloom', '3118', desc, { FlatMagicDamageMod: 60 })
-      const passives = detectItemPassives([cryptbloom])
-      expect(passives.hasCryptbloom).toBe(true)
     })
 
     it('should emit Life from Death healing nova on champion takedown in combat simulation', () => {
-      const cryptbloom = makeItem('Cryptbloom', '3118', 'Life from Death heal on takedown', {
-        FlatMagicDamageMod: 100,
+      const killer = makeSlot({
+        slotId: 1,
+        champion: seraphine,
+        itemIds: ['3137', '3089', '3089', '3089'],
       })
-      const killer = createTestSlot(1, 'blue', mockMageChampion, [
-        cryptbloom,
-        makeItem('Rabadon', '3089', '', { FlatMagicDamageMod: 500 }),
-      ])
-      const woundedAlly = createTestSlot(2, 'blue', mockMageChampion, [])
-      const enemy = createTestSlot(6, 'red', mockEnemyChampion, [], 1) // Squishy 650 HP
+      const woundedAlly = makeSlot({ slotId: 2, champion: seraphine })
+      const enemy = makeSlot({ slotId: 6, side: 'red', champion: jinx, level: 1 })
 
       const result = runTestSimulation({
         blueSlots: [killer, woundedAlly],
@@ -445,14 +264,12 @@ describe('AP Legendary Items Full Implementation', () => {
 
   describe("Banshee's Veil", () => {
     it('should block the first hostile magic damage spell via Annul shield', () => {
-      const banshees = makeItem("Banshee's Veil", '3102', 'Annul spell shield', {
-        FlatMagicDamageMod: 120,
-        FlatSpellBlockMod: 50,
+      const defender = makeSlot({ slotId: 6, side: 'red', champion: jinx, itemIds: ['3102'] })
+      const attacker = makeSlot({
+        slotId: 1,
+        champion: seraphine,
+        itemIds: ['3089'],
       })
-      const defender = createTestSlot(6, 'red', mockEnemyChampion, [banshees])
-      const attacker = createTestSlot(1, 'blue', mockMageChampion, [
-        makeItem('AP item', '100', '', { FlatMagicDamageMod: 200 }),
-      ])
 
       const result = runTestSimulation({
         blueSlots: [attacker],
@@ -477,11 +294,8 @@ describe('AP Legendary Items Full Implementation', () => {
 
   describe('Morellonomicon', () => {
     it('should apply Grievous Wounds on magic ability hit', () => {
-      const morello = makeItem('Morellonomicon', '3165', 'Affliction Grievous Wounds', {
-        FlatMagicDamageMod: 90,
-      })
-      const attacker = createTestSlot(1, 'blue', mockMageChampion, [morello])
-      const defender = createTestSlot(6, 'red', mockEnemyChampion, [])
+      const attacker = makeSlot({ slotId: 1, champion: seraphine, itemIds: ['3165'] })
+      const defender = makeSlot({ slotId: 6, side: 'red', champion: jinx })
 
       const result = runTestSimulation({
         blueSlots: [attacker],
@@ -496,7 +310,7 @@ describe('AP Legendary Items Full Implementation', () => {
 
   describe('Horizon Focus & Actualizer', () => {
     it('should amplify damage by 10% via Horizon Focus in calculateSpellDamage', () => {
-      const withoutHorizon = calculateSpellDamage({
+      const input = {
         champion: null,
         attacker: {
           ad: 50,
@@ -510,7 +324,7 @@ describe('AP Legendary Items Full Implementation', () => {
           lethality: 0,
           magicPenPercent: 0,
           magicPenFlat: 0,
-          adaptiveType: 'AP',
+          adaptiveType: 'AP' as const,
         },
         defender: {
           armor: 40,
@@ -520,35 +334,15 @@ describe('AP Legendary Items Full Implementation', () => {
           blackCleaverStacks: 0,
           vileDecayStacks: 0,
         },
-        action: 'Q',
+        action: 'Q' as const,
+      }
+
+      const withoutHorizon = calculateSpellDamage({
+        ...input,
         options: { hasHorizonFocus: false },
       })
-
       const withHorizon = calculateSpellDamage({
-        champion: null,
-        attacker: {
-          ad: 50,
-          ap: 200,
-          level: 10,
-          crit: 0,
-          hp: 1000,
-          maxHp: 1000,
-          mana: 500,
-          armorPen: 0,
-          lethality: 0,
-          magicPenPercent: 0,
-          magicPenFlat: 0,
-          adaptiveType: 'AP',
-        },
-        defender: {
-          armor: 40,
-          mr: 40,
-          maxHp: 1500,
-          currentHp: 1500,
-          blackCleaverStacks: 0,
-          vileDecayStacks: 0,
-        },
-        action: 'Q',
+        ...input,
         options: { hasHorizonFocus: true },
       })
 
@@ -556,11 +350,12 @@ describe('AP Legendary Items Full Implementation', () => {
     })
 
     it('should apply Horizon Focus +10% amp badge and Actualizer +15% spell amp badge in combat simulation', () => {
-      const slotWithHorizon = createTestSlot(1, 'blue', mockMageChampion, [
-        makeItem('Horizon Focus', '4628', 'Hyperfocus 10% damage amp', { FlatMagicDamageMod: 90 }),
-        makeItem('Actualizer', '2800', '15% spell damage amp', { FlatMagicDamageMod: 80 }),
-      ])
-      const defender = createTestSlot(6, 'red', mockEnemyChampion, [])
+      const slotWithHorizon = makeSlot({
+        slotId: 1,
+        champion: seraphine,
+        itemIds: ['4628', '2522'],
+      })
+      const defender = makeSlot({ slotId: 6, side: 'red', champion: jinx })
 
       const result = runTestSimulation({
         blueSlots: [slotWithHorizon],
@@ -574,25 +369,25 @@ describe('AP Legendary Items Full Implementation', () => {
   })
 
   describe('Utility & Hybrid AP Legendaries: Guinsoo, Gunblade, Rocketbelt, Mandate, Helia, Dawncore, Rylai, Ardent', () => {
+    const baseAttacker = {
+      ad: 100,
+      baseAd: 60,
+      ap: 200,
+      level: 10,
+      hp: 1500,
+      maxHp: 1500,
+      mana: 500,
+      isRanged: true,
+    }
+    const baseDefender = { currentHp: 1500, maxHp: 1500 }
+
     it("should calculate Guinsoo's Wrath on-hit damage (30)", () => {
-      const passives = detectItemPassives([makeItem("Guinsoo's Rageblade", '3124', 'Wrath on-hit')])
+      const passives = detectItemPassives([dataset.items['3124']])
       const results = calculateItemDamagePassives({
         action: 'AA',
         passives,
-        attacker: {
-          ad: 100,
-          baseAd: 60,
-          ap: 50,
-          level: 10,
-          hp: 1500,
-          maxHp: 1500,
-          mana: 500,
-          isRanged: true,
-        },
-        defender: {
-          currentHp: 1500,
-          maxHp: 1500,
-        },
+        attacker: baseAttacker,
+        defender: baseDefender,
       })
       const guinsooDmg = results.find((r) => r.name.includes("Guinsoo's Rageblade"))
       expect(guinsooDmg).toBeDefined()
@@ -600,66 +395,38 @@ describe('AP Legendary Items Full Implementation', () => {
     })
 
     it('should calculate Gunblade active burst (150 + 30% AP at level 10)', () => {
-      const passives = detectItemPassives([makeItem('Hextech Gunblade', '3146', 'Lightning bolt')])
+      const passives = detectItemPassives([dataset.items['3146']])
       const results = calculateItemDamagePassives({
         action: 'Q',
         passives,
-        attacker: {
-          ad: 100,
-          baseAd: 60,
-          ap: 200,
-          level: 10,
-          hp: 1500,
-          maxHp: 1500,
-          mana: 500,
-          isRanged: true,
-        },
-        defender: {
-          currentHp: 1500,
-          maxHp: 1500,
-        },
+        attacker: baseAttacker,
+        defender: baseDefender,
       })
       const gunblade = results.find((r) => r.name.includes('Hextech Gunblade'))
       expect(gunblade).toBeDefined()
-      // 150 + 10 * 5 + 200 * 0.3 = 150 + 50 + 60 = 260
       expect(gunblade?.rawDmg).toBe(260)
     })
 
     it('should calculate Rocketbelt active burst (125 + 15% AP)', () => {
-      const passives = detectItemPassives([
-        makeItem('Hextech Rocketbelt', '3152', 'Supersonic active'),
-      ])
+      const passives = detectItemPassives([dataset.items['3152']])
       const results = calculateItemDamagePassives({
         action: 'Q',
         passives,
-        attacker: {
-          ad: 100,
-          baseAd: 60,
-          ap: 200,
-          level: 10,
-          hp: 1500,
-          maxHp: 1500,
-          mana: 500,
-          isRanged: true,
-        },
-        defender: {
-          currentHp: 1500,
-          maxHp: 1500,
-        },
+        attacker: baseAttacker,
+        defender: baseDefender,
       })
       const rocketbelt = results.find((r) => r.name.includes('Hextech Rocketbelt'))
       expect(rocketbelt).toBeDefined()
-      // 125 + 15% of 200 (30) = 155
       expect(rocketbelt?.rawDmg).toBe(155)
     })
 
-    it('should calculate Imperial Mandate & Echoes of Helia ability procs in combat simulation', () => {
-      const slot = createTestSlot(1, 'blue', mockMageChampion, [
-        makeItem('Imperial Mandate', '4005', 'Coordinated Fire'),
-        makeItem('Echoes of Helia', '6620', 'Soul Siphon'),
-        makeItem("Rylai's Crystal Scepter", '3116', 'Rimefrost slow'),
-      ])
-      const defender = createTestSlot(6, 'red', mockEnemyChampion, [])
+    it('should calculate Imperial Mandate, Echoes of Helia, and Rylai procs in combat simulation', () => {
+      const slot = makeSlot({
+        slotId: 1,
+        champion: seraphine,
+        itemIds: ['4005', '6620', '3116'],
+      })
+      const defender = makeSlot({ slotId: 6, side: 'red', champion: jinx })
 
       const result = runTestSimulation({
         blueSlots: [slot],
@@ -673,44 +440,34 @@ describe('AP Legendary Items Full Implementation', () => {
     })
 
     it('should calculate Dawncore First Light conversion in calculateStats', () => {
-      const dawncore = makeItem(
-        'Dawncore',
-        '6621',
-        '<mainText>First Light: Gain 10 Ability Power and 2% Heal and Shield Power per 100% base mana regen.<stats><attention>60</attention> Ability Power<br><attention>100%</attention> Base Mana Regen</stats></mainText>',
-        { FlatMagicDamageMod: 60 },
-      )
-      const otherManaRegenItem = makeItem(
-        'Mana Item',
-        '9999',
-        '<mainText><stats><attention>100%</attention> Base Mana Regen</stats></mainText>',
-      )
+      const dawncore = dataset.items['6621']!
+      const redemption = dataset.items['3107']!
+      const extractPct = (desc: string, label: string) => {
+        const match = desc.match(new RegExp(`(\\d+)%\\s*</attention>\\s*${label}`, 'i'))
+        return match ? Number(match[1]) : 0
+      }
+      const totalManaRegenPct =
+        extractPct(dawncore.description, 'Base Mana Regen') +
+        extractPct(redemption.description, 'Base Mana Regen')
+      const stacks = Math.floor(totalManaRegenPct / 100)
+      const baseAp =
+        (dawncore.stats.FlatMagicDamageMod ?? 0) + (redemption.stats.FlatMagicDamageMod ?? 0)
+      const baseHsp =
+        extractPct(dawncore.description, 'Heal and Shield Power') +
+        extractPct(redemption.description, 'Heal and Shield Power')
 
-      const slot = createTestSlot(1, 'blue', mockMageChampion, [dawncore, otherManaRegenItem]) // 200% mana regen total -> 2 stacks
-      const stats = calculateStats(slot)!
-      // Base item AP = 60. Stacks = 2 -> +20 AP. Total AP = 80.
-      expect(stats.ap.total).toBe(80)
-      expect(stats.healShieldPower.total).toBe(4) // 2 stacks * 2% = 4%
+      const stats = calculateStats(makeSlot({ itemIds: ['6621', '3107'] }))!
+      expect(stats.ap.total).toBe(baseAp + stacks * 10)
+      expect(stats.healShieldPower.total).toBe(baseHsp + stacks * 2)
     })
 
     it('should add Ardent Censer Sanctify on-hit magic damage', () => {
-      const passives = detectItemPassives([makeItem('Ardent Censer', '3504', 'Sanctify')])
+      const passives = detectItemPassives([dataset.items['3504']])
       const results = calculateItemDamagePassives({
         action: 'AA',
         passives,
-        attacker: {
-          ad: 60,
-          baseAd: 60,
-          ap: 100,
-          level: 10,
-          hp: 1500,
-          maxHp: 1500,
-          mana: 500,
-          isRanged: true,
-        },
-        defender: {
-          currentHp: 1500,
-          maxHp: 1500,
-        },
+        attacker: { ...baseAttacker, ad: 60, ap: 100 },
+        defender: baseDefender,
       })
       const ardent = results.find((r) => r.name.includes('Ardent Censer'))
       expect(ardent).toBeDefined()
@@ -720,21 +477,20 @@ describe('AP Legendary Items Full Implementation', () => {
 
   describe('calculateStats itemStacks clamping', () => {
     it('should clamp item stacks to 10 for Dark Seal, 25 for Mejai, and 10 for Rod of Ages', () => {
-      const darkSeal = makeItem('Dark Seal', '1082', 'Glory', { FlatMagicDamageMod: 15 })
-      const mejai = makeItem("Mejai's Soulstealer", '3041', 'Glory', { FlatMagicDamageMod: 20 })
-      const roa = makeItem('Rod of Ages', '6657', 'Timeless', { FlatMagicDamageMod: 50 })
+      const baseAp =
+        (dataset.items['1082']!.stats.FlatMagicDamageMod ?? 0) +
+        (dataset.items['3041']!.stats.FlatMagicDamageMod ?? 0) +
+        (dataset.items['6657']!.stats.FlatMagicDamageMod ?? 0)
 
       const statsOver = calculateStats(
-        createTestSlot(1, 'blue', mockMageChampion, [darkSeal, mejai, roa], 10, [100, 999, 50]),
-      )
-      // Max stacks: Dark Seal 10*4=40 + 15, Mejai 25*5=125 + 20, RoA 10*3=30 + 50 => 280 AP
-      expect(statsOver?.ap.total).toBe(280)
+        makeSlot({ itemIds: ['1082', '3041', '6657'], itemStacks: [100, 999, 50] }),
+      )!
+      expect(statsOver.ap.total).toBe(baseAp + 10 * 4 + 25 * 5 + 10 * 3)
 
       const statsCustom = calculateStats(
-        createTestSlot(1, 'blue', mockMageChampion, [darkSeal, mejai, roa], 10, [6, 14, 0]),
-      )
-      // 15+24 + 20+70 + 50+0 = 179 AP
-      expect(statsCustom?.ap.total).toBe(179)
+        makeSlot({ itemIds: ['1082', '3041', '6657'], itemStacks: [6, 14, 0] }),
+      )!
+      expect(statsCustom.ap.total).toBe(baseAp + 6 * 4 + 14 * 5 + 0)
     })
   })
 })
