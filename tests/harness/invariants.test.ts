@@ -9,7 +9,11 @@ import { computeHeliaAnalysis } from '@/engine/studies/helia/coreMath'
 import { computeSeraphineAnalysis } from '@/engine/studies/seraphine/analysis'
 import { createDefaultSeraphineInput } from '@/engine/studies/seraphine/constants'
 import type { DraftSlot } from '@/types/draft'
-import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
+import {
+  buildDraftSlot,
+  createDefaultSideBuffs,
+  loadDDragonDataset,
+} from '../helpers/ddragonFixture'
 
 /**
  * Deterministic Mulberry32 PRNG — zero external dependencies, 100% reproducible.
@@ -124,12 +128,12 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
           hp: rng.range(800, 3500),
           maxHp: 3500,
           mana: rng.range(200, 1800),
-          armorPen: rng.range(0, 0.35),
+          armorPen: rng.range(0, 35),
           lethality: rng.range(0, 55),
-          magicPenPercent: rng.range(0, 0.4),
+          magicPenPercent: rng.range(0, 40),
           magicPenFlat: rng.range(0, 45),
           adaptiveType: rng.next() > 0.5 ? ('AD' as const) : ('AP' as const),
-          healShieldPower: rng.range(0, 0.35),
+          healShieldPower: rng.range(0, 35),
         },
         defender: {
           currentHp,
@@ -168,6 +172,7 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
       const item = dataset.items[id]
       return item?.gold?.purchasable && (item.gold?.total ?? 0) >= 2400
     })
+    const keystoneIds = dataset.runes.flatMap((t) => t.slots[0]?.runes.map((r) => r.id) ?? [])
 
     for (let i = 0; i < 120; i++) {
       const teamSize = rng.pick([1, 2, 5] as const)
@@ -191,6 +196,7 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
             level: rng.int(6, 18),
             itemIds: [rng.pick(itemIds), rng.pick(itemIds)],
             itemsMap: dataset.items,
+            keystoneId: rng.pick(keystoneIds),
           }),
           buildDraftSlot({
             slotId: redId,
@@ -200,8 +206,13 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
             level: rng.int(6, 18),
             itemIds: [rng.pick(itemIds), rng.pick(itemIds)],
             itemsMap: dataset.items,
+            keystoneId: rng.pick(keystoneIds),
           }),
         )
+      }
+
+      for (const slot of allSlots) {
+        expect(slot.primaryKeystone).not.toBeNull()
       }
 
       const simResult = runCombatSimulation({
@@ -428,10 +439,10 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
       const mr = rng.range(40, 280)
       const bcStacks = rng.int(1, 5)
       const vdStacks = rng.int(1, 4)
-      const armorPen = 0
-      const lethality = 0
-      const magicPenPercent = 0
-      const magicPenFlat = 0
+      const armorPen = rng.range(0, 35)
+      const lethality = rng.range(0, 45)
+      const magicPenPercent = rng.range(0, 40)
+      const magicPenFlat = rng.range(0, 40)
 
       const res = calculateSpellDamage({
         champion: champ,
@@ -465,12 +476,12 @@ describe('Harness: Deterministic Property & Invariant Tests', () => {
 
       const expectedArmor = computeEffectiveResistance(armor, {
         percentShreds: [bcStacks * 0.05],
-        percentPens: [armorPen],
+        percentPens: [armorPen / 100],
         flatPen: lethality,
       })
       const expectedMr = computeEffectiveResistance(mr, {
         percentShreds: [vdStacks * 0.075],
-        percentPens: [magicPenPercent],
+        percentPens: [magicPenPercent / 100],
         flatPen: magicPenFlat,
       })
 

@@ -174,6 +174,73 @@ describe('CI Architectural Invariants (Vue 3 + LoL Simulator DAG)', () => {
     expect(violations).toEqual([])
   })
 
+  it('enforces acyclic module graph inside src/engine/ (zero circular dependencies)', () => {
+    const engineFiles = srcFiles.filter((file) => toPosixRel(file).startsWith('src/engine/'))
+    const engineFileSet = new Set(engineFiles.map(toPosixRel))
+
+    const resolveEngineTarget = (fromAbsPath: string, spec: string): string | null => {
+      const resolved = resolveImportToPosixRel(fromAbsPath, spec)
+      if (!resolved?.startsWith('src/engine/')) {
+        return null
+      }
+      if (engineFileSet.has(resolved)) {
+        return resolved
+      }
+      if (engineFileSet.has(`${resolved}.ts`)) {
+        return `${resolved}.ts`
+      }
+      if (engineFileSet.has(`${resolved}/index.ts`)) {
+        return `${resolved}/index.ts`
+      }
+      return null
+    }
+
+    const graph = new Map<string, string[]>()
+    for (const file of engineFiles) {
+      const rel = toPosixRel(file)
+      const imports = extractImports(fs.readFileSync(file, 'utf8'))
+      const targets: string[] = []
+      for (const spec of imports) {
+        const target = resolveEngineTarget(file, spec)
+        if (target) {
+          targets.push(target)
+        }
+      }
+      graph.set(rel, targets)
+    }
+
+    const WHITE = 0
+    const GRAY = 1
+    const BLACK = 2
+    const color = new Map<string, number>()
+    const stack: string[] = []
+    const cycles: string[] = []
+
+    const dfs = (node: string) => {
+      color.set(node, GRAY)
+      stack.push(node)
+      for (const next of graph.get(node) ?? []) {
+        const nextColor = color.get(next) ?? WHITE
+        if (nextColor === GRAY) {
+          const cycleStart = stack.indexOf(next)
+          cycles.push([...stack.slice(cycleStart), next].join(' -> '))
+        } else if (nextColor === WHITE) {
+          dfs(next)
+        }
+      }
+      stack.pop()
+      color.set(node, BLACK)
+    }
+
+    for (const node of graph.keys()) {
+      if ((color.get(node) ?? WHITE) === WHITE) {
+        dfs(node)
+      }
+    }
+
+    expect(cycles).toEqual([])
+  })
+
   it('enforces E2E smoke-flow coverage for every public route in src/router/index.ts', () => {
     const routerSource = fs.readFileSync(path.join(SRC_DIR, 'router', 'index.ts'), 'utf8')
     const smokeSource = fs.readFileSync(

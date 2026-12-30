@@ -45,7 +45,7 @@ _Test Suite: seraphine-complete-loadouts.test.ts, seraphine-optimizer.test.ts_
 
 ### **Aatrox** (Top) — 🟢 Fully Implemented
 
-_Test Suite: champion-builds.test.ts, spell-calculator.test.ts, combat-simulation.test.ts_
+_Test Suite: tests/harness/catalog-sweep.test.ts, spell-calculator.test.ts, combat-simulation.test.ts_
 
 - [x] **Passive: Deathbringer Stance** — 4%–12% target maximum HP bonus physical damage on-hit
 - [x] **Q: The Darkin Blade** — 3-cast sequence with sweetspot 1.6x multiplier & progressive scaling
@@ -95,7 +95,7 @@ _Test Suite: spell-calculator.test.ts_
 
 ### **Jinx** (ADC) — 🟡 Partially Implemented
 
-_Test Suite: spell-calculator.test.ts, champion-builds.test.ts_
+_Test Suite: spell-calculator.test.ts, tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Get Excited!** — Attack speed & movement speed steroid on takedown pending
 - [ ] **Q: Switcheroo!** — Minigun attack speed ramp / Fishbones AoE mana cost pending
@@ -175,7 +175,7 @@ _Test Suite: combat-simulation.test.ts_
 
 ### **Ahri** (Mid) — 🔵 Baseline Tested
 
-_Test Suite: champion-builds.test.ts_
+_Test Suite: tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Essence Theft** — Essence Theft heal on takedown pending
 - [ ] **Q: Orb of Deception** — Orb return true damage pending
@@ -185,7 +185,7 @@ _Test Suite: champion-builds.test.ts_
 
 ### **Malphite** (Top) — 🔵 Baseline Tested
 
-_Test Suite: champion-builds.test.ts_
+_Test Suite: tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Granite Shield** — Granite Shield % max HP passive pending
 - [ ] **Q: Seismic Shard** — Movement speed steal pending
@@ -195,7 +195,7 @@ _Test Suite: champion-builds.test.ts_
 
 ### **Zed** (Mid) — 🔵 Baseline Tested
 
-_Test Suite: champion-builds.test.ts_
+_Test Suite: tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Contempt for the Weak** — Contempt for the Weak % max HP magic damage execute on low HP pending
 - [ ] **Q: Razor Shuriken** — Razor Shuriken multi-hit reduction pending
@@ -205,7 +205,7 @@ _Test Suite: champion-builds.test.ts_
 
 ### **Thresh** (Support) — 🔵 Baseline Tested
 
-_Test Suite: champion-builds.test.ts_
+_Test Suite: tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Damnation** — Damnation soul harvesting armor/AP stacking pending
 - [ ] **Q: Death Sentence** — Death Sentence hook CC pending
@@ -1682,6 +1682,6 @@ When adding combat logic, custom abilities, or passive scaling for a champion, f
      - Two-way combat exchange and DPS calculation.
 
 3. **Register in Status Registry**:
-   - Add the champion entry to `IMPLEMENTED_CHAMPIONS` in `championStatusService`.
+   - Add the champion entry to `IMPLEMENTED_CHAMPION_IDS` in `championStatusService`.
    - Update the champion's ability checkboxes to `- [x]` in this document.
    - The champion portrait in the simulator will automatically switch from black & white (grayscale) to full color!

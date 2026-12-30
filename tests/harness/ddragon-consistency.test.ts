@@ -31,7 +31,7 @@ import {
 import { HELIA_SYNERGY_ITEMS } from '@/engine/studies/helia/constants'
 import { SERAPHINE_BOOT_OPTIONS } from '@/engine/studies/seraphine/constants'
 import { SERAPHINE_ITEMS } from '@/engine/studies/seraphine/items'
-import { loadDDragonDataset } from './helpers/ddragonLoader'
+import { loadDDragonDataset } from '../helpers/ddragonFixture'
 
 describe('Harness: DDragon <-> Study Labs Consistency Oracle', () => {
   const dataset = loadDDragonDataset()

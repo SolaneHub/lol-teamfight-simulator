@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect, test as it } from '@playwright/test'
+import { expect, test as it, type Page } from '@playwright/test'
 
 const ROUTES = [
   { path: '#/', name: 'Draft & Workshop' },
@@ -13,6 +13,9 @@ const ROUTES = [
 ]
 
 const AATROX_RE = /Aatrox/iu
+const AHRI_RE = /Ahri/iu
+const RED_TEAM_TOP_RE = /Red Team\s*Top/iu
+const BLUE_TEAM_TOP_RE = /Blue Team\s*Top/iu
 const ADD_ACTION_BTN_RE = /Add Action to Sequence/iu
 const ACTION_SEQUENCE_ONE_RE = /Action Sequence\s*\(1\)/iu
 const DIGITS_RE = /\d+/u
@@ -22,6 +25,42 @@ const SPELL_FORMULAS_RE = /spellFormulas.*\.json/iu
 const INFINITY_EDGE_RE = /Infinity Edge/iu
 const BLACK_CLEAVER_RE = /Black Cleaver/iu
 const SLOT_ONE_RE = /Slot 1/iu
+const CONFIGURE_RUNE_BTN_RE = /Configure Rune Page/iu
+const RUNE_DIALOG_RE = /Rune Page Customizer/iu
+const PRIMARY_PRECISION_RE = /Primary path:\s*Precision/iu
+const CONQUEROR_RE = /Conqueror/iu
+const PRECISION_RE = /Precision/iu
+const CONFIRM_BTN_RE = /^Confirm$/iu
+const PRESET_5V5_RE = /5v5 Teamfight/iu
+const COMBAT_LOG_TAB_RE = /Combat Log\s*\(\d+\)/iu
+const COMBAT_LOG_NONZERO_RE = /Combat Log\s*\([1-9]\d*\)/iu
+const ACTION_SEQUENCE_TWO_RE = /Action Sequence\s*\(2\)/iu
+const DPS_VALUE_RE = /DPS:\s*🔥\s*(\d+(?:\.\d+)?)/iu
+const BASIC_ATTACK_BTN_RE = /\bAA\b/u
+const SPELL_Q_BTN_RE = /Spell Q/iu
+const SELECT_ALL_TARGETS_RE = /Select All \(AOE\)/iu
+const COMBAT_LOG_EMPTY_RE = /No combat events recorded/iu
+const BLUE_SQUAD_DPS_RE = /Blue Squad[\s\S]*?DPS:\s*🔥\s*([1-9]\d*(?:\.\d+)?|0\.[1-9]\d*)/iu
+const ATTACK_SPEED_SHARD_RE = /Offensive Shard:\s*Attack Speed/iu
+const LOADING_CHAMPIONS_TEXT = 'Loading champion images...'
+
+async function waitForChampionGrid(page: Page): Promise<void> {
+  await expect(page.getByText(LOADING_CHAMPIONS_TEXT)).toBeHidden()
+}
+
+function loadChampionBaseAS(championId: string): number {
+  const latestPath = path.resolve(process.cwd(), 'public/ddragon/latest.json')
+  const { patch } = JSON.parse(fs.readFileSync(latestPath, 'utf8')) as { patch: string }
+  const championsPath = path.resolve(process.cwd(), `public/ddragon/${patch}/championFull.json`)
+  const champions = JSON.parse(fs.readFileSync(championsPath, 'utf8')) as {
+    data: Record<string, { stats: { attackspeed: number } }>
+  }
+  const champ = champions.data[championId]
+  if (!champ) {
+    throw new Error(`${championId} missing from active DDragon snapshot ${patch}`)
+  }
+  return champ.stats.attackspeed
+}
 
 it.describe('Pre-release Smoke Flows', () => {
   it('all 7 public routes render with zero console errors, pageerrors, or local 404s', async ({
@@ -65,6 +104,7 @@ it.describe('Pre-release Smoke Flows', () => {
 
     await page.goto('#/')
     await expect(page.locator('main')).toBeVisible()
+    await waitForChampionGrid(page)
 
     // Select a champion in Draft & Workshop
     const championBtn = page.getByRole('button', { name: AATROX_RE }).first()
@@ -177,13 +217,10 @@ it.describe('Pre-release Smoke Flows', () => {
 
     await page.goto('#/')
     await expect(page.locator('main')).toBeVisible()
+    await waitForChampionGrid(page)
 
-    // Select Blue champion (Aatrox)
+    // Select Blue champion (Aatrox) and equip Infinity Edge in Slot 1 on canonical route #/
     await page.getByRole('button', { name: AATROX_RE }).first().click()
-
-    // Navigate to Customizer and equip Infinity Edge in Slot 1
-    await page.goto('#/customizer')
-    await expect(page.locator('main')).toBeVisible()
 
     const slot1Btn = page.getByRole('button', { name: SLOT_ONE_RE }).first()
     await expect(slot1Btn).toBeVisible()
@@ -204,8 +241,8 @@ it.describe('Pre-release Smoke Flows', () => {
 
     const damageWithIE = await page.locator('main').textContent()
 
-    // Return to Customizer, swap Slot 1 to Black Cleaver, and verify damage changes
-    await page.goto('#/customizer')
+    // Return to canonical workbench route #/, swap Slot 1 to Black Cleaver, and verify damage changes
+    await page.goto('#/')
     await page.getByRole('button', { name: SLOT_ONE_RE }).first().click()
     const bcBtn = page.getByRole('button', { name: BLACK_CLEAVER_RE }).first()
     await expect(bcBtn).toBeVisible()
@@ -218,6 +255,202 @@ it.describe('Pre-release Smoke Flows', () => {
     expect(damageWithBC).not.toBe(damageWithIE)
     expect(consoleErrors).toEqual([])
     expect(pageErrors).toEqual([])
+  })
+
+  it('rune builder flow: select tree + keystone on #/, persist across reload, reflect in #/calculator', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    const pageErrors: string[] = []
+    const local404s: string[] = []
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text())
+      }
+    })
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    page.on('response', (res) => {
+      if (res.url().startsWith('http://localhost:4173') && res.status() === 404) {
+        local404s.push(`${res.status()} ${res.url()}`)
+      }
+    })
+
+    await page.goto('#/')
+    await expect(page.locator('main')).toBeVisible()
+    await waitForChampionGrid(page)
+
+    // Select a Blue champion (Aatrox) on the canonical workbench route #/
+    const championBtn = page.getByRole('button', { name: AATROX_RE }).first()
+    await expect(championBtn).toBeVisible()
+    await championBtn.click()
+
+    // Assign a Red Top target (Ahri) so combat simulation computes real hits & DPS
+    await page.getByRole('button', { name: RED_TEAM_TOP_RE }).click()
+    const redChampBtn = page.getByRole('button', { name: AHRI_RE }).first()
+    await expect(redChampBtn).toBeVisible()
+    await redChampBtn.click()
+
+    // Return focus to Blue Top (Aatrox) before configuring runes
+    await page.getByRole('button', { name: BLUE_TEAM_TOP_RE }).click()
+
+    // Open RuneBuilderModal via accessible button name
+    const configureRunesBtn = page.getByRole('button', { name: CONFIGURE_RUNE_BTN_RE })
+    await expect(configureRunesBtn).toBeVisible()
+    await configureRunesBtn.click()
+
+    const dialog = page.getByRole('dialog', { name: RUNE_DIALOG_RE })
+    await expect(dialog).toBeVisible()
+
+    // Select Primary path (Precision) and Keystone (Conqueror)
+    const precisionBtn = dialog.getByRole('button', { name: PRIMARY_PRECISION_RE })
+    await expect(precisionBtn).toBeVisible()
+    await precisionBtn.click()
+    await expect(precisionBtn).toHaveAttribute('aria-pressed', 'true')
+
+    const conquerorBtn = dialog.getByRole('button', { name: CONQUEROR_RE })
+    await expect(conquerorBtn).toBeVisible()
+    await conquerorBtn.click()
+    await expect(conquerorBtn).toHaveAttribute('aria-pressed', 'true')
+
+    // Pick a secondary path so stat shards are rendered, then select Attack Speed shard
+    const secondaryPathBtn = dialog.getByRole('button', { name: /Secondary path:/iu }).first()
+    await expect(secondaryPathBtn).toBeVisible()
+    await secondaryPathBtn.click()
+    await expect(secondaryPathBtn).toHaveAttribute('aria-pressed', 'true')
+
+    const asShardBtn = dialog.getByRole('button', { name: ATTACK_SPEED_SHARD_RE })
+    await expect(asShardBtn).toBeVisible()
+    await asShardBtn.click()
+    await expect(asShardBtn).toHaveAttribute('aria-pressed', 'true')
+
+    // Confirm and close modal
+    await dialog.getByRole('button', { name: CONFIRM_BTN_RE }).click()
+    await expect(dialog).toBeHidden()
+
+    // Verify selected rune tree & keystone are shown in the workbench summary
+    await expect(page.locator('main')).toContainText(CONQUEROR_RE)
+    await expect(page.locator('main')).toContainText(PRECISION_RE)
+
+    // Reload and verify UI + versioned localStorage persistence (schemaVersion: 1)
+    await page.reload()
+    await expect(page.locator('main')).toBeVisible()
+    await expect(page.locator('main')).toContainText(CONQUEROR_RE)
+    await expect(page.locator('main')).toContainText(PRECISION_RE)
+
+    const persistedRaw = await page.evaluate(() =>
+      globalThis.localStorage.getItem('lol_teamfight_sim_draft'),
+    )
+    expect(persistedRaw).not.toBeNull()
+    const persisted = JSON.parse(persistedRaw ?? '{}') as {
+      schemaVersion?: number
+      data?: {
+        blueDraft?: Array<{
+          primaryPathId?: number | null
+          primaryKeystoneId?: number | null
+          shardOffensive?: string | null
+        }>
+      }
+    }
+    expect(persisted.schemaVersion).toBe(1)
+    const blueTop = persisted.data?.blueDraft?.[0]
+    expect(blueTop?.primaryPathId).toBe(8000)
+    expect(blueTop?.primaryKeystoneId).toBe(8010)
+    expect(blueTop?.shardOffensive).toBe('as')
+
+    // Navigate to #/calculator and verify the rune/keystone configuration is reflected
+    await page.goto('#/calculator')
+    await expect(page.locator('main')).toBeVisible()
+    await expect(page.locator('main')).toContainText(AATROX_RE)
+
+    // Trigger an action so combat simulation evaluates the equipped keystone/shard
+    const addActionBtn = page.getByRole('button', { name: ADD_ACTION_BTN_RE })
+    await expect(addActionBtn).toBeVisible()
+    await addActionBtn.click()
+    await expect(page.locator('main')).toContainText(ACTION_SEQUENCE_ONE_RE)
+    await expect(page.locator('main')).toContainText(COMBAT_LOG_NONZERO_RE)
+    // Attack Speed shard (+10%) boosts Aatrox's Level 1 AS above base
+    const aatroxBaseAS = loadChampionBaseAS('Aatrox')
+    expect(aatroxBaseAS).toBeGreaterThan(0)
+    const expectedBoostedAS = (aatroxBaseAS * 1.1).toFixed(2)
+    const calcText = (await page.locator('main').textContent()) ?? ''
+    expect(calcText).toMatch(new RegExp(`AS\\s*${expectedBoostedAS.replace('.', '\\.')}`, 'u'))
+
+    expect(consoleErrors, 'Console errors').toEqual([])
+    expect(pageErrors, 'Page errors').toEqual([])
+    expect(local404s, 'Local 404 assets').toEqual([])
+  })
+
+  it('calculator teamfight simulation updates combat log and DPS KPIs with zero errors', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    const pageErrors: string[] = []
+    const local404s: string[] = []
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text())
+      }
+    })
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    page.on('response', (res) => {
+      if (res.url().startsWith('http://localhost:4173') && res.status() === 404) {
+        local404s.push(`${res.status()} ${res.url()}`)
+      }
+    })
+
+    // Assign Blue Top (Aatrox) and Red Top (Ahri) from #/ so combat simulation deals real damage
+    await page.goto('#/')
+    await expect(page.locator('main')).toBeVisible()
+    await waitForChampionGrid(page)
+    await page.getByRole('button', { name: AATROX_RE }).first().click()
+    await page.getByRole('button', { name: RED_TEAM_TOP_RE }).click()
+    await page.getByRole('button', { name: AHRI_RE }).first().click()
+
+    await page.goto('#/calculator')
+    await expect(page.locator('main')).toBeVisible()
+
+    // Select 5v5 Teamfight preset via accessible button name
+    const preset5v5Btn = page.getByRole('button', { name: PRESET_5V5_RE })
+    await expect(preset5v5Btn).toBeVisible()
+    await preset5v5Btn.click()
+    await expect(preset5v5Btn).toHaveAttribute('aria-pressed', 'true')
+
+    // Initially combat log is empty and DPS is 0.0
+    const main = page.locator('main')
+    await expect(main).toContainText(COMBAT_LOG_EMPTY_RE)
+    await expect(main).toContainText(COMBAT_LOG_TAB_RE)
+    const initialText = (await main.textContent()) ?? ''
+    const initialDpsMatch = initialText.match(DPS_VALUE_RE)
+    expect(Number(initialDpsMatch?.[1] ?? '0')).toBe(0)
+
+    // Queue an AOE Q cast followed by an Auto-Attack (AA)
+    const qBtn = page.getByRole('button', { name: SPELL_Q_BTN_RE })
+    await expect(qBtn).toBeVisible()
+    await qBtn.click()
+    const selectAllTargetsBtn = page.getByRole('button', { name: SELECT_ALL_TARGETS_RE })
+    if (await selectAllTargetsBtn.isVisible()) {
+      await selectAllTargetsBtn.click()
+    }
+    const addActionBtn = page.getByRole('button', { name: ADD_ACTION_BTN_RE })
+    await addActionBtn.click()
+    await expect(main).toContainText(ACTION_SEQUENCE_ONE_RE)
+
+    const aaBtn = page.getByRole('button', { name: BASIC_ATTACK_BTN_RE }).first()
+    await expect(aaBtn).toBeVisible()
+    await aaBtn.click()
+    await addActionBtn.click()
+    await expect(main).toContainText(ACTION_SEQUENCE_TWO_RE)
+
+    // Verify Combat Log tab and DPS KPI updated with non-zero combat activity
+    await expect(main).toContainText(COMBAT_LOG_NONZERO_RE)
+    await expect(main).not.toContainText(COMBAT_LOG_EMPTY_RE)
+    await expect(main).toContainText(BLUE_SQUAD_DPS_RE)
+
+    expect(consoleErrors, 'Console errors').toEqual([])
+    expect(pageErrors, 'Page errors').toEqual([])
+    expect(local404s, 'Local 404 assets').toEqual([])
   })
 
   for (const labRoute of ['#/helia', '#/bloodletter', '#/adc-first-item']) {

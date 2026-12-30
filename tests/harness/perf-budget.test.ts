@@ -25,7 +25,11 @@ import {
 import { createDefaultSeraphineInput } from '@/engine/studies/seraphine/constants'
 import { runSeraphineCycleSimulation } from '@/engine/studies/seraphine/cycleSim'
 import { computeSeraphineLevelCurves } from '@/engine/studies/seraphine/sweeps'
-import { buildDraftSlot, createDefaultSideBuffs, loadDDragonDataset } from './helpers/ddragonLoader'
+import {
+  buildDraftSlot,
+  createDefaultSideBuffs,
+  loadDDragonDataset,
+} from '../helpers/ddragonFixture'
 
 function measureP95(
   fn: () => void,
@@ -233,6 +237,10 @@ describe('Harness: Micro-Benchmark Performance Budget Gates', () => {
         keystoneId: 8439,
       }),
     ]
+
+    for (const slot of allSlots) {
+      expect(slot.primaryKeystone).not.toBeNull()
+    }
 
     const stats = measureP95(() => {
       runCombatSimulation({
