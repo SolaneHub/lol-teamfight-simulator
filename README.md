@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/github/official_banner.png" alt="LoL Teamfight Simulator — Deterministic 5v5 Engine &amp; Theorycrafting" width="100%">
+</p>
+
 <h1 align="center">LoL Teamfight Simulator</h1>
 
 <p align="center">
