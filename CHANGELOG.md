@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.4] - 2026-12-30
+
+### Fixed
+
+- **Helia / Mel E Formula**: Synced Mel E (Solar Snare) formula with patch `16.23.1` (`5148243`).
+- **CI Workflow**: Fixed environment variable quoting in `patch-update.yml` (`02ad27e`).
+
+### Changed / Refactored
+
+- **Combat Engine**: Memoized `getLiveStats` calls and removed dead lifeline branch in `damagePipeline.ts`; slimmed down `championStatusService.ts`.
+- **Test Architecture & Harness**: Consolidated engine, data, and store tests onto the shared `ddragonFixture`, added full active DDragon `catalog-sweep.test.ts`, enforced acyclic module graph inside `src/engine/`, expanded E2E smoke flows, and streamlined Vitest/Playwright runner configs.
+- **Security & Documentation**: Added CodeQL workflow (`codeql.yml`), updated `README.md` with official banner, and refreshed `docs/status/champions.md` test references.
+
 ## [1.8.3] - 2026-12-29
 
 ### Changed
