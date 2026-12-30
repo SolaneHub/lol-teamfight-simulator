@@ -24,6 +24,8 @@ export function applyDamageToTarget(
   const actorPassives = actor.itemPassives
   const targetPassives = target.itemPassives
   const isActorMelee = (actor.slot.champion?.stats?.attackrange || 125) <= 225
+  let targetLive: ReturnType<typeof getLiveStats> | undefined
+  let actorLive: ReturnType<typeof getLiveStats> | undefined
 
   // Serpent's Fang: cuts target shield before absorption
   if (actorPassives.hasSerpentsFang && target.currentShield > 0) {
@@ -119,7 +121,7 @@ export function applyDamageToTarget(
   ) {
     target.guardianReady = false
     target.guardianCooldown = currentTime + Math.max(40, 90 - (target.level - 1) * (50 / 17))
-    const targetLive = getLiveStats(ctx, target)
+    targetLive ??= getLiveStats(ctx, target)
     const hspMult = 1 + (targetLive.healShieldPower || 0) / 100
     const gShield = Math.round(
       (45 +
@@ -140,7 +142,7 @@ export function applyDamageToTarget(
     target.currentHp - effectiveDamage < target.maxHp * 0.5
   ) {
     target.biscuitUsed = true
-    const targetLive = getLiveStats(ctx, target)
+    targetLive ??= getLiveStats(ctx, target)
     const hspMult = 1 + (targetLive.healShieldPower || 0) / 100
     const missingHp = Math.max(0, target.maxHp - (target.currentHp - effectiveDamage))
     const bHeal = Math.round(missingHp * 0.08 * hspMult)
@@ -219,7 +221,7 @@ export function applyDamageToTarget(
     target.currentHp - effectiveDamage < target.maxHp * 0.3
   ) {
     target.lifelineTriggered = true
-    const targetLive = getLiveStats(ctx, target)
+    targetLive ??= getLiveStats(ctx, target)
     const hspMult = 1 + (targetLive.healShieldPower || 0) / 100
     const shieldMult = (targetPassives.hasSpiritVisage ? 1.25 : 1.0) * hspMult
     let lifelineShield = 0
@@ -235,8 +237,7 @@ export function applyDamageToTarget(
       lifelineShield = Math.round(bonusHp * 0.8 * shieldMult)
       lifelineBadge = `Sterak's Shield (+${lifelineShield})`
     } else if (targetPassives.hasMawOfMalmortius) {
-      const tStats = getLiveStats(ctx, target)
-      const bonusAd = Math.max(0, tStats.ad - tStats.baseAd)
+      const bonusAd = Math.max(0, targetLive.ad - targetLive.baseAd)
       lifelineShield = Math.round((200 + bonusAd * 2.25) * shieldMult)
       lifelineBadge = `Maw Shield (+${lifelineShield})`
     } else if (targetPassives.hasImmortalShieldbow) {
@@ -295,7 +296,7 @@ export function applyDamageToTarget(
     } else {
       target.isKo = true
       if (actorPassives.hasCryptbloom) {
-        const actorLive = getLiveStats(ctx, actor)
+        actorLive ??= getLiveStats(ctx, actor)
         const novaHspMult = 1 + (actorLive.healShieldPower || 0) / 100
         const novaHeal = Math.round((50 + actorLive.ap * 0.5) * novaHspMult)
         for (const ally of ctx.participantList) {
@@ -310,8 +311,8 @@ export function applyDamageToTarget(
       }
       if (actorPassives.hasDeathsDance) {
         actor.deathsDanceBleedPool = 0
-        const aLive = getLiveStats(ctx, actor)
-        const bonusAd = Math.max(0, aLive.ad - aLive.baseAd)
+        actorLive ??= getLiveStats(ctx, actor)
+        const bonusAd = Math.max(0, actorLive.ad - actorLive.baseAd)
         const defyHeal = Math.round(bonusAd * 1.2)
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + defyHeal)
         badges.push(`DD Defy (+${defyHeal})`)
@@ -323,8 +324,8 @@ export function applyDamageToTarget(
 
       // Takedown Runes: Triumph, Absorb Life, Presence of Mind
       if (actor.runeFlags['hasTriumph']) {
-        const aLive = getLiveStats(ctx, actor)
-        const hspMult = 1 + (aLive.healShieldPower || 0) / 100
+        actorLive ??= getLiveStats(ctx, actor)
+        const hspMult = 1 + (actorLive.healShieldPower || 0) / 100
         const tHeal = Math.round((actor.maxHp * 0.025 + 20) * hspMult)
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + tHeal)
         badges.push(`🏆 Triumph (+${tHeal})`)
@@ -337,36 +338,6 @@ export function applyDamageToTarget(
       if (actor.runeFlags['hasPresenceOfMind']) {
         badges.push('⚡ PoM (+15% Mana)')
       }
-    }
-  } else if (target.currentHp / target.maxHp < 0.3 && !target.lifelineTriggered) {
-    const targetLive = getLiveStats(ctx, target)
-    const hspMult = 1 + (targetLive.healShieldPower || 0) / 100
-    const shieldMult = (targetPassives.hasSpiritVisage ? 1.25 : 1.0) * hspMult
-    if (targetPassives.hasSeraphs) {
-      target.lifelineTriggered = true
-      const lifelineShield = Math.round(
-        (250 + (target.slot.champion?.stats?.mp || 1000) * 0.2) * shieldMult,
-      )
-      target.currentShield += lifelineShield
-      badges.push(`Lifeline (+${lifelineShield})`)
-    } else if (targetPassives.hasSteraksGage) {
-      target.lifelineTriggered = true
-      const bonusHp = Math.max(0, target.maxHp - (target.slot.champion?.stats?.hp || 600))
-      const lifelineShield = Math.round(bonusHp * 0.8 * shieldMult)
-      target.currentShield += lifelineShield
-      badges.push(`Sterak's Shield (+${lifelineShield})`)
-    } else if (targetPassives.hasMawOfMalmortius) {
-      target.lifelineTriggered = true
-      const tStats = getLiveStats(ctx, target)
-      const bonusAd = Math.max(0, tStats.ad - tStats.baseAd)
-      const lifelineShield = Math.round((200 + bonusAd * 2.25) * shieldMult)
-      target.currentShield += lifelineShield
-      badges.push(`Maw Shield (+${lifelineShield})`)
-    } else if (targetPassives.hasImmortalShieldbow) {
-      target.lifelineTriggered = true
-      const lifelineShield = Math.round((320 + (target.level - 1) * (210 / 17)) * shieldMult)
-      target.currentShield += lifelineShield
-      badges.push(`Shieldbow (+${lifelineShield})`)
     }
   }
 
@@ -455,13 +426,13 @@ export function applyDamageToTarget(
     const thornRaw = thornBase + target.baseBonusArmor * thornRatio
     // Reflected magic damage is dealt BY the Thornmail holder (target): mitigated by the
     // attacker's MR, penetrated by the holder's magic pen (Riot semantics).
-    const reflectorStats = getLiveStats(ctx, target)
+    targetLive ??= getLiveStats(ctx, target)
     const actorMagicMult = computeMitigationMultiplier(
       actor.baseMr,
       actor.malignanceShredDuration > 0 ? 10 : 0,
       actor.vileDecayStacks * 0.075,
-      (reflectorStats.magicPenPercent || 0) / 100,
-      reflectorStats.magicPenFlat || 0,
+      (targetLive.magicPenPercent || 0) / 100,
+      targetLive.magicPenFlat || 0,
     )
     const thornDmg = Math.max(1, Math.round(thornRaw * actorMagicMult))
     actor.currentHp = Math.max(0, actor.currentHp - thornDmg)
