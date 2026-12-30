@@ -19,10 +19,14 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   /* Retry on CI only */
   retries: process.env['CI'] ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
-  ...(process.env['CI'] ? { workers: 1 } : {}),
+  /* Run with 1 worker to avoid WebKit parallel DDragon hydration timeouts. */
+  workers: 1,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  reporter: [['html', { open: 'never' }]],
+  /* Expect timeout to accommodate parallel DDragon hydration on webkit-desktop */
+  expect: {
+    timeout: 15_000,
+  },
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
@@ -51,7 +55,7 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: process.env['CI'] ? 'pnpm preview' : 'pnpm build && pnpm preview',
+    command: process.env['CI'] ? 'pnpm preview' : 'pnpm run build-only && pnpm preview',
     url: 'http://localhost:4173/lol-teamfight-simulator/',
     reuseExistingServer: !process.env['CI'],
   },

@@ -1,13 +1,17 @@
-import { defineConfig, mergeConfig } from 'vitest/config'
-import viteConfig from './vite.config'
+import { fileURLToPath, URL } from 'node:url'
+import { defineConfig } from 'vitest/config'
 
-export default mergeConfig(
-  viteConfig,
-  defineConfig({
-    test: {
-      include: ['tests/harness/**/*.test.ts'],
-      exclude: ['node_modules/**', 'dist/**'],
-      testTimeout: 30000,
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
-  }),
-)
+  },
+  test: {
+    include: ['tests/harness/**/*.test.ts'],
+    exclude: ['node_modules/**', 'dist/**'],
+    fileParallelism: false,
+    isolate: false,
+    testTimeout: 30000,
+  },
+})
