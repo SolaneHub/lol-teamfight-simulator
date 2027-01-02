@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2027-01-02
+
+### Added
+
+- **Objective Buffs Panel**: Added collapsible `ObjectiveBuffsPanel` in `CalculatorView` for Blue/Red Baron, Elder, Red/Blue buffs, elemental drake stacks (0–4), Dragon Soul selection, and per-side reset.
+- **Combat Engine Champion Mechanics (+12 Abilities)**: Implemented Aatrox R (World Ender AD & incoming heal amplification), Darius W (Crippling Strike) & E (passive armor pen), Garen Q (Decisive Strike), W (Courage DR + shield) & E (-25% armor shred), Brand W (Ablaze bonus), Riven Passive (Runic Blade) & E (Valor shield), Jinx Q (Fishbones toggle), Cassiopeia E (Twin Fang poison bonus & heal), and Ahri W (3-flame multi-hit), with full integration tests and updated `docs/status/champions.md` (37/90 tested roster abilities).
+
+### Changed / Refactored
+
+- **Stores Persistence & Cleanup**: Removed dead legacy fields from `calculatorStore`, clamped elemental drake stacks (`0..4`) and validated Dragon Soul on hydration, persisted/sanitized `masterworkItems`, `runeStacks`, and dedicated stack fields in `draftStore`, and ensured complete slot cleanup on unassign/reset/item replacement.
+- **CI & Dependencies**: Split GitHub Pages build and deploy jobs in `deploy.yml` and bumped `vue-tsc`.
+
+### Fixed
+
+- **Customizer Icons & DDragon Error State**: Prevented double-prefixing in `getRuneIconUrl`, fixed stat shard keys/icons/descriptions in `RuneBuilderModal` and `CustomizerView`, and added a DDragon error alert with Retry action in `ChampionSelectionGrid`.
+
+### Testing
+
+- **E2E & Golden Scenarios**: Added E2E smoke flows for DDragon retry recovery, Objective Buffs persistence/reset, and workshop champion switching; recalibrated golden regression bands for the new champion mechanics.
+
 ## [1.8.4] - 2026-12-30
 
 ### Fixed
