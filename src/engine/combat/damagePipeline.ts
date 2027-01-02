@@ -82,6 +82,24 @@ export function expireTemporaryShields(part: InternalParticipantState, currentTi
     part.currentShield = Math.max(0, part.currentShield - part.rivenShieldAmount)
     part.rivenShieldAmount = 0
   }
+  if (
+    part.kaisaShieldEndTime !== undefined &&
+    part.kaisaShieldAmount &&
+    part.kaisaShieldAmount > 0 &&
+    currentTime > part.kaisaShieldEndTime
+  ) {
+    part.currentShield = Math.max(0, part.currentShield - part.kaisaShieldAmount)
+    part.kaisaShieldAmount = 0
+  }
+  if (
+    part.threshShieldEndTime !== undefined &&
+    part.threshShieldAmount &&
+    part.threshShieldAmount > 0 &&
+    currentTime > part.threshShieldEndTime
+  ) {
+    part.currentShield = Math.max(0, part.currentShield - part.threshShieldAmount)
+    part.threshShieldAmount = 0
+  }
   if (part.slot.champion?.id === 'Garen') {
     const garenW = garenWStates.get(part)
     if (garenW && garenW.shieldAmount > 0 && currentTime > garenW.shieldEndTime) {
@@ -311,8 +329,17 @@ export function applyDamageToTarget(
       if (target.rivenShieldAmount && target.rivenShieldAmount > 0) {
         target.rivenShieldAmount = Math.max(0, target.rivenShieldAmount - absorbed)
       }
+      if (target.kaisaShieldAmount && target.kaisaShieldAmount > 0) {
+        target.kaisaShieldAmount = Math.max(0, target.kaisaShieldAmount - absorbed)
+      }
+      if (target.threshShieldAmount && target.threshShieldAmount > 0) {
+        target.threshShieldAmount = Math.max(0, target.threshShieldAmount - absorbed)
+      }
       if (garenW && garenW.shieldAmount > 0) {
         garenW.shieldAmount = Math.max(0, garenW.shieldAmount - absorbed)
+      }
+      if (target.currentShield <= 0 && target.malphiteGraniteShieldActive) {
+        target.malphiteGraniteShieldActive = false
       }
       badges.push(`🛡️ Absorbed (${absorbed})`)
       effectiveDamage = 0
@@ -323,8 +350,17 @@ export function applyDamageToTarget(
       if (target.rivenShieldAmount && target.rivenShieldAmount > 0) {
         target.rivenShieldAmount = 0
       }
+      if (target.kaisaShieldAmount && target.kaisaShieldAmount > 0) {
+        target.kaisaShieldAmount = 0
+      }
+      if (target.threshShieldAmount && target.threshShieldAmount > 0) {
+        target.threshShieldAmount = 0
+      }
       if (garenW && garenW.shieldAmount > 0) {
         garenW.shieldAmount = 0
+      }
+      if (target.malphiteGraniteShieldActive) {
+        target.malphiteGraniteShieldActive = false
       }
       badges.push(`🛡️ Shield Broken (-${absorbed})`)
     }

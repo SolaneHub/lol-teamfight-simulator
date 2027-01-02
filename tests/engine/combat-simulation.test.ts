@@ -32,14 +32,24 @@ const seraphineChamp = mustChampion('Seraphine')
 const jarvanChamp = mustChampion('JarvanIV')
 const luxChamp = mustChampion('Lux')
 const malphiteChamp = mustChampion('Malphite')
+const threshChamp = mustChampion('Thresh')
 const brandChamp = mustChampion('Brand')
 const aatroxChamp = mustChampion('Aatrox')
 const rivenChamp = mustChampion('Riven')
+const akaliChamp = mustChampion('Akali')
 const jinxChamp = mustChampion('Jinx')
 const cassiopeiaChamp = mustChampion('Cassiopeia')
 const ahriChamp = mustChampion('Ahri')
 const twitchChamp = mustChampion('Twitch')
 const zedChamp = mustChampion('Zed')
+const vayneChamp = mustChampion('Vayne')
+const kogMawChamp = mustChampion('KogMaw')
+const kaisaChamp = mustChampion('Kaisa')
+const fioraChamp = mustChampion('Fiora')
+const khazixChamp = mustChampion('Khazix')
+const syndraChamp = mustChampion('Syndra')
+const malzaharChamp = mustChampion('Malzahar')
+const teemoChamp = mustChampion('Teemo')
 
 const makeItem = (id: string) => {
   const item = items[id]
@@ -1145,7 +1155,7 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
       slotId: 6,
       side: 'red',
       role: 'TOP',
-      champion: malphiteChamp,
+      champion: jarvanChamp,
       level: 11,
       itemIds: ['3068'],
       itemsMap: items,
@@ -1329,7 +1339,7 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
       slotId: 6,
       side: 'red',
       role: 'TOP',
-      champion: malphiteChamp,
+      champion: jarvanChamp,
       level: 11,
       itemIds: ['3075'], // Thornmail
       itemsMap: items,
@@ -1748,7 +1758,7 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
       slotId: 6,
       side: 'red',
       role: 'TOP',
-      champion: malphiteChamp,
+      champion: jarvanChamp,
       level: 16,
       itemIds: ['3083', '3084'], // High HP so target survives all 3 AAs
       itemsMap: items,
@@ -2474,7 +2484,7 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
       slotId: 6,
       side: 'red',
       role: 'TOP',
-      champion: malphiteChamp,
+      champion: jarvanChamp,
       level: 18,
       itemsMap: items,
     })
@@ -2644,5 +2654,1171 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
     expect(hpE5Ult).toBeGreaterThan(hpE5)
     expect(hpE5Ult).toBeLessThanOrEqual(e5WithUlt.championResults[1]!.maxHp)
     expect(allBadges(e5NoUlt).some((b) => b.includes('Umbral Dash'))).toBe(true)
+  })
+
+  it('Vayne W (Silver Bolts) procs % max HP true damage on 3rd hit, includes E, and resets on target switch', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeVayne = (wRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'ADC',
+        champion: vayneChamp,
+        level: 13,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 1, w: wRank, e: 1, r: 2 },
+    })
+    const targetA = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 13,
+      itemsMap: items,
+    })
+    const targetB = buildDraftSlot({
+      slotId: 7,
+      side: 'red',
+      role: 'SUPPORT',
+      champion: luxChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    // 3 consecutive hits on targetA (AA, AA, E) should proc Silver Bolts once
+    const run3Hit = (wRank: number) =>
+      runCombatSimulation({
+        allSlots: [makeVayne(wRank), targetA],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions: [
+          { id: 'v_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+          { id: 'v_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+          { id: 'v_e', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 1.0 },
+        ],
+        duration: 2.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+
+    const resW1 = run3Hit(1)
+    const resW5 = run3Hit(5)
+    const sb1 = resW1.events.find((e) => e.action === '⚡ Silver Bolts')
+    const sb5 = resW5.events.find((e) => e.action === '⚡ Silver Bolts')
+    const targetMaxHp = resW1.championResults[6]!.maxHp
+
+    expect(sb1).toBeDefined()
+    expect(sb5).toBeDefined()
+    expect(sb1!.dmgType).toBe('true')
+    expect(sb1!.amount).toBe(Math.round(targetMaxHp * 0.04))
+    expect(sb5!.amount).toBe(Math.round(targetMaxHp * 0.1))
+    expect(sb5!.amount).toBeGreaterThan(sb1!.amount)
+
+    // Switching targets after 2 hits resets the stack count so 3rd hit does NOT proc Silver Bolts
+    const resSwitch = runCombatSimulation({
+      allSlots: [makeVayne(5), targetA, targetB],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6, 7],
+      actions: [
+        { id: 's_1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 's_2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 's_3', actorSlotId: 1, action: 'AA', targetSlotIds: [7], timestamp: 1.0 },
+        { id: 's_4', actorSlotId: 1, action: 'AA', targetSlotIds: [7], timestamp: 1.5 },
+      ],
+      duration: 2.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    expect(resSwitch.events.filter((e) => e.action === '⚡ Silver Bolts')).toHaveLength(0)
+  })
+
+  it('Vayne Q (Tumble) empowers next AA and R (Final Hour) boosts AD reflected in damage', () => {
+    const buffs = createDefaultSideBuffs()
+    const vayneSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'ADC',
+        champion: vayneChamp,
+        level: 16,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 1, r: 3 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    const runQ = (withUlt: boolean) => {
+      const actions: CombatAction[] = []
+      if (withUlt) {
+        actions.push({ id: 'v_r', actorSlotId: 1, action: 'R', targetSlotIds: [1], timestamp: 0.0 })
+      }
+      actions.push(
+        { id: 'v_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.3 },
+        { id: 'v_aa', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.6 },
+        { id: 'v_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.1 },
+      )
+      return runCombatSimulation({
+        allSlots: [vayneSlot, target],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions,
+        duration: 2.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+    }
+
+    const noUlt = runQ(false)
+    const withUlt = runQ(true)
+
+    expect(noUlt.events.filter((e) => e.action === '🏹 Tumble')).toHaveLength(1)
+    expect(allBadges(noUlt).some((b) => b.includes('Tumble'))).toBe(true)
+    expect(allBadges(withUlt).some((b) => b.includes('Final Hour'))).toBe(true)
+
+    const tumbleNoUlt = noUlt.events.find((e) => e.action === '🏹 Tumble')!
+    const tumbleWithUlt = withUlt.events.find((e) => e.action === '🏹 Tumble')!
+    expect(tumbleWithUlt.amount).toBeGreaterThan(tumbleNoUlt.amount)
+    expect(withUlt.championResults[1]!.totalDamageDealt).toBeGreaterThan(
+      noUlt.championResults[1]!.totalDamageDealt,
+    )
+  })
+
+  it('KogMaw Q shreds both Armor and MR and W deals % max HP magic damage on AA', () => {
+    const buffs = createDefaultSideBuffs()
+    const kogSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'ADC',
+        champion: kogMawChamp,
+        level: 13,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 1, r: 2 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: jarvanChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    const baseStats = calculateStats(target)!
+
+    const res = runCombatSimulation({
+      allSlots: [kogSlot, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'k_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'k_w', actorSlotId: 1, action: 'W', targetSlotIds: [1], timestamp: 0.2 },
+        { id: 'k_aa', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+      ],
+      duration: 1.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    expect(allBadges(res).some((b) => b.includes('Caustic Shred'))).toBe(true)
+    expect(allBadges(res).some((b) => b.includes('Bio-Arcane'))).toBe(true)
+
+    const shredded = res.championResults[6]!
+    expect(shredded.effectiveArmor).toBeCloseTo(baseStats.armor.total * (1 - 0.32), 1)
+    expect(shredded.effectiveMr).toBeCloseTo(baseStats.mr.total * (1 - 0.32), 1)
+
+    const bioEvt = res.events.find((e) => e.action === '☣️ Bio-Arcane')
+    expect(bioEvt).toBeDefined()
+    expect(bioEvt!.dmgType).toBe('magic')
+    expect(bioEvt!.amount).toBeGreaterThan(0)
+  })
+
+  it('Kaisa Passive stacks Plasma on AA and W (+2), detonating Plasma Rupture at 5 stacks, and R grants a 2s shield', () => {
+    const buffs = createDefaultSideBuffs()
+    const kaisaSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'ADC',
+        champion: kaisaChamp,
+        level: 16,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 5, r: 3 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    // 3 AAs (3 stacks) + W (+2 stacks) = 5 stacks -> Plasma Rupture proc
+    const resPlasma = runCombatSimulation({
+      allSlots: [kaisaSlot, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'ka_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'ka_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.4 },
+        { id: 'ka_aa3', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.8 },
+        { id: 'ka_w', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 1.2 },
+      ],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const rupture = resPlasma.events.find((e) => e.action === '🟣 Plasma Rupture')
+    expect(rupture).toBeDefined()
+    expect(rupture!.dmgType).toBe('magic')
+    expect(rupture!.amount).toBeGreaterThan(0)
+    expect(allBadges(resPlasma).some((b) => b.includes('Plasma Rupture'))).toBe(true)
+
+    // R grants Killer Instinct shield scaled by R rank + Total AD + AP, expiring after 2s
+    const kaisaStats = calculateStats(kaisaSlot)!
+    const expectedShield = Math.round(200 + kaisaStats.ad.total * 1.8 + kaisaStats.ap.total * 1.2)
+    const resShield = runCombatSimulation({
+      allSlots: [kaisaSlot, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'ka_r', actorSlotId: 1, action: 'R', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'm_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 2.5 },
+      ],
+      duration: 3.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const rEvt = resShield.events.find((e) => e.action === 'R' && e.dmgType === 'shield')
+    expect(rEvt).toBeDefined()
+    expect(rEvt!.shieldAmount).toBe(expectedShield)
+    expect(allBadges(resShield).some((b) => b.includes('Killer Instinct'))).toBe(true)
+    expect(resShield.championResults[1]!.currentShield).toBe(0)
+    // Shield expired before t=2.5s so Malphite's AA was NOT absorbed by it
+    const mHit = resShield.events.find((e) => e.actorSlotId === 6 && e.action === 'AA')
+    expect(mHit).toBeDefined()
+    expect(mHit!.remainingShield).toBe(0)
+  })
+
+  it('Fiora Passive (Duelist Dance) procs Vital true damage + heal and R (Grand Challenge) enables 4-vital sequence', () => {
+    const buffs = createDefaultSideBuffs()
+    const fioraSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: fioraChamp,
+        level: 11,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: 3, r: 2 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    // Passive: first AA procs Vital, second AA does not; Q always procs Vital
+    const resPassive = runCombatSimulation({
+      allSlots: [fioraSlot, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'm_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'f_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.2 },
+        { id: 'f_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.6 },
+        { id: 'f_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 1.0 },
+      ],
+      duration: 1.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const passiveVitals = resPassive.events.filter((e) => e.action === '⚔️ Vital')
+    expect(passiveVitals).toHaveLength(2)
+    expect(passiveVitals.every((v) => v.dmgType === 'true' && v.amount > 0)).toBe(true)
+    expect(allBadges(resPassive).some((b) => b.includes('💚 Vital Heal'))).toBe(true)
+
+    // R (Grand Challenge): 5 hits only consume up to 4 vitals (plus 1st passive AA = 4 GC vitals total)
+    const resR = runCombatSimulation({
+      allSlots: [fioraSlot, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'm_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'f_r', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.1 },
+        { id: 'f_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.3 },
+        { id: 'f_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.6 },
+        { id: 'f_aa3', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.9 },
+        { id: 'f_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 1.2 },
+        { id: 'f_aa4', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.5 },
+        { id: 'f_aa5', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.8 },
+      ],
+      duration: 2.2,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const rEvent = resR.events.find((e) => e.action === 'R' && e.actorSlotId === 1)
+    expect(rEvent).toBeDefined()
+    expect(rEvent!.badges).toContain('🌹 Grand Challenge')
+
+    const gcVitals = resR.events.filter((e) => e.action === '⚔️ Vital')
+    // 4 Grand Challenge vitals + 1 passive vital on f_aa4 (1st AA outside GC), f_aa5 does not proc
+    expect(gcVitals).toHaveLength(5)
+    expect(allBadges(resR).some((b) => b.includes('Grand Challenge (0 left)'))).toBe(true)
+    // Verify Fiora healed above post-Malphite-AA HP
+    const malphiteHit = resR.events.find((e) => e.actorSlotId === 6 && e.action === 'AA')
+    expect(resR.championResults[1]!.currentHp).toBeGreaterThan(malphiteHit!.remainingHp)
+  })
+
+  it('Khazix Q applies 2.1x isolation multiplier in 1v1 vs 1v2 and Passive re-arms after R', () => {
+    const buffs = createDefaultSideBuffs()
+    const khazixSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'JUNGLE',
+        champion: khazixChamp,
+        level: 11,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 3, e: 1, r: 2 },
+    }
+    const targetA = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const targetB = buildDraftSlot({
+      slotId: 7,
+      side: 'red',
+      role: 'MID',
+      champion: ahriChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const resIsolated = runCombatSimulation({
+      allSlots: [khazixSlot, targetA],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'kz_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const resGrouped = runCombatSimulation({
+      allSlots: [khazixSlot, targetA, targetB],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6, 7],
+      actions: [{ id: 'kz_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const isoQ = resIsolated.events.find((e) => e.action === 'Q' && e.actorSlotId === 1)!
+    const grpQ = resGrouped.events.find((e) => e.action === 'Q' && e.actorSlotId === 1)!
+    expect(isoQ.badges).toContain('🟣 Isolated Q')
+    expect(grpQ.badges ?? []).not.toContain('🟣 Isolated Q')
+    expect(isoQ.amount).toBeGreaterThanOrEqual(Math.round(grpQ.amount * 2.08))
+    expect(isoQ.amount).toBeLessThanOrEqual(Math.round(grpQ.amount * 2.12))
+
+    // Unseen Threat: procs on 1st AA, not on 2nd AA, re-arms after R and procs on 3rd AA
+    const resPassive = runCombatSimulation({
+      allSlots: [khazixSlot, targetA],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'kz_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'kz_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.4 },
+        { id: 'kz_r', actorSlotId: 1, action: 'R', targetSlotIds: [1], timestamp: 0.8 },
+        { id: 'kz_aa3', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.2 },
+      ],
+      duration: 1.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const unseenProcs = resPassive.events.filter((e) => e.action === '🪲 Unseen Threat')
+    expect(unseenProcs).toHaveLength(2)
+    expect(unseenProcs.every((p) => p.dmgType === 'magic' && p.amount > 0)).toBe(true)
+    expect(unseenProcs[0]!.timestamp).toBe(0)
+    expect(unseenProcs[1]!.timestamp).toBe(1.2)
+  })
+
+  it('Syndra R scales with Q-generated spheres (3 base vs 5 vs 7 cap) and resets count after cast', () => {
+    const buffs = createDefaultSideBuffs()
+    const syndraSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'MID',
+        champion: syndraChamp,
+        level: 16,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 3, r: 3 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    const runSyndraCombo = (qCount: number) => {
+      const actions: {
+        id: string
+        actorSlotId: number
+        action: 'Q' | 'R'
+        targetSlotIds: number[]
+        timestamp: number
+      }[] = Array.from({ length: qCount }, (_, i) => ({
+        id: `sy_q${i}`,
+        actorSlotId: 1,
+        action: 'Q',
+        targetSlotIds: [6],
+        timestamp: i * 0.3,
+      }))
+      const rTime = qCount * 0.3 + 0.1
+      actions.push(
+        { id: 'sy_r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: rTime },
+        { id: 'sy_r2', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: rTime + 0.4 },
+      )
+      return runCombatSimulation({
+        allSlots: [syndraSlot, target],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions,
+        duration: rTime + 1.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+    }
+
+    const res3 = runSyndraCombo(0)
+    const res5 = runSyndraCombo(2)
+    const res7 = runSyndraCombo(5) // capped at 4 extra = 7 total
+
+    const r3 = res3.events.find((e) => e.action === 'R')!
+    const r5Events = res5.events.filter((e) => e.action === 'R')
+    const r7Events = res7.events.filter((e) => e.action === 'R')
+
+    expect(r3.badges).toContain('🔮 Unleashed Power (3x)')
+    expect(r5Events[0]!.badges).toContain('🔮 Unleashed Power (5x)')
+    expect(r5Events[1]!.badges).toContain('🔮 Unleashed Power (3x)')
+    expect(r7Events[0]!.badges).toContain('🔮 Unleashed Power (7x)')
+    expect(r7Events[1]!.badges).toContain('🔮 Unleashed Power (3x)')
+
+    expect(r5Events[0]!.amount).toBeGreaterThan(r3.amount)
+    expect(r7Events[0]!.amount).toBeGreaterThan(r5Events[0]!.amount)
+    expect(r5Events[1]!.amount).toBe(r3.amount)
+    expect(r7Events[1]!.amount).toBe(r3.amount)
+  })
+
+  it('Malphite Granite Shield, W passive armor (tripled while active), and W active AA bonus (6s)', () => {
+    const buffs = createDefaultSideBuffs()
+    const malphiteSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: malphiteChamp,
+        level: 13,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 1, r: 2 },
+    }
+    const enemy = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'MID',
+      champion: syndraChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    // 1. Passive armor with Granite Shield intact vs W rank 1 and rank 5
+    const intactRes = runCombatSimulation({
+      allSlots: [malphiteSlot, enemy],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [],
+      duration: 1,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const malphRank1: DraftSlot = {
+      ...malphiteSlot,
+      spellRanks: { q: 5, w: 1, e: 1, r: 2 },
+    }
+    const intactRank1 = runCombatSimulation({
+      allSlots: [malphRank1, enemy],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [],
+      duration: 1,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    // W rank 5 intact = 1 + 0.3 * 3 = 1.9x vs rank 1 intact = 1 + 0.1 * 3 = 1.3x
+    expect(intactRes.championResults[1]!.effectiveArmor).toBeGreaterThan(
+      intactRank1.championResults[1]!.effectiveArmor,
+    )
+    expect(
+      intactRes.championResults[1]!.effectiveArmor / intactRank1.championResults[1]!.effectiveArmor,
+    ).toBeCloseTo(1.9 / 1.3, 2)
+
+    // 2. Breaking Granite Shield drops armor multiplier from 3x (1.9x) to 1x (1.3x)
+    const breaker: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 6,
+        side: 'red',
+        role: 'MID',
+        champion: syndraChamp,
+        level: 18,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 5, r: 3 },
+    }
+    const brokenRes = runCombatSimulation({
+      allSlots: [malphiteSlot, breaker],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'b_q1', actorSlotId: 6, action: 'Q', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'b_r', actorSlotId: 6, action: 'R', targetSlotIds: [1], timestamp: 0.2 },
+      ],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    expect(brokenRes.championResults[1]!.currentShield).toBe(0)
+    expect(
+      brokenRes.championResults[1]!.effectiveArmor / intactRes.championResults[1]!.effectiveArmor,
+    ).toBeCloseTo(1.3 / 1.9, 2)
+
+    // 3. W active grants 🪨 Thunderclap bonus physical damage on AA within 6s, but not after 6s
+    const wActiveRes = runCombatSimulation({
+      allSlots: [malphiteSlot, enemy],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'm_w', actorSlotId: 1, action: 'W', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'm_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'm_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 5.5 },
+        { id: 'm_aa3', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 6.5 },
+      ],
+      duration: 7.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const wCastEvent = wActiveRes.events.find((e) => e.actorSlotId === 1 && e.action === 'W')
+    expect(wCastEvent?.badges).toContain('🪨 Thunderclap')
+    const thunderclapHits = wActiveRes.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === '🪨 Thunderclap',
+    )
+    expect(thunderclapHits.length).toBe(2)
+    expect(thunderclapHits[0]!.dmgType).toBe('physical')
+    expect(thunderclapHits[0]!.timestamp).toBeCloseTo(1.0, 1)
+    expect(thunderclapHits[1]!.timestamp).toBeCloseTo(5.5, 1)
+    expect(thunderclapHits[0]!.amount).toBeGreaterThan(0)
+  })
+
+  it('Thresh W (Dark Passage) shields self and ally with 4s expiry, E passive charges on AA', () => {
+    const buffs = createDefaultSideBuffs()
+    const threshSlot: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'SUPPORT',
+        champion: threshChamp,
+        level: 13,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 3, w: 5, e: 5, r: 2 },
+    }
+    const ally = buildDraftSlot({
+      slotId: 2,
+      side: 'blue',
+      role: 'ADC',
+      champion: syndraChamp,
+      level: 13,
+      itemsMap: items,
+    })
+    const enemy = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    // 1. W shield active at t=1.0, expired at t=4.5
+    const activeRes = runCombatSimulation({
+      allSlots: [threshSlot, ally, enemy],
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6],
+      actions: [{ id: 't_w', actorSlotId: 1, action: 'W', targetSlotIds: [1], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const shieldEvents = activeRes.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === 'W' && e.dmgType === 'shield',
+    )
+    expect(shieldEvents.length).toBe(2)
+    for (const ev of shieldEvents) {
+      expect(ev.badges).toContain('🏮 Dark Passage')
+      expect(ev.shieldAmount).toBe(132)
+    }
+    expect(activeRes.championResults[1]!.currentShield).toBe(132)
+    expect(activeRes.championResults[2]!.currentShield).toBe(132)
+
+    const expiredRes = runCombatSimulation({
+      allSlots: [threshSlot, ally, enemy],
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 't_w', actorSlotId: 1, action: 'W', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'noop', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 4.5 },
+      ],
+      duration: 4.6,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    expect(expiredRes.championResults[1]!.currentShield).toBe(0)
+    expect(expiredRes.championResults[2]!.currentShield).toBe(0)
+
+    // 2. E passive on-hit: full charge on 1st AA, partial after 1s, full again after >= 10s
+    const flayRes = runCombatSimulation({
+      allSlots: [threshSlot, enemy],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 't_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 't_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 't_aa3', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 11.5 },
+      ],
+      duration: 12.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const flayHits = flayRes.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === '⛓️ Flay Passive',
+    )
+    expect(flayHits.length).toBe(3)
+    expect(flayHits[0]!.dmgType).toBe('magic')
+    expect(flayHits[0]!.badges).toContain('⛓️ Flay Passive')
+    expect(flayHits[0]!.amount).toBeGreaterThan(flayHits[1]!.amount)
+    expect(flayHits[2]!.amount).toBe(flayHits[0]!.amount)
+  })
+
+  it('cycles Riven Q1/Q2/Q3 Broken Wings and buffs Total AD by +20% during R1 Blade of the Exile before R2 Wind Slash', () => {
+    const buffs = createDefaultSideBuffs()
+    const riven: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: rivenChamp,
+        level: 11,
+        itemIds: ['3071'],
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: 3, r: 2 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const res = runCombatSimulation({
+      allSlots: [riven, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'rq1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'rq2', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 'rq3', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'rr1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 1.5 },
+        { id: 'rq1_buff', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 2.0 },
+        { id: 'rr2', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 2.5 },
+        { id: 'rr1_again', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 3.5 },
+      ],
+      duration: 4.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const qEvents = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === 'Q' && e.amount > 0,
+    )
+    expect(qEvents).toHaveLength(4)
+    expect(qEvents[0]!.badges).toContain('⚔️ Broken Wings (Q1)')
+    expect(qEvents[1]!.badges).toContain('⚔️ Broken Wings (Q2)')
+    expect(qEvents[2]!.badges).toContain('⚔️ Broken Wings (Q3)')
+    // Cyclic wrap back to Q1 and boosted by +20% Total AD from Blade of the Exile
+    expect(qEvents[3]!.badges).toContain('⚔️ Broken Wings (Q1)')
+    expect(qEvents[3]!.amount).toBeGreaterThan(qEvents[0]!.amount)
+
+    const rBuffEvents = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === 'R' && e.badges?.includes('🗡️ Blade of the Exile'),
+    )
+    // First R activates buff; second R casts Wind Slash and consumes buff; third R re-activates buff
+    expect(rBuffEvents).toHaveLength(2)
+
+    const r2Event = res.events.find((e) => e.actorSlotId === 1 && e.action === 'R' && e.amount > 0)
+    expect(r2Event).toBeDefined()
+    expect(r2Event!.dmgType).toBe('physical')
+    expect(r2Event!.timestamp).toBeCloseTo(2.5, 1)
+  })
+
+  it('triggers Akali Passive (Assassin’s Mark) on Q->AA and recasts E1->E2 (Shuriken Flip)', () => {
+    const buffs = createDefaultSideBuffs()
+    const akali: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'MID',
+        champion: akaliChamp,
+        level: 11,
+        itemIds: ['3152'], // Hextech Rocketbelt (+AP)
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: 5, r: 2 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const res = runCombatSimulation({
+      allSlots: [akali, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'aq', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'aaa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 'aaa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'ae1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 1.5 },
+        { id: 'ae2', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 2.0 },
+      ],
+      duration: 3.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const passiveHits = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === "🌀 Assassin's Mark",
+    )
+    // Consumed on first AA after Q, NOT on second AA
+    expect(passiveHits).toHaveLength(1)
+    expect(passiveHits[0]!.dmgType).toBe('magic')
+    expect(passiveHits[0]!.amount).toBeGreaterThan(0)
+    expect(passiveHits[0]!.badges).toContain("🌀 Assassin's Mark")
+
+    const eEvents = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === 'E' && e.amount > 0,
+    )
+    expect(eEvents).toHaveLength(2)
+    expect(eEvents[0]!.dmgType).toBe('magic')
+    expect(eEvents[1]!.dmgType).toBe('magic')
+    expect(eEvents[1]!.badges).toContain('🥷 Shuriken Flip E2')
+    expect(eEvents[1]!.amount).toBeGreaterThan(eEvents[0]!.amount)
+  })
+
+  it('activates Zed W (Living Shadow) for 5s, mimics Q/E on primary target, and feeds Death Mark', () => {
+    const buffs = createDefaultSideBuffs()
+    const zed: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'MID',
+        champion: zedChamp,
+        level: 16,
+        itemIds: ['3142'],
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 3, e: 5, r: 3 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemIds: ['3110', '3075'],
+      itemsMap: items,
+    })
+
+    const res = runCombatSimulation({
+      allSlots: [zed, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'zw', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'zr', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.2 },
+        { id: 'zq', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 'ze', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'zq_late', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 5.5 },
+      ],
+      duration: 6.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const wEvent = res.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'W' && e.badges?.includes('👤 Living Shadow'),
+    )
+    expect(wEvent).toBeDefined()
+    expect(wEvent!.amount).toBe(0)
+
+    const shadowQEvents = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === '🥷 Shadow Q',
+    )
+    const shadowEEvents = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === '🥷 Shadow E',
+    )
+    // Only the Q/E inside the 5s window trigger shadow hits (t=5.5s Q does not)
+    expect(shadowQEvents).toHaveLength(1)
+    expect(shadowEEvents).toHaveLength(1)
+    expect(shadowQEvents[0]!.badges).toContain('🥷 Shadow Q')
+    expect(shadowEEvents[0]!.badges).toContain('🥷 Shadow E')
+
+    const qHit = res.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'Q' && e.timestamp === 0.5,
+    )!
+    expect(shadowQEvents[0]!.amount).toBe(Math.max(1, Math.round(qHit.amount * 0.6)))
+
+    // Death Mark pop at t=3.2s includes shadow Q & shadow E damage in storedDamage
+    const pop = res.events.find((e) => e.actorSlotId === 1 && e.action === '☠️ Death Mark (Pop)')!
+    const storedBeforePop = res.events
+      .filter(
+        (e) =>
+          e.actorSlotId === 1 &&
+          e.action !== '☠️ Death Mark (Pop)' &&
+          e.timestamp >= 0.2 &&
+          e.timestamp < 3.2 &&
+          e.amount > 0,
+      )
+      .reduce((sum, e) => sum + e.amount, 0)
+    const zedStats = calculateStats(zed)!
+    const targetStats = calculateStats(target)!
+    const physMult = computeMitigationMultiplier(
+      targetStats.armor.total,
+      0,
+      0,
+      zedStats.armorPen.total / 100,
+      zedStats.lethality.total,
+    )
+    expect(pop.amount).toBe(
+      Math.max(1, Math.round(zedStats.ad.total * physMult + storedBeforePop * 0.55)),
+    )
+  })
+
+  it('Brand E spreads damage and Blaze stack to other alive enemies when primary is Ablaze (1v2)', () => {
+    const buffs = createDefaultSideBuffs()
+    const brand = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'MID',
+      champion: brandChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const target1 = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const target2 = buildDraftSlot({
+      slotId: 7,
+      side: 'red',
+      role: 'MID',
+      champion: luxChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    // Cold E on target1: does NOT spread to target2
+    const coldRes = runCombatSimulation({
+      allSlots: [brand, target1, target2],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6, 7],
+      actions: [{ id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    expect(
+      coldRes.events.filter((e) => e.badges?.includes('🔥 Conflagration Spread')),
+    ).toHaveLength(0)
+
+    // Q applies Blaze at t=0.0, then E at t=0.5 spreads to target2
+    const spreadRes = runCombatSimulation({
+      allSlots: [brand, target1, target2],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6, 7],
+      actions: [
+        { id: 'q1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.5 },
+      ],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const spreadEvents = spreadRes.events.filter(
+      (e) =>
+        e.actorSlotId === 1 &&
+        e.targetSlotId === 7 &&
+        e.badges?.includes('🔥 Conflagration Spread'),
+    )
+    expect(spreadEvents).toHaveLength(1)
+    expect(spreadEvents[0]!.dmgType).toBe('magic')
+    expect(spreadEvents[0]!.amount).toBeGreaterThan(0)
+    // Secondary target also receives Brand Blaze DoT tick
+    expect(
+      spreadRes.events.some(
+        (e) => e.actorSlotId === 1 && e.targetSlotId === 7 && e.isDot && e.action.includes('Blaze'),
+      ),
+    ).toBe(true)
+  })
+
+  it('Brand R Pyroclasm bounces up to 5 hits in 1v2 and up to 3 hits in 1v1 triggering 3-stack Blaze', () => {
+    const buffs = createDefaultSideBuffs()
+    const brand = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'MID',
+      champion: brandChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const target1 = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const target2 = buildDraftSlot({
+      slotId: 7,
+      side: 'red',
+      role: 'MID',
+      champion: luxChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    // 1v1: 1 initial hit + 2 bounces = 3 hits total -> triggers 3-stack Blaze explosion!
+    const soloRes = runCombatSimulation({
+      allSlots: [brand, target1],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const soloBounces = soloRes.events.filter(
+      (e) => e.actorSlotId === 1 && e.badges?.includes('☄️ Pyroclasm Bounce'),
+    )
+    expect(soloBounces).toHaveLength(2)
+    expect(soloRes.events.some((e) => e.badges?.includes('3-Stack Blaze'))).toBe(true)
+
+    // 1v2: 1 initial hit + 4 bounces = 5 hits total (max 3 on primary)
+    const duoRes = runCombatSimulation({
+      allSlots: [brand, target1, target2],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6, 7],
+      actions: [{ id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const duoBounces = duoRes.events.filter(
+      (e) => e.actorSlotId === 1 && e.badges?.includes('☄️ Pyroclasm Bounce'),
+    )
+    expect(duoBounces).toHaveLength(4)
+    const primaryHits = 1 + duoBounces.filter((e) => e.targetSlotId === 6).length
+    const secondaryHits = duoBounces.filter((e) => e.targetSlotId === 7).length
+    expect(primaryHits).toBeLessThanOrEqual(3)
+    expect(secondaryHits).toBeGreaterThanOrEqual(2)
+    expect(duoRes.events.some((e) => e.badges?.includes('3-Stack Blaze'))).toBe(true)
+  })
+
+  it('Malzahar W Void Swarm scales voidling count (2 vs 3) from castCounter and R applies Null Zone % max HP DoT + refreshes Malefic Visions', () => {
+    const buffs = createDefaultSideBuffs()
+    const malz = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'MID',
+      champion: malzaharChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    // Cold W (2 voidlings)
+    const coldW = runCombatSimulation({
+      allSlots: [malz, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'w1', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 0.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const coldWEvent = coldW.events.find((e) => e.actorSlotId === 1 && e.action === 'W')!
+    expect(coldWEvent.dmgType).toBe('magic')
+    expect(coldWEvent.badges).toContain('👾 Void Swarm (2x)')
+    expect(coldWEvent.amount).toBeGreaterThan(0)
+
+    // E + Q builds 2 stacks -> W spawns 3 voidlings -> R applies Null Zone DoT and refreshes Visions
+    const fullCombo = runCombatSimulation({
+      allSlots: [malz, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'q1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 'w1', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 2.0 },
+      ],
+      duration: 7.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const empoweredWEvent = fullCombo.events.find((e) => e.actorSlotId === 1 && e.action === 'W')!
+    expect(empoweredWEvent.badges).toContain('👾 Void Swarm (3x)')
+    expect(empoweredWEvent.amount).toBeGreaterThan(coldWEvent.amount)
+    expect(empoweredWEvent.amount / coldWEvent.amount).toBeCloseTo(1.5, 1)
+
+    const nullZoneTicks = fullCombo.events.filter(
+      (e) => e.actorSlotId === 1 && e.isDot && e.badges?.includes('🟣 Null Zone'),
+    )
+    expect(nullZoneTicks.length).toBeGreaterThanOrEqual(8)
+    expect(nullZoneTicks.every((e) => e.dmgType === 'magic')).toBe(true)
+
+    // Malefic Visions refreshed at t=2.0s by R should still be ticking past t=4.0s
+    const lateVisionTicks = fullCombo.events.filter(
+      (e) =>
+        e.actorSlotId === 1 && e.isDot && e.action.includes('Malefic Visions') && e.timestamp > 4.2,
+    )
+    expect(lateVisionTicks.length).toBeGreaterThan(0)
+    expect(fullCombo.championResults[1]!.damageDealtByType.dot).toBeGreaterThan(0)
+  })
+
+  it('Teemo R Noxious Trap applies 4s magic DoT with 4 ticks and counts in dot damage', () => {
+    const buffs = createDefaultSideBuffs()
+    const teemo = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: teemoChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const res = runCombatSimulation({
+      allSlots: [teemo, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 5.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const shroomTicks = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.isDot && e.badges?.includes('🍄 Noxious Trap'),
+    )
+    expect(shroomTicks).toHaveLength(4)
+    expect(shroomTicks.every((e) => e.dmgType === 'magic')).toBe(true)
+    expect(res.championResults[1]!.damageDealtByType.dot).toBeGreaterThan(0)
   })
 })

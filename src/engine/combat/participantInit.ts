@@ -151,6 +151,10 @@ export function initParticipants(
       const hspMult = 1 + (baseStats?.healShieldPower?.total || 0) / 100
       initialShield += Math.round((200 + ((slot.level || 1) - 1) * (160 / 17)) * hspMult)
     }
+    const isMalphite = slot.champion.id === 'Malphite'
+    if (isMalphite) {
+      initialShield += Math.round(hp * 0.1)
+    }
 
     participants[slotId] = {
       slot,
@@ -188,6 +192,7 @@ export function initParticipants(
       isKo: false,
       aatroxQSeq: 1,
       aatroxPassiveCooldown: 0.0,
+      ...(isMalphite ? { malphiteGraniteShieldActive: true } : {}),
       jarvanPassiveCooldowns: {},
       seraphineCastCounter: 0,
       seraphineNotes: 0,

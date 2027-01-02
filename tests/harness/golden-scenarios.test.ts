@@ -551,8 +551,9 @@ describe('Harness: Golden Regression Scenarios', () => {
       12,
     )
 
+    // Re-baselined after completing Brand (E spread, R multi-bounce) and Malzahar (W voidlings, R Null Zone % max HP DoT)
     expectWithinBand(res.blueTeamTotalDamage, 9573, 11701, 'S7 blue damage')
-    expectWithinBand(res.redTeamTotalDamage, 6427, 7855, 'S7 red damage')
+    expectWithinBand(res.redTeamTotalDamage, 3816, 4664, 'S7 red damage')
     expect(hasEventBadge(res.events, 'Grievous Wounds')).toBe(true)
     expect(res.terminationReason).toBe('ko')
   })

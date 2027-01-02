@@ -1,5 +1,9 @@
 import { computeMitigationMultiplier } from '@/engine/mitigation'
-import { getDariusPassiveArmorPenPct, getTargetExtraArmorShredPct } from './championOverrides'
+import {
+  getDariusPassiveArmorPenPct,
+  getTargetExtraArmorShredPct,
+  getTargetExtraMrShredPct,
+} from './championOverrides'
 import { applyDamageToTarget, getIncomingHealMultiplier } from './damagePipeline'
 import { getLiveStats, getOpposingAliveTargets } from './participantInit'
 import type { DoTType, InternalParticipantState, SimulationContext } from './types'
@@ -81,7 +85,9 @@ export function processTargetDoTs(
               ? computeMitigationMultiplier(
                   target.baseMr,
                   target.malignanceShredDuration > 0 ? 10 : 0,
-                  target.vileDecayStacks * 0.075,
+                  1 -
+                    (1 - target.vileDecayStacks * 0.075) *
+                      (1 - getTargetExtraMrShredPct(target, t)),
                   stats.magicPenPercent / 100,
                   stats.magicPenFlat,
                 )
@@ -102,17 +108,15 @@ export function processTargetDoTs(
           ? '🔥 Deathfire Touch Burn (+75%)'
           : `${dot.name}${stackSuffix}`
 
-        applyDamageToTarget(
-          ctx,
-          actor,
-          target,
-          tickDmg,
-          dot.dmgType,
-          actionName,
-          t,
-          true,
-          isEmpowered ? ['🔥 DFT +75%'] : undefined,
-        )
+        const badges = isEmpowered
+          ? ['🔥 DFT +75%']
+          : dot.type === 'malzahar_null_zone'
+            ? ['🟣 Null Zone']
+            : dot.type === 'teemo_shroom'
+              ? ['🍄 Noxious Trap']
+              : undefined
+
+        applyDamageToTarget(ctx, actor, target, tickDmg, dot.dmgType, actionName, t, true, badges)
       }
       dot.nextTickTime = t + dot.tickInterval
     }

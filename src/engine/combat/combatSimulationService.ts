@@ -1,6 +1,12 @@
 import { calculateMonsterBuffStats, type SideBuffs } from '@/engine/formulas/monsterService'
 import { executeChampionAction } from './actionExecutor'
-import { getTargetExtraArmorShredPct, processZedDeathMarks } from './championOverrides'
+import {
+  expireKaisaShield,
+  getMalphiteBonusArmorMultiplier,
+  getTargetExtraArmorShredPct,
+  getTargetExtraMrShredPct,
+  processZedDeathMarks,
+} from './championOverrides'
 import { expireTemporaryShields } from './damagePipeline'
 import { processAuraTicks, processTickEffects } from './dotEngine'
 import {
@@ -54,8 +60,11 @@ function finalizeParticipantResult(
   finalTime: number,
 ): ChampionCombatResult {
   expireTemporaryShields(part, finalTime)
+  expireKaisaShield(part, finalTime)
   const extraArmorShredPct = getTargetExtraArmorShredPct(part, finalTime)
   const combinedArmorShred = 1 - (1 - part.blackCleaverStacks * 0.05) * (1 - extraArmorShredPct)
+  const extraMrShredPct = getTargetExtraMrShredPct(part, finalTime)
+  const combinedMrShred = 1 - (1 - part.vileDecayStacks * 0.075) * (1 - extraMrShredPct)
   return {
     slotId: part.slotId,
     championName: part.championName,
@@ -75,11 +84,13 @@ function finalizeParticipantResult(
     damageDealtByType: { ...part.damageDealtByType },
     damageTaken: part.damageTaken,
     activeDoTs: [...part.activeDoTs],
-    effectiveArmor: Math.max(0, part.baseArmor * (1 - combinedArmorShred)),
+    effectiveArmor: Math.max(
+      0,
+      part.baseArmor * getMalphiteBonusArmorMultiplier(part) * (1 - combinedArmorShred),
+    ),
     effectiveMr: Math.max(
       0,
-      (part.baseMr - (part.malignanceShredDuration > 0 ? 10 : 0)) *
-        (1 - part.vileDecayStacks * 0.075),
+      (part.baseMr - (part.malignanceShredDuration > 0 ? 10 : 0)) * (1 - combinedMrShred),
     ),
     blackCleaverStacks: part.blackCleaverStacks,
     vileDecayStacks: part.vileDecayStacks,
@@ -248,6 +259,13 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
 
     // D2. Zed R (Death Mark) detonation check
     processZedDeathMarks(ctx, t)
+
+    // D3. Sync Malphite Granite Shield active flag if shield broke during tick/action
+    for (const p of participantList) {
+      if (p.malphiteGraniteShieldActive && p.currentShield <= 0) {
+        p.malphiteGraniteShieldActive = false
+      }
+    }
 
     // Check if teamfight concluded after actions/DoTs on this tick
     const blueAliveAfter = participantList.some((p) => p.side === 'blue' && !p.isKo)

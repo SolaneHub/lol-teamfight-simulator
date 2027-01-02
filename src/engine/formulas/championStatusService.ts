@@ -21,6 +21,12 @@ export const IMPLEMENTED_CHAMPION_IDS: ReadonlySet<string> = new Set([
   'Malphite',
   'Zed',
   'Thresh',
+  'Vayne',
+  'KogMaw',
+  'Syndra',
+  'Fiora',
+  'Khazix',
+  'Kaisa',
 ])
 
 /**

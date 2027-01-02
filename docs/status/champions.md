@@ -25,13 +25,13 @@ Every champion is broken down by their **Passive (P)** and each individual abili
 
 | Category                        | Champions Count | Implemented Abilities / Passives | Backlog Abilities / Passives | Total Monitored |
 | :------------------------------ | :-------------: | :------------------------------: | :--------------------------: | :-------------: |
-| **Implemented / Tested Roster** |       18        |                43                |              47              |       90        |
-| **Untested / Backlog Roster**   |       155       |                0                 |             775              |       775       |
-| **TOTAL**                       |     **173**     |              **43**              |           **822**            |     **865**     |
+| **Implemented / Tested Roster** |       24        |                75                |              45              |       120       |
+| **Untested / Backlog Roster**   |       149       |                0                 |             745              |       745       |
+| **TOTAL**                       |     **173**     |              **75**              |           **790**            |     **865**     |
 
 ---
 
-## 📋 Section 1: Active Implemented Champions (18 Champions)
+## 📋 Section 1: Active Implemented Champions (24 Champions)
 
 ### **Seraphine** (Mid / Support) — 🟢 Fully Implemented
 
@@ -107,18 +107,18 @@ _Test Suite: spell-calculator.test.ts, tests/harness/catalog-sweep.test.ts_
 
 _Test Suite: spell-calculator.test.ts_
 
-- [ ] **Passive: Assassin's Mark** — Ring passage & empowered auto-attack pending
+- [x] **Passive: Assassin's Mark** — Empowered AA bonus magic damage primed on Q/E/R hit in combat engine
 - [ ] **Q: Five Point Strike** — Kunai throw slow at tip pending
 - [ ] **W: Twilight Shroud** — Shroud stealth & energy restore pending
-- [ ] **E: Shuriken Flip** — Shuriken flip dash & recast pending
+- [x] **E: Shuriken Flip** — E1/E2 dash recast with custom AD/AP scaling in calculator & combat engine
 - [x] **R: Perfect Execution** — R2 missing HP execute amplification (up to +200% bonus below 30% HP)
 
-### **Riven** (Top) — 🟡 Partially Implemented
+### **Riven** (Top) — 🟢 Fully Implemented
 
 _Test Suite: spell-calculator.test.ts_
 
 - [x] **Passive: Runic Blade** — Stacks up to 3 on ability casts; next AA consumes 1 stack for 30%–60% Total AD bonus physical damage (level-scaled)
-- [ ] **Q: Broken Wings** — 3-cast sequence knockup pending
+- [x] **Q: Broken Wings** — 3-cast sequence (Q1/Q2/Q3) with rank-scaled Total AD ratio in calculator & combat engine
 - [ ] **W: Ki Burst** — AoE stun burst pending
 - [x] **E: Valor** — Temporary self-shield (70/95/120/145/170 + 110% Bonus AD, 1.5s duration)
 - [x] **R: Blade of the Exile** — Wind Slash (R2) execute amplification (up to +200% bonus below 25% HP)
@@ -130,8 +130,8 @@ _Test Suite: combat-simulation.test.ts_
 - [x] **Passive: Blaze** — Stacking magic DoT and 3-stack explosive AoE detonation in combat engine
 - [ ] **Q: Sear** — Stun combo when ablaze pending
 - [x] **W: Pillar of Flame** — +25% bonus damage when target is Ablaze
-- [ ] **E: Conflagration** — Spread bounce when ablaze pending
-- [ ] **R: Pyroclasm** — Multi-target bounce priority pending
+- [x] **E: Conflagration** — Custom AP-scaling formula & Conflagration Spread when target is Ablaze
+- [x] **R: Pyroclasm** — Custom AP-scaling formula & multi-target Pyroclasm Bounce in combat engine
 
 ### **Teemo** (Top) — 🟡 Partially Implemented
 
@@ -141,7 +141,7 @@ _Test Suite: combat-simulation.test.ts_
 - [ ] **Q: Blinding Dart** — Blind status duration pending
 - [ ] **W: Move Quick** — Passive & active movement speed pending
 - [x] **E: Toxic Shot** — On-hit poison magic damage DoT with continuous tick interval in combat engine
-- [ ] **R: Noxious Trap** — Noxious Trap shroom mushroom bounce & explosion pending
+- [x] **R: Noxious Trap** — Custom AP-scaling formula & 4s ticking magic damage DoT (`teemo_shroom`) in combat engine
 
 ### **Cassiopeia** (Mid) — 🟡 Partially Implemented
 
@@ -169,9 +169,9 @@ _Test Suite: combat-simulation.test.ts_
 
 - [ ] **Passive: Void Shift** — Void Shift spell shield & CC immunity pending
 - [ ] **Q: Call of the Void** — Silence beam dual portal pending
-- [ ] **W: Void Swarm** — Voidling minion swarm summons pending
+- [x] **W: Void Swarm** — Stack-consuming voidling swarm summons with custom AD/AP scaling
 - [x] **E: Malefic Visions** — Continuous ticking magic damage DoT in combat simulation engine
-- [ ] **R: Nether Grasp** — Nether Grasp suppression tether & null zone pending
+- [x] **R: Nether Grasp** — Custom AP-scaling tether formula & ticking Null Zone DoT (`malzahar_null_zone`)
 
 ### **Ahri** (Mid) — 🟡 Partially Implemented
 
@@ -183,99 +183,101 @@ _Test Suite: tests/harness/catalog-sweep.test.ts, combat-simulation.test.ts_
 - [ ] **E: Charm** — Charm CC & damage amplifier pending
 - [ ] **R: Spirit Rush** — Spirit Rush multi-dash recast pending
 
-### **Malphite** (Top) — 🔵 Baseline Tested
+### **Malphite** (Top) — 🟡 Partially Implemented
 
 _Test Suite: tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Granite Shield** — Granite Shield % max HP passive pending
 - [ ] **Q: Seismic Shard** — Movement speed steal pending
-- [ ] **W: Thunderclap** — Passive armor multiplier & thunderclap cone pending
-- [ ] **E: Ground Slam** — Armor-scaling slam & attack speed slow pending
-- [ ] **R: Unstoppable Force** — Unstoppable Force knockup burst pending
+- [x] **W: Thunderclap** — 6s empowered AA buff dealing bonus physical damage on-hit
+- [x] **E: Ground Slam** — Armor & AP-scaling magic damage in calculator
+- [x] **R: Unstoppable Force** — Custom AP-scaling magic damage burst in calculator
 
-### **Zed** (Mid) — 🟡 Partially Implemented
+### **Zed** (Mid) — 🟢 Fully Implemented
 
 _Test Suite: tests/harness/catalog-sweep.test.ts, combat-simulation.test.ts_
 
 - [x] **Passive: Contempt for the Weak** — On-hit magic % max HP damage (6%/8%/10% by level) on AA vs targets below 50% HP (10s per-target CD)
-- [ ] **Q: Razor Shuriken** — Razor Shuriken multi-hit reduction pending
-- [ ] **W: Living Shadow** — Living Shadow swap & mimic pending
-- [ ] **E: Shadow Slash** — Shadow Slash slow pending
+- [x] **Q: Razor Shuriken** — Custom AD-scaling physical formula & Shadow Q mimic (60% damage)
+- [x] **W: Living Shadow** — 5s shadow window enabling Q/E mimic hits on primary target
+- [x] **E: Shadow Slash** — Custom AD-scaling physical formula & Shadow E mimic
 - [x] **R: Death Mark** — Marks target for 3s, accumulates Zed's damage, and detonates for physical damage (100% Total AD + 25%/40%/55% stored)
 
-### **Thresh** (Support) — 🔵 Baseline Tested
+### **Thresh** (Support) — 🟡 Partially Implemented
 
 _Test Suite: tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Damnation** — Damnation soul harvesting armor/AP stacking pending
 - [ ] **Q: Death Sentence** — Death Sentence hook CC pending
-- [ ] **W: Dark Passage** — Dark Passage lantern shield & ally pull pending
-- [ ] **E: Flay** — Flay passive on-hit charge & knockback active pending
-- [ ] **R: The Box** — The Box wall damage & 99% slow pending
+- [x] **W: Dark Passage** — 4s shield on self and closest living ally in combat engine
+- [x] **E: Flay** — Passive on-hit bonus magic damage scaling with % Total AD and time since last AA
+- [x] **R: The Box** — Custom AP-scaling magic damage formula in calculator
 
----
+### **Vayne** (ADC) — 🟡 Partially Implemented
 
-## 🎯 Section 2: Upcoming Priority Roadmap Candidates
-
-### **Vayne** (ADC) — ⚪ Prioritized Candidate
-
-_Focus: W (Silver Bolts): % max HP true damage on every 3rd consecutive attack._
+_Test Suite: tests/ui/calculator-display.test.ts_
 
 - [ ] **Passive: Night Hunter** — Backlog
-- [ ] **Q: Tumble** — Backlog
-- [ ] **W: Silver Bolts** — Backlog
-- [ ] **E: Condemn** — Backlog
-- [ ] **R: Final Hour** — Backlog
+- [x] **Q: Tumble** — Bonus physical damage on next auto-attack
+- [x] **W: Silver Bolts** — 3-hit % target max HP true damage (Condemn E also applies a stack)
+- [ ] **E: Condemn** — Knockback/stun wall pin pending (stack application active)
+- [x] **R: Final Hour** — Temporary self-buff (+35/50/65 Bonus AD)
 
-### **Kog'Maw** (ADC) — ⚪ Prioritized Candidate
+### **Kog'Maw** (ADC) — 🟡 Partially Implemented
 
-_Focus: W (Bio-Arcane Barrage): % max HP magic damage on-hit with bonus attack range._
+_Test Suite: tests/ui/calculator-display.test.ts_
 
 - [ ] **Passive: Icathian Surprise** — Backlog
-- [ ] **Q: Caustic Spittle** — Backlog
-- [ ] **W: Bio-Arcane Barrage** — Backlog
+- [x] **Q: Caustic Spittle** — Armor and MR shred on target (Caustic Shred)
+- [x] **W: Bio-Arcane Barrage** — % target max HP magic damage on-hit for 8s
 - [ ] **E: Void Ooze** — Backlog
-- [ ] **R: Living Artillery** — Backlog
+- [x] **R: Living Artillery** — Magic damage amplified up to 2x below 40% target HP
 
-### **Syndra** (Mid) — ⚪ Prioritized Candidate
+### **Syndra** (Mid) — 🟡 Partially Implemented
 
-_Focus: Passive (Transcendent) splinters & R (Unleashed Power) dynamic sphere stacking damage._
+_Test Suite: tests/ui/calculator-display.test.ts_
 
 - [ ] **Passive: Transcendent** — Backlog
 - [ ] **Q: Dark Sphere** — Backlog
 - [ ] **W: Force of Will** — Backlog
 - [ ] **E: Scatter the Weak** — Backlog
-- [ ] **R: Unleashed Power** — Backlog
+- [x] **R: Unleashed Power** — Dynamic extra sphere stacking damage
 
-### **Fiora** (Top) — ⚪ Prioritized Candidate
+### **Fiora** (Top) — 🟡 Partially Implemented
 
-_Focus: Passive (Duelist's Dance) & R (Grand Challenge): % max HP true damage vitals._
+_Test Suite: tests/ui/calculator-display.test.ts_
 
-- [ ] **Passive: Duelist's Dance** — Backlog
-- [ ] **Q: Lunge** — Backlog
+- [x] **Passive: Duelist's Dance** — % max HP true damage vital proc and heal on Q/AA
+- [ ] **Q: Lunge** — Backlog (triggers vital when active)
 - [ ] **W: Riposte** — Backlog
 - [ ] **E: Bladework** — Backlog
-- [ ] **R: Grand Challenge** — Backlog
+- [x] **R: Grand Challenge** — Marks primary target with 4 vitals for 8s
 
-### **Kha'Zix** (Jungle) — ⚪ Prioritized Candidate
+### **Kha'Zix** (Jungle) — 🟡 Partially Implemented
 
-_Focus: Passive (Unseen Threat) & Q (Taste Their Fear) isolation multiplier._
+_Test Suite: tests/ui/calculator-display.test.ts_
 
-- [ ] **Passive: Unseen Threat** — Backlog
-- [ ] **Q: Taste Their Fear** — Backlog
+- [x] **Passive: Unseen Threat** — Bonus magic damage on first AA and re-armed by Void Assault (R)
+- [x] **Q: Taste Their Fear** — Isolated Q bonus damage amplifier
 - [ ] **W: Void Spike** — Backlog
 - [ ] **E: Leap** — Backlog
-- [ ] **R: Void Assault** — Backlog
+- [x] **R: Void Assault** — Re-arms Unseen Threat passive
 
-### **Kai'Sa** (ADC) — ⚪ Prioritized Candidate
+### **Kai'Sa** (ADC) — 🟡 Partially Implemented
 
-_Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability evolution thresholds._
+_Test Suite: tests/ui/calculator-display.test.ts_
 
-- [ ] **Passive: Second Skin** — Backlog
-- [ ] **Q: Icathian Rain** — Backlog
+- [x] **Passive: Second Skin** — Plasma Rupture % missing HP magic damage on 5th hit
+- [x] **Q: Icathian Rain** — Single-target multi-missile (1st 100% + 5 at 25% = 2.25x physical damage)
 - [ ] **W: Void Seeker** — Backlog
 - [ ] **E: Supercharge** — Backlog
-- [ ] **R: Killer Instinct** — Backlog
+- [x] **R: Killer Instinct** — Temporary 2s self-shield
+
+---
+
+## 🎯 Section 2: Upcoming Priority Roadmap Candidates
+
+_All previous priority candidates (`Vayne`, `Kog'Maw`, `Syndra`, `Fiora`, `Kha'Zix`, `Kai'Sa`) have been promoted to Section 1._
 
 ---
 
@@ -299,10 +301,10 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 
 ### **Akali** (Mid / Top) — 🟡 Partially Implemented
 
-- [ ] **Passive: Assassin's Mark** — Ring passage & empowered auto-attack pending
+- [x] **Passive: Assassin's Mark** — Empowered AA bonus magic damage primed on Q/E/R hit in combat engine
 - [ ] **Q: Five Point Strike** — Kunai throw slow at tip pending
 - [ ] **W: Twilight Shroud** — Shroud stealth & energy restore pending
-- [ ] **E: Shuriken Flip** — Shuriken flip dash & recast pending
+- [x] **E: Shuriken Flip** — E1/E2 dash recast with custom AD/AP scaling in calculator & combat engine
 - [x] **R: Perfect Execution** — R2 missing HP execute amplification (up to +200% bonus below 30% HP)
 
 ### **Akshan** (Marksman / Assassin) — ⚪ In Backlog
@@ -422,8 +424,8 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [x] **Passive: Blaze** — Stacking magic DoT and 3-stack explosive AoE detonation in combat engine
 - [ ] **Q: Sear** — Stun combo when ablaze pending
 - [x] **W: Pillar of Flame** — +25% bonus damage when target is Ablaze
-- [ ] **E: Conflagration** — Spread bounce when ablaze pending
-- [ ] **R: Pyroclasm** — Multi-target bounce priority pending
+- [x] **E: Conflagration** — Custom AP-scaling formula & Conflagration Spread when target is Ablaze
+- [x] **R: Pyroclasm** — Custom AP-scaling formula & multi-target Pyroclasm Bounce in combat engine
 
 ### **Braum** (Tank / Support) — ⚪ In Backlog
 
@@ -553,13 +555,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Reap** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Crowstorm** — Standard formula fallback; custom mechanics in backlog
 
-### **Fiora** (Fighter / Assassin) — ⚪ In Backlog
+### **Fiora** (Top) — 🟡 Partially Implemented
 
-- [ ] **Passive: Duelist's Dance** — Standard formula fallback; custom passive in backlog
-- [ ] **Q: Lunge** — Standard formula fallback; custom mechanics in backlog
-- [ ] **W: Riposte** — Standard formula fallback; custom mechanics in backlog
-- [ ] **E: Bladework** — Standard formula fallback; custom mechanics in backlog
-- [ ] **R: Grand Challenge** — Standard formula fallback; custom mechanics in backlog
+- [x] **Passive: Duelist's Dance** — % max HP true damage vital proc and heal on Q/AA
+- [ ] **Q: Lunge** — Backlog (triggers vital when active)
+- [ ] **W: Riposte** — Backlog
+- [ ] **E: Bladework** — Backlog
+- [x] **R: Grand Challenge** — Marks primary target with 4 vitals for 8s
 
 ### **Fizz** (Assassin / Fighter) — ⚪ In Backlog
 
@@ -729,13 +731,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Footwork** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: All Out** — Standard formula fallback; custom mechanics in backlog
 
-### **Kai'Sa** (Marksman / Mage) — ⚪ In Backlog
+### **Kai'Sa** (ADC) — 🟡 Partially Implemented
 
-- [ ] **Passive: Second Skin** — Standard formula fallback; custom passive in backlog
-- [ ] **Q: Icathian Rain** — Standard formula fallback; custom mechanics in backlog
-- [ ] **W: Void Seeker** — Standard formula fallback; custom mechanics in backlog
-- [ ] **E: Supercharge** — Standard formula fallback; custom mechanics in backlog
-- [ ] **R: Killer Instinct** — Standard formula fallback; custom mechanics in backlog
+- [x] **Passive: Second Skin** — Plasma Rupture % missing HP magic damage on 5th hit
+- [x] **Q: Icathian Rain** — Single-target multi-missile (1st 100% + 5 at 25% = 2.25x physical damage)
+- [ ] **W: Void Seeker** — Backlog
+- [ ] **E: Supercharge** — Backlog
+- [x] **R: Killer Instinct** — Temporary 2s self-shield
 
 ### **Kalista** (Marksman) — ⚪ In Backlog
 
@@ -801,13 +803,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Lightning Rush** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Slicing Maelstrom** — Standard formula fallback; custom mechanics in backlog
 
-### **Kha'Zix** (Assassin) — ⚪ In Backlog
+### **Kha'Zix** (Jungle) — 🟡 Partially Implemented
 
-- [ ] **Passive: Unseen Threat** — Standard formula fallback; custom passive in backlog
-- [ ] **Q: Taste Their Fear** — Standard formula fallback; custom mechanics in backlog
-- [ ] **W: Void Spike** — Standard formula fallback; custom mechanics in backlog
-- [ ] **E: Leap** — Standard formula fallback; custom mechanics in backlog
-- [ ] **R: Void Assault** — Standard formula fallback; custom mechanics in backlog
+- [x] **Passive: Unseen Threat** — Bonus magic damage on first AA and re-armed by Void Assault (R)
+- [x] **Q: Taste Their Fear** — Isolated Q bonus damage amplifier
+- [ ] **W: Void Spike** — Backlog
+- [ ] **E: Leap** — Backlog
+- [x] **R: Void Assault** — Re-arms Unseen Threat passive
 
 ### **Kindred** (Marksman) — ⚪ In Backlog
 
@@ -825,13 +827,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Jousting** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Chaaaaaaaarge!!!** — Standard formula fallback; custom mechanics in backlog
 
-### **Kog'Maw** (Marksman / Mage) — ⚪ In Backlog
+### **Kog'Maw** (ADC) — 🟡 Partially Implemented
 
-- [ ] **Passive: Icathian Surprise** — Standard formula fallback; custom passive in backlog
-- [ ] **Q: Caustic Spittle** — Standard formula fallback; custom mechanics in backlog
-- [ ] **W: Bio-Arcane Barrage** — Standard formula fallback; custom mechanics in backlog
-- [ ] **E: Void Ooze** — Standard formula fallback; custom mechanics in backlog
-- [ ] **R: Living Artillery** — Standard formula fallback; custom mechanics in backlog
+- [ ] **Passive: Icathian Surprise** — Backlog
+- [x] **Q: Caustic Spittle** — Armor and MR shred on target (Caustic Shred)
+- [x] **W: Bio-Arcane Barrage** — % target max HP magic damage on-hit for 8s
+- [ ] **E: Void Ooze** — Backlog
+- [x] **R: Living Artillery** — Magic damage amplified up to 2x below 40% target HP
 
 ### **LeBlanc** (Assassin / Mage) — ⚪ In Backlog
 
@@ -905,21 +907,21 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Lucent Singularity** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Final Spark** — Standard formula fallback; custom mechanics in backlog
 
-### **Malphite** (Top) — 🔵 Baseline Tested
+### **Malphite** (Top) — 🟡 Partially Implemented
 
 - [ ] **Passive: Granite Shield** — Granite Shield % max HP passive pending
 - [ ] **Q: Seismic Shard** — Movement speed steal pending
-- [ ] **W: Thunderclap** — Passive armor multiplier & thunderclap cone pending
-- [ ] **E: Ground Slam** — Armor-scaling slam & attack speed slow pending
-- [ ] **R: Unstoppable Force** — Unstoppable Force knockup burst pending
+- [x] **W: Thunderclap** — 6s empowered AA buff dealing bonus physical damage on-hit
+- [x] **E: Ground Slam** — Armor & AP-scaling magic damage in calculator
+- [x] **R: Unstoppable Force** — Custom AP-scaling magic damage burst in calculator
 
 ### **Malzahar** (Mid) — 🟡 Partially Implemented
 
 - [ ] **Passive: Void Shift** — Void Shift spell shield & CC immunity pending
 - [ ] **Q: Call of the Void** — Silence beam dual portal pending
-- [ ] **W: Void Swarm** — Voidling minion swarm summons pending
+- [x] **W: Void Swarm** — Stack-consuming voidling swarm summons with custom AD/AP scaling
 - [x] **E: Malefic Visions** — Continuous ticking magic damage DoT in combat simulation engine
-- [ ] **R: Nether Grasp** — Nether Grasp suppression tether & null zone pending
+- [x] **R: Nether Grasp** — Custom AP-scaling tether formula & ticking Null Zone DoT (`malzahar_null_zone`)
 
 ### **Maokai** (Tank / Support) — ⚪ In Backlog
 
@@ -1169,10 +1171,10 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Bola Strike** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Thrill of the Hunt** — Standard formula fallback; custom mechanics in backlog
 
-### **Riven** (Top) — 🟡 Partially Implemented
+### **Riven** (Top) — 🟢 Fully Implemented
 
 - [x] **Passive: Runic Blade** — Stacks up to 3 on ability casts; next AA consumes 1 stack for 30%–60% Total AD bonus physical damage (level-scaled)
-- [ ] **Q: Broken Wings** — 3-cast sequence knockup pending
+- [x] **Q: Broken Wings** — 3-cast sequence (Q1/Q2/Q3) with rank-scaled Total AD ratio in calculator & combat engine
 - [ ] **W: Ki Burst** — AoE stun burst pending
 - [x] **E: Valor** — Temporary self-shield (70/95/120/145/170 + 110% Bonus AD, 1.5s duration)
 - [x] **R: Blade of the Exile** — Wind Slash (R2) execute amplification (up to +200% bonus below 25% HP)
@@ -1329,13 +1331,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Abscond / Abduct** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Hijack** — Standard formula fallback; custom mechanics in backlog
 
-### **Syndra** (Mage) — ⚪ In Backlog
+### **Syndra** (Mid) — 🟡 Partially Implemented
 
-- [ ] **Passive: Transcendent** — Standard formula fallback; custom passive in backlog
-- [ ] **Q: Dark Sphere** — Standard formula fallback; custom mechanics in backlog
-- [ ] **W: Force of Will** — Standard formula fallback; custom mechanics in backlog
-- [ ] **E: Scatter the Weak** — Standard formula fallback; custom mechanics in backlog
-- [ ] **R: Unleashed Power** — Standard formula fallback; custom mechanics in backlog
+- [ ] **Passive: Transcendent** — Backlog
+- [ ] **Q: Dark Sphere** — Backlog
+- [ ] **W: Force of Will** — Backlog
+- [ ] **E: Scatter the Weak** — Backlog
+- [x] **R: Unleashed Power** — Dynamic extra sphere stacking damage
 
 ### **Tahm Kench** (Tank / Support) — ⚪ In Backlog
 
@@ -1375,15 +1377,15 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **Q: Blinding Dart** — Blind status duration pending
 - [ ] **W: Move Quick** — Passive & active movement speed pending
 - [x] **E: Toxic Shot** — On-hit poison magic damage DoT with continuous tick interval in combat engine
-- [ ] **R: Noxious Trap** — Noxious Trap shroom mushroom bounce & explosion pending
+- [x] **R: Noxious Trap** — Custom AP-scaling formula & 4s ticking magic damage DoT (`teemo_shroom`) in combat engine
 
-### **Thresh** (Support) — 🔵 Baseline Tested
+### **Thresh** (Support) — 🟡 Partially Implemented
 
 - [ ] **Passive: Damnation** — Damnation soul harvesting armor/AP stacking pending
 - [ ] **Q: Death Sentence** — Death Sentence hook CC pending
-- [ ] **W: Dark Passage** — Dark Passage lantern shield & ally pull pending
-- [ ] **E: Flay** — Flay passive on-hit charge & knockback active pending
-- [ ] **R: The Box** — The Box wall damage & 99% slow pending
+- [x] **W: Dark Passage** — 4s shield on self and closest living ally in combat engine
+- [x] **E: Flay** — Passive on-hit bonus magic damage scaling with % Total AD and time since last AA
+- [x] **R: The Box** — Custom AP-scaling magic damage formula in calculator
 
 ### **Tristana** (Marksman / Assassin) — ⚪ In Backlog
 
@@ -1449,13 +1451,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Hail of Arrows** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Chain of Corruption** — Standard formula fallback; custom mechanics in backlog
 
-### **Vayne** (Marksman / Assassin) — ⚪ In Backlog
+### **Vayne** (ADC) — 🟡 Partially Implemented
 
-- [ ] **Passive: Night Hunter** — Standard formula fallback; custom passive in backlog
-- [ ] **Q: Tumble** — Standard formula fallback; custom mechanics in backlog
-- [ ] **W: Silver Bolts** — Standard formula fallback; custom mechanics in backlog
-- [ ] **E: Condemn** — Standard formula fallback; custom mechanics in backlog
-- [ ] **R: Final Hour** — Standard formula fallback; custom mechanics in backlog
+- [ ] **Passive: Night Hunter** — Backlog
+- [x] **Q: Tumble** — Bonus physical damage on next auto-attack
+- [x] **W: Silver Bolts** — 3-hit % target max HP true damage (Condemn E also applies a stack)
+- [ ] **E: Condemn** — Knockback/stun wall pin pending (stack application active)
+- [x] **R: Final Hour** — Temporary self-buff (+35/50/65 Bonus AD)
 
 ### **Veigar** (Mid) — 🟡 Partially Implemented
 
@@ -1617,12 +1619,12 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Elastic Slingshot** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Let's Bounce!** — Standard formula fallback; custom mechanics in backlog
 
-### **Zed** (Mid) — 🟡 Partially Implemented
+### **Zed** (Mid) — 🟢 Fully Implemented
 
 - [x] **Passive: Contempt for the Weak** — On-hit magic % max HP damage (6%/8%/10% by level) on AA vs targets below 50% HP (10s per-target CD)
-- [ ] **Q: Razor Shuriken** — Razor Shuriken multi-hit reduction pending
-- [ ] **W: Living Shadow** — Living Shadow swap & mimic pending
-- [ ] **E: Shadow Slash** — Shadow Slash slow pending
+- [x] **Q: Razor Shuriken** — Custom AD-scaling physical formula & Shadow Q mimic (60% damage)
+- [x] **W: Living Shadow** — 5s shadow window enabling Q/E mimic hits on primary target
+- [x] **E: Shadow Slash** — Custom AD-scaling physical formula & Shadow E mimic
 - [x] **R: Death Mark** — Marks target for 3s, accumulates Zed's damage, and detonates for physical damage (100% Total AD + 25%/40%/55% stored)
 
 ### **Zeri** (Marksman) — ⚪ In Backlog

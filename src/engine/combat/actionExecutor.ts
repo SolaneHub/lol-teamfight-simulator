@@ -2,22 +2,45 @@ import { calculateElderBurn, calculateRedBuffBurn } from '@/engine/formulas/mons
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
 import { computeMitigationMultiplier } from '@/engine/mitigation'
 import {
+  applyBrandConflagrationSpread,
+  applyBrandPyroclasmBounces,
   applyCassiopeiaTwinFangHeal,
+  applyFioraGrandChallenge,
   applyGarenArmorShred,
+  applyKaisaPlasmaStacks,
+  applyKogMawShred,
   applySeraphineEchoHit,
+  applyVayneSilverBoltsHit,
   applyZedDeathMark,
   computeTwitchContaminateBonus,
+  expireKaisaShield,
   getAatroxWorldEnderAdMultiplier,
   getDariusPassiveArmorPenPct,
+  getMalphiteBonusArmorMultiplier,
+  getMalzaharNullZoneRawTick,
+  getMalzaharVoidlingCount,
+  getMalzaharVoidlingRawDamage,
+  getRivenUltAdMultiplier,
   getTargetExtraArmorShredPct,
+  getTargetExtraMrShredPct,
+  getTeemoShroomRawTick,
   getTwitchUltBonusAd,
+  getVayneUltBonusAd,
   handleAatroxPreCast,
   handleChampionAutoAttackOnHit,
   handleGarenPreCast,
   handleJinxPreCast,
+  handleKaisaPreCast,
+  handleKhazixPreCast,
+  handleKogMawPreCast,
+  handleMalphitePreCast,
   handleRivenPreCast,
   handleSeraphinePreCast,
+  handleThreshPreCast,
   handleTwitchPreCast,
+  handleVaynePreCast,
+  handleZedPreCast,
+  triggerFioraVital,
 } from './championOverrides'
 import { applyDamageToTarget } from './damagePipeline'
 import { applyOrRefreshDoT } from './dotEngine'
@@ -70,13 +93,18 @@ export function executeChampionAction(
     return
   }
 
-  // Apply Aatrox World Ender (+20/32.5/45% Total AD) & Twitch R (+30/45/60 Bonus AD) if active
+  // Apply Aatrox World Ender (+20/32.5/45% Total AD), Riven Blade of the Exile (+20% Total AD),
+  // Twitch R (+30/45/60 Bonus AD), & Vayne R (+35/50/65 Bonus AD) if active
   const aatroxAdMult = getAatroxWorldEnderAdMultiplier(actor, currentTime)
+  const rivenAdMult = getRivenUltAdMultiplier(actor, currentTime)
+  const combinedAdMult = aatroxAdMult * rivenAdMult
   const twitchUltBonusAd = getTwitchUltBonusAd(actor, currentTime)
+  const vayneUltBonusAd = getVayneUltBonusAd(actor, currentTime)
+  const extraBonusAd = twitchUltBonusAd + vayneUltBonusAd
   const effectiveAd =
-    aatroxAdMult > 1
-      ? Math.round(actorStats.ad * aatroxAdMult) + twitchUltBonusAd
-      : actorStats.ad + twitchUltBonusAd
+    combinedAdMult > 1
+      ? Math.round(actorStats.ad * combinedAdMult) + extraBonusAd
+      : actorStats.ad + extraBonusAd
   const effectiveActorStats =
     effectiveAd !== actorStats.ad ? { ...actorStats, ad: effectiveAd } : actorStats
   const dariusPassiveArmorPen = getDariusPassiveArmorPenPct(actor)
@@ -93,9 +121,21 @@ export function executeChampionAction(
     return
   }
 
-  // Riven Runic Blade stack generation & E (Valor) temporary shield
-  const { handled: rivenHandled } = handleRivenPreCast(ctx, actor, actorStats, action, currentTime)
+  // Riven Runic Blade stack generation, Q1/Q2/Q3 sequence, R1/R2 Blade of the Exile & E (Valor) shield
+  const { handled: rivenHandled, rivenQSeq } = handleRivenPreCast(
+    ctx,
+    actor,
+    effectiveActorStats,
+    action,
+    currentTime,
+  )
   if (rivenHandled) {
+    return
+  }
+
+  // Zed W (Living Shadow): activates 5s shadow window for Q/E mimic hits
+  const { handled: zedHandled } = handleZedPreCast(ctx, actor, action, currentTime)
+  if (zedHandled) {
     return
   }
 
@@ -117,6 +157,60 @@ export function executeChampionAction(
     return
   }
 
+  // Vayne Q (Tumble ready) & R (Final Hour: +35/50/65 Bonus AD)
+  const { handled: vayneHandled } = handleVaynePreCast(ctx, actor, action, currentTime)
+  if (vayneHandled) {
+    return
+  }
+
+  // Kog'Maw W (Bio-Arcane Barrage: 8s % max HP on-hit buff)
+  const { handled: kogMawHandled } = handleKogMawPreCast(
+    ctx,
+    actor,
+    effectiveActorStats,
+    action,
+    currentTime,
+  )
+  if (kogMawHandled) {
+    return
+  }
+
+  // Kai'Sa R (Killer Instinct: 2s shield)
+  const { handled: kaisaHandled } = handleKaisaPreCast(
+    ctx,
+    actor,
+    effectiveActorStats,
+    action,
+    currentTime,
+  )
+  if (kaisaHandled) {
+    return
+  }
+
+  // Kha'Zix R (Void Assault: re-arms Unseen Threat passive)
+  const { handled: khazixHandled } = handleKhazixPreCast(ctx, actor, action, currentTime)
+  if (khazixHandled) {
+    return
+  }
+
+  // Malphite W (Thunderclap: 6s empowered AA buff)
+  const { handled: malphiteHandled } = handleMalphitePreCast(ctx, actor, action, currentTime)
+  if (malphiteHandled) {
+    return
+  }
+
+  // Thresh W (Dark Passage: 4s shield on self and closest living ally)
+  const { handled: threshHandled } = handleThreshPreCast(
+    ctx,
+    actor,
+    effectiveActorStats,
+    action,
+    currentTime,
+  )
+  if (threshHandled) {
+    return
+  }
+
   // Determine target ctx.participants
   const oppAlive = getOpposingAliveTargets(ctx, actor.slotId)
   const validTargets =
@@ -134,8 +228,30 @@ export function executeChampionAction(
     return
   }
 
+  // Fiora R (Grand Challenge): marks primary target with 4 vitals for 8s
+  if (actor.slot.champion?.id === 'Fiora' && action === 'R') {
+    const markTarget = finalTargets[0]
+    if (markTarget && !markTarget.isKo) {
+      applyFioraGrandChallenge(ctx, actor, markTarget, currentTime)
+    }
+    return
+  }
+
+  const isTargetIsolated =
+    actor.slot.champion?.id === 'Khazix' && action === 'Q' && oppAlive.length === 1
+  const isAkaliE2 =
+    actor.slot.champion?.id === 'Akali' && action === 'E' && actor.akaliE2Ready === true
+  if (actor.slot.champion?.id === 'Akali' && action === 'E') {
+    actor.akaliE2Ready = !isAkaliE2
+  }
+  const syndraExtraSpheres =
+    actor.slot.champion?.id === 'Syndra' && action === 'R'
+      ? Math.min(4, actor.syndraSphereCount ?? 0)
+      : 0
+
   // Helper to execute single cast for all targets (Normal or Echo)
   const executeCastOnTargets = (isEcho: boolean) => {
+    let brandSecondaryHandled = false
     for (const target of finalTargets) {
       if (target.isKo) {
         continue
@@ -199,6 +315,8 @@ export function executeChampionAction(
 
       const isBloodsongActive = (actor.bloodsongActiveTargets[target.slotId] ?? 0) > currentTime
       const extraArmorShredPct = getTargetExtraArmorShredPct(target, currentTime)
+      const extraMrShredPct = getTargetExtraMrShredPct(target, currentTime)
+      expireKaisaShield(target, currentTime)
       const isTargetAblaze =
         actor.slot.champion?.id === 'Brand' &&
         action === 'W' &&
@@ -242,13 +360,14 @@ export function executeChampionAction(
             actor.slot.champion?.tags?.includes('Mage')
               ? 'AP'
               : 'AD',
+          armor: Math.round(actor.baseArmor * getMalphiteBonusArmorMultiplier(actor)),
           healShieldPower: actorStats.healShieldPower || 0,
         },
         defender: {
           currentHp: target.currentHp,
           maxHp: target.maxHp,
           armor:
-            target.baseArmor +
+            Math.round(target.baseArmor * getMalphiteBonusArmorMultiplier(target)) +
             (target.aftershockActiveEndTime > currentTime
               ? Math.round(35 + target.baseBonusArmor * 0.8)
               : 0),
@@ -260,12 +379,18 @@ export function executeChampionAction(
           blackCleaverStacks: target.blackCleaverStacks,
           vileDecayStacks: target.vileDecayStacks,
           ...(extraArmorShredPct > 0 ? { extraArmorShredPct } : {}),
+          ...(extraMrShredPct > 0 ? { extraMrShredPct } : {}),
         },
         options: {
           aatroxQSeq,
           ...(isTargetAblaze ? { isTargetAblaze: true } : {}),
           ...(isTargetPoisoned ? { isTargetPoisoned: true } : {}),
           ...(isJinxFishbones ? { isJinxFishbones: true } : {}),
+          ...(isTargetIsolated ? { isTargetIsolated: true } : {}),
+          ...(isAkaliE2 ? { isAkaliE2: true } : {}),
+          ...(actor.slot.champion?.id === 'Syndra' && action === 'R'
+            ? { syndraSphereCount: syndraExtraSpheres }
+            : {}),
           hasAbyssalMask: actorStats.itemPassives.hasAbyssalMask,
           hasCoupDeGrace,
           hasLastStand,
@@ -296,6 +421,23 @@ export function executeChampionAction(
       }
       if (actor.slot.champion?.id === 'Ahri' && action === 'W') {
         badges.push('🦊 Fox-Fire (3x Flames)')
+      }
+      if (isTargetIsolated) {
+        badges.push('🟣 Isolated Q')
+      }
+      if (rivenQSeq > 0) {
+        badges.push(`⚔️ Broken Wings (Q${rivenQSeq})`)
+      }
+      if (isAkaliE2) {
+        badges.push('🥷 Shuriken Flip E2')
+      }
+      if (actor.slot.champion?.id === 'Syndra' && action === 'R') {
+        badges.push(`🔮 Unleashed Power (${3 + syndraExtraSpheres}x)`)
+      }
+      const isMalzaharW = actor.slot.champion?.id === 'Malzahar' && action === 'W'
+      const malzaharVoidlingCount = isMalzaharW ? getMalzaharVoidlingCount(actor) : 0
+      if (isMalzaharW) {
+        badges.push(`👾 Void Swarm (${malzaharVoidlingCount}x)`)
       }
 
       if (isAbility && shojinMultiplier > 1) {
@@ -333,7 +475,13 @@ export function executeChampionAction(
       }
       let finalHitDmg = isAhriQ
         ? Math.round(ahriQPassRaw * spellRes.magicMult)
-        : Math.round(spellRes.rawDmg * spellRes.hitMult)
+        : isMalzaharW
+          ? Math.round(
+              getMalzaharVoidlingRawDamage(actor, effectiveActorStats, malzaharVoidlingCount) *
+                shojinMultiplier *
+                spellRes.magicMult,
+            )
+          : Math.round(spellRes.rawDmg * spellRes.hitMult)
 
       // PtA Exposure 8% amp
       if (ptaState.exposed) {
@@ -344,16 +492,17 @@ export function executeChampionAction(
         1 - (1 - target.blackCleaverStacks * 0.05) * (1 - extraArmorShredPct)
       const combinedArmorPen = 1 - (1 - actorStats.armorPen / 100) * (1 - dariusPassiveArmorPen)
       const physMult = computeMitigationMultiplier(
-        target.baseArmor,
+        target.baseArmor * getMalphiteBonusArmorMultiplier(target),
         0,
         combinedArmorShred,
         combinedArmorPen,
         actorStats.lethality,
       )
+      const combinedMrShred = 1 - (1 - target.vileDecayStacks * 0.075) * (1 - extraMrShredPct)
       const magicMult = computeMitigationMultiplier(
         target.baseMr,
         0,
-        target.vileDecayStacks * 0.075,
+        combinedMrShred,
         actorStats.magicPenPercent / 100,
         actorStats.magicPenFlat,
       )
@@ -406,6 +555,12 @@ export function executeChampionAction(
       if (actor.slot.champion?.id === 'Garen' && action === 'E') {
         applyGarenArmorShred(target, currentTime)
         badges.push('🛡️ Armor Shred (-25%)')
+      }
+
+      // Kog'Maw Q (Caustic Spittle): applies Armor & MR shred for 4s
+      if (actor.slot.champion?.id === 'KogMaw' && action === 'Q') {
+        const shredPct = applyKogMawShred(actor, target, currentTime)
+        badges.push(`🧪 Caustic Shred (-${Math.round(shredPct * 100)}%)`)
       }
 
       // Twitch E (Contaminate): bonus physical + magic damage per active Deadly Venom stack
@@ -473,6 +628,53 @@ export function executeChampionAction(
             ['🔮 Orb Return (True DMG)'],
           )
         }
+      }
+
+      // Vayne E (Condemn): applies a Silver Bolts stack
+      if (actor.slot.champion?.id === 'Vayne' && action === 'E') {
+        applyVayneSilverBoltsHit(ctx, actor, target, currentTime)
+      }
+
+      // Kai'Sa W (Void Seeker): applies +2 Plasma stacks (detonates at 5)
+      if (actor.slot.champion?.id === 'Kaisa' && action === 'W') {
+        applyKaisaPlasmaStacks(ctx, actor, target, effectiveActorStats, currentTime, 2, false)
+      }
+
+      // Fiora Passive (Duelist's Dance) / R (Grand Challenge): Vital true damage + heal on Q/AA
+      if (actor.slot.champion?.id === 'Fiora' && (action === 'Q' || action === 'AA')) {
+        triggerFioraVital(ctx, actor, target, effectiveActorStats, action, currentTime)
+      }
+
+      // Akali Passive (Assassin's Mark): hitting an enemy with Q, E, or R primes empowered AA
+      if (
+        actor.slot.champion?.id === 'Akali' &&
+        (action === 'Q' || action === 'E' || action === 'R')
+      ) {
+        actor.akaliPassiveReady = true
+      }
+
+      // Zed Living Shadow mimic: Q (60% of Q damage) and E mimic on primary target while shadow is active
+      if (
+        actor.slot.champion?.id === 'Zed' &&
+        (action === 'Q' || action === 'E') &&
+        target === finalTargets[0] &&
+        !target.isKo &&
+        actor.zedShadowEndTime !== undefined &&
+        currentTime <= actor.zedShadowEndTime
+      ) {
+        const shadowDmg = Math.max(1, Math.round(finalHitDmg * 0.6))
+        const shadowLabel = action === 'Q' ? '🥷 Shadow Q' : '🥷 Shadow E'
+        applyDamageToTarget(
+          ctx,
+          actor,
+          target,
+          shadowDmg,
+          'physical',
+          shadowLabel,
+          currentTime,
+          false,
+          [shadowLabel],
+        )
       }
 
       // --- APPLY / REFRESH REAL-TIME CONTINUOUS DOT EFFECTS ---
@@ -674,39 +876,72 @@ export function executeChampionAction(
 
       // Brand Blaze Burn (2% max HP over 4s = 0.5% max HP / s)
       if (actor.slot.champion?.id === 'Brand' && isAbility) {
-        const blazePerSec = target.maxHp * 0.005
-        applyOrRefreshDoT(
-          actor,
-          target,
-          'brand_blaze',
-          'Brand Blaze Burn',
-          'magic',
-          4.0,
-          1.0,
-          blazePerSec,
-          currentTime,
-          3,
+        const wasPrimaryAblaze = target.activeDoTs.some(
+          (d) =>
+            d.type === 'brand_blaze' && d.sourceSlotId === actor.slotId && d.remainingDuration > 0,
         )
-        // Brand 3-stack explosion
-        const brandDot = target.activeDoTs.find(
-          (d) => d.type === 'brand_blaze' && d.sourceSlotId === actor.slotId,
-        )
-        if (brandDot && brandDot.stacks >= 3) {
-          brandDot.stacks = 0 // Detonates
-          const boomDmg = Math.round(
-            (target.maxHp * (0.09 + (actor.level - 1) * 0.002) + actorStats.ap * 0.02) *
-              spellRes.magicMult,
+        const applyBrandBlazeStack = (
+          blazeTarget: InternalParticipantState,
+          targetMagicMult: number,
+        ): void => {
+          const blazePerSec = blazeTarget.maxHp * 0.005
+          applyOrRefreshDoT(
+            actor,
+            blazeTarget,
+            'brand_blaze',
+            'Brand Blaze Burn',
+            'magic',
+            4.0,
+            1.0,
+            blazePerSec,
+            currentTime,
+            3,
           )
-          applyDamageToTarget(
+          // Brand 3-stack explosion
+          const brandDot = blazeTarget.activeDoTs.find(
+            (d) => d.type === 'brand_blaze' && d.sourceSlotId === actor.slotId,
+          )
+          if (brandDot && brandDot.stacks >= 3) {
+            brandDot.stacks = 0 // Detonates
+            const boomDmg = Math.round(
+              (blazeTarget.maxHp * (0.09 + (actor.level - 1) * 0.002) + actorStats.ap * 0.02) *
+                targetMagicMult,
+            )
+            applyDamageToTarget(
+              ctx,
+              actor,
+              blazeTarget,
+              boomDmg,
+              'magic',
+              '💥 Brand Blaze Explosion',
+              currentTime,
+              false,
+              ['3-Stack Blaze'],
+            )
+          }
+        }
+
+        applyBrandBlazeStack(target, spellRes.magicMult)
+
+        if (!brandSecondaryHandled && action === 'E' && wasPrimaryAblaze) {
+          brandSecondaryHandled = true
+          applyBrandConflagrationSpread(
             ctx,
             actor,
             target,
-            boomDmg,
-            'magic',
-            '💥 Brand Blaze Explosion',
+            effectiveActorStats,
             currentTime,
-            false,
-            ['3-Stack Blaze'],
+            applyBrandBlazeStack,
+          )
+        } else if (!brandSecondaryHandled && action === 'R') {
+          brandSecondaryHandled = true
+          applyBrandPyroclasmBounces(
+            ctx,
+            actor,
+            target,
+            effectiveActorStats,
+            currentTime,
+            applyBrandBlazeStack,
           )
         }
       }
@@ -744,7 +979,23 @@ export function executeChampionAction(
         )
       }
 
-      // Malzahar Malefic Visions
+      // Teemo Noxious Trap (R): 4s DoT, tick every 1s
+      if (actor.slot.champion?.id === 'Teemo' && action === 'R') {
+        const shroomTickDmg = getTeemoShroomRawTick(actor, effectiveActorStats)
+        applyOrRefreshDoT(
+          actor,
+          target,
+          'teemo_shroom',
+          '🍄 Noxious Trap',
+          'magic',
+          4.05,
+          1.0,
+          shroomTickDmg,
+          currentTime,
+        )
+      }
+
+      // Malzahar Malefic Visions / Void Swarm stacks / Null Zone
       if (actor.slot.champion?.id === 'Malzahar') {
         if (action === 'E') {
           const visionsPerSec = (80 + actorStats.ap * 0.8) / 4
@@ -766,6 +1017,20 @@ export function executeChampionAction(
           if (existingE) {
             existingE.remainingDuration = 4.0 // Refreshes duration on Q or R
           }
+          if (action === 'R') {
+            const nullZoneTickDmg = getMalzaharNullZoneRawTick(actor, target, effectiveActorStats)
+            applyOrRefreshDoT(
+              actor,
+              target,
+              'malzahar_null_zone',
+              '🟣 Null Zone',
+              'magic',
+              5.05,
+              0.5,
+              nullZoneTickDmg,
+              currentTime,
+            )
+          }
         }
       }
     }
@@ -773,6 +1038,22 @@ export function executeChampionAction(
 
   // Execute cast on targets (single unified action, handles Seraphine Echo amplification if isEchoCast)
   executeCastOnTargets(isEchoCast)
+
+  // Syndra Dark Sphere tracking: Q increments extra spheres (cap 4), R consumes them back to 0
+  if (actor.slot.champion?.id === 'Syndra') {
+    if (action === 'Q') {
+      actor.syndraSphereCount = Math.min(4, (actor.syndraSphereCount ?? 0) + 1)
+    } else if (action === 'R') {
+      actor.syndraSphereCount = 0
+    }
+  } else if (actor.slot.champion?.id === 'Malzahar') {
+    // Void Swarm stacks: Q/E/R grant a stack (cap 2), W consumes stacks
+    if (action === 'W') {
+      actor.castCounter = 0
+    } else if (action === 'Q' || action === 'E' || action === 'R') {
+      actor.castCounter = Math.min(2, actor.castCounter + 1)
+    }
+  }
 
   if (action === 'AA') {
     handleChampionAutoAttackOnHit(ctx, actor, finalTargets[0], effectiveActorStats, currentTime)

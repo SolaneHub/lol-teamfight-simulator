@@ -23,9 +23,11 @@ export type DoTType =
   | 'darius_bleed'
   | 'brand_blaze'
   | 'teemo_poison'
+  | 'teemo_shroom'
   | 'cassiopeia_poison'
   | 'twitch_venom'
   | 'malzahar_visions'
+  | 'malzahar_null_zone'
   | 'yun_tal'
   | 'zekes'
 
@@ -168,12 +170,38 @@ export interface InternalParticipantState {
   worldEnderHealAmpPct?: number
   garenArmorShredEndTime?: number
   garenArmorShredPct?: number
+  malphiteWEndTime?: number
+  malphiteGraniteShieldActive?: boolean
+  threshShieldAmount?: number
+  threshShieldEndTime?: number
+  threshFlayLastAaTime?: number
+  rivenQSeq?: number
+  rivenUltEndTime?: number
   rivenPassiveStacks?: number
   rivenShieldAmount?: number
   rivenShieldEndTime?: number
+  akaliPassiveReady?: boolean
+  akaliE2Ready?: boolean
+  zedShadowEndTime?: number
   jinxFishbonesActive?: boolean
   twitchUltEndTime?: number
   twitchUltBonusAd?: number
+  vayneSilverBoltsTargetId?: number
+  vayneSilverBoltsStacks?: number
+  vayneTumbleReady?: boolean
+  vayneUltEndTime?: number
+  vayneUltBonusAd?: number
+  kogMawWEndTime?: number
+  kogMawWMaxHpPct?: number
+  kogMawShredEndTime?: number
+  kogMawShredPct?: number
+  kaisaPlasmaStacks?: Record<number, number>
+  kaisaShieldAmount?: number
+  kaisaShieldEndTime?: number
+  syndraSphereCount?: number
+  fioraGrandChallengeTargetId?: number
+  fioraGrandChallengeEndTime?: number
+  fioraGrandChallengeVitalsLeft?: number
   zedPassiveCooldowns?: Record<number, number>
   zedDeathMark?: ZedDeathMarkState | undefined
   jarvanPassiveCooldowns: Record<number, number>
