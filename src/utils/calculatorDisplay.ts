@@ -95,6 +95,11 @@ const BADGE_RULES: readonly BadgeRule[] = [
     matches: ['Stridebreaker', 'Shockwave'],
     icon: 'cdragon/items/icons/6631_fighter_t4_stridebreaker.png',
   },
+  {
+    matches: ['Silver Bolts'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/VayneSilveredBolts.png',
+    isDdragonPatch: true,
+  },
   { matches: ['Stormrazor', 'Bolt'], icon: 'cdragon/items/icons/3095_windblade.png' },
   { matches: ['Recurve Bow', 'Recurve'], icon: 'cdragon/items/icons/1043_base_t2_recurvebow.png' },
   {
@@ -176,6 +181,136 @@ const BADGE_RULES: readonly BadgeRule[] = [
     isDdragonPatch: true,
   },
   {
+    matches: ['Tumble'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/VayneTumble.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Final Hour'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/VayneInquisition.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Caustic Shred'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/KogMawQ.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Bio-Arcane'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/KogMawBioArcaneBarrage.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Plasma Rupture'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/passive/Kaisa_Passive.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Killer Instinct'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/KaisaR.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Vital'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/passive/Fiora_P.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Grand Challenge'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/FioraR.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Unseen Threat'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/passive/Khazix_P.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Isolated Q'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/KhazixQ.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Unleashed Power'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/SyndraR.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Thunderclap'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/Obduracy.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Dark Passage'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/ThreshW.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Flay Passive'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/ThreshE.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Broken Wings'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/RivenTriCleave.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Blade of the Exile'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/RivenFengShuiEngine.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ["Assassin's Mark"],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/passive/Akali_P.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Shuriken Flip'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/AkaliE.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Living Shadow'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/ZedW.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Shadow Q'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/ZedQ.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Shadow E'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/ZedE.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Conflagration Spread'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/BrandE.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Pyroclasm Bounce'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/BrandR.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Void Swarm'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/MalzaharW.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Null Zone'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/MalzaharR.png',
+    isDdragonPatch: true,
+  },
+  {
+    matches: ['Noxious Trap'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/TeemoR.png',
+    isDdragonPatch: true,
+  },
+  {
     matches: ['Arcane Comet'],
     icon: 'cdragon/runes/images/styles/sorcery/arcanecomet/arcanecomet.png',
   },
@@ -253,7 +388,12 @@ const BADGE_RULES: readonly BadgeRule[] = [
   { matches: ['Conq Vamp'], icon: 'cdragon/runes/images/styles/precision/conqueror/conqueror.png' },
 ]
 
-const DOT_RULES: readonly { types: readonly string[]; names: readonly string[]; icon: string }[] = [
+const DOT_RULES: readonly {
+  types: readonly string[]
+  names: readonly string[]
+  icon: string
+  isDdragonPatch?: boolean
+}[] = [
   {
     types: ['blackfire'],
     names: ['baleful', 'blackfire'],
@@ -280,6 +420,18 @@ const DOT_RULES: readonly { types: readonly string[]; names: readonly string[]; 
     types: ['zekes'],
     names: ['zeke'],
     icon: 'cdragon/items/icons/3050_enchanter_t3_zekesconvergence.png',
+  },
+  {
+    types: ['teemo_shroom'],
+    names: ['noxious trap'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/TeemoR.png',
+    isDdragonPatch: true,
+  },
+  {
+    types: ['malzahar_null_zone'],
+    names: ['null zone'],
+    icon: 'https://ddragon.leagueoflegends.com/cdn/{patch}/img/spell/MalzaharR.png',
+    isDdragonPatch: true,
   },
 ]
 
@@ -312,7 +464,9 @@ export const getDoTIconUrl = (dot: { type?: string; name: string }): string | nu
 
   for (const rule of DOT_RULES) {
     if (rule.types.includes(type) || rule.names.some((n) => name.includes(n))) {
-      return `${base}${rule.icon}`
+      return rule.isDdragonPatch
+        ? rule.icon.replace('{patch}', useDDragonStore().latestPatchVersion || 'latest')
+        : `${base}${rule.icon}`
     }
   }
 
