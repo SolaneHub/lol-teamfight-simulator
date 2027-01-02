@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2027-01-02
+
+### Added
+
+- **Combat Engine Champion Mechanics (+6 Abilities)**: Implemented Twitch E (Contaminate) & R (Spray and Pray), Ahri Q (Orb of Deception outbound magic + return true damage), Zed Passive (Contempt for the Weak) & R (Death Mark 3s damage accumulation and detonation), and Aatrox E (Umbral Dash passive omnivamp amplified by World Ender R), with integration tests and updated `docs/status/champions.md` (43/90 tested roster abilities).
+- **Global DDragon Error Banner & UI States**: Added global DDragon error alert with Retry in `App.vue` (suppressed on the workshop grid) and loading/error/empty states in `ItemSelectorModal`, `RuneBuilderModal`, `HeliaCalculatorView`, `BloodletterCalculatorView`, and `SeraphineStudyView`.
+
+### Changed / Refactored
+
+- **DDragon Store Simplification**: Removed unused multi-patch switching state and persistence (`availablePatches`, `currentPatch`, `isPatchLoading`, `setPatch`) from `ddragonStore`, keeping offline-first `fetchLatestPatch` and `loadData`.
+
+### Testing
+
+- **E2E Smoke Coverage**: Added Playwright smoke test covering global DDragon error banner display and Retry recovery on `#/helia`, and updated store tests for the simplified `ddragonStore` API.
+
 ## [1.9.0] - 2027-01-02
 
 ### Added

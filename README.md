@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v1.9.0-blue.svg" alt="Release"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/release-v1.10.0-blue.svg" alt="Release"></a>
   <a href="https://developer.riotgames.com/docs/lol#data-dragon"><img src="https://img.shields.io/badge/LoL%20patch-16.23.1-c89b3c.svg" alt="LoL Patch"></a>
   <a href="https://vuejs.org/"><img src="https://img.shields.io/badge/Vue-3.5-42b883.svg?logo=vuedotjs&logoColor=white" alt="Vue 3"></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-6.0-3178c6.svg?logo=typescript&logoColor=white" alt="TypeScript"></a>
