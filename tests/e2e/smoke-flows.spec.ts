@@ -42,6 +42,12 @@ const SELECT_ALL_TARGETS_RE = /Select All \(AOE\)/iu
 const COMBAT_LOG_EMPTY_RE = /No combat events recorded/iu
 const BLUE_SQUAD_DPS_RE = /Blue Squad[\s\S]*?DPS:\s*🔥\s*([1-9]\d*(?:\.\d+)?|0\.[1-9]\d*)/iu
 const ATTACK_SPEED_SHARD_RE = /Offensive Shard:\s*Attack Speed/iu
+const CHANGE_CHAMPION_BTN_RE = /Change Champion/iu
+const NO_ACTIVE_BUFFS_RE = /No active buffs/iu
+const BLUE_BARON_SUMMARY_RE = /Blue:\s*Baron/iu
+const NO_CHAMPIONS_FOUND_RE = /No champions found/iu
+const RETRY_BTN_RE = /^Retry$/iu
+const DDRAGON_CHAMPION_JSON_RE = /ddragon.*champion.*\.json/iu
 const LOADING_CHAMPIONS_TEXT = 'Loading champion images...'
 
 async function waitForChampionGrid(page: Page): Promise<void> {
@@ -63,6 +69,34 @@ function loadChampionBaseAS(championId: string): number {
 }
 
 it.describe('Pre-release Smoke Flows', () => {
+  it('DDragon error state shows Retry alert without empty state and recovers on Retry', async ({
+    page,
+  }) => {
+    await page.route(DDRAGON_CHAMPION_JSON_RE, async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Internal Server Error' }),
+      })
+    })
+
+    await page.goto('#/')
+    await expect(page.locator('main')).toBeVisible()
+
+    const alert = page.getByRole('alert')
+    await expect(alert).toBeVisible()
+    const retryBtn = alert.getByRole('button', { name: RETRY_BTN_RE })
+    await expect(retryBtn).toBeVisible()
+    await expect(page.locator('main')).not.toContainText(NO_CHAMPIONS_FOUND_RE)
+
+    await page.unroute(DDRAGON_CHAMPION_JSON_RE)
+    await retryBtn.click()
+
+    await waitForChampionGrid(page)
+    await expect(alert).toBeHidden()
+    await expect(page.getByRole('button', { name: AATROX_RE }).first()).toBeVisible()
+  })
+
   it('all 7 public routes render with zero console errors, pageerrors, or local 404s', async ({
     page,
   }) => {
@@ -447,6 +481,176 @@ it.describe('Pre-release Smoke Flows', () => {
     await expect(main).toContainText(COMBAT_LOG_NONZERO_RE)
     await expect(main).not.toContainText(COMBAT_LOG_EMPTY_RE)
     await expect(main).toContainText(BLUE_SQUAD_DPS_RE)
+
+    expect(consoleErrors, 'Console errors').toEqual([])
+    expect(pageErrors, 'Page errors').toEqual([])
+    expect(local404s, 'Local 404 assets').toEqual([])
+  })
+
+  it('objective buffs panel: toggle Blue Baron, verify stats and persistence across reload, and reset', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    const pageErrors: string[] = []
+    const local404s: string[] = []
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text())
+      }
+    })
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    page.on('response', (res) => {
+      if (res.url().startsWith('http://localhost:4173') && res.status() === 404) {
+        local404s.push(`${res.status()} ${res.url()}`)
+      }
+    })
+
+    // Seed Blue Top (Aatrox) and Red Top (Ahri) from #/
+    await page.goto('#/')
+    await expect(page.locator('main')).toBeVisible()
+    await waitForChampionGrid(page)
+    await page.getByRole('button', { name: AATROX_RE }).first().click()
+    await page.getByRole('button', { name: RED_TEAM_TOP_RE }).click()
+    await page.getByRole('button', { name: AHRI_RE }).first().click()
+
+    await page.goto('#/calculator')
+    const main = page.locator('main')
+    await expect(main).toBeVisible()
+
+    // Add a basic attack so combat damage reflects Baron AD bonus
+    const addActionBtn = page.getByRole('button', { name: ADD_ACTION_BTN_RE })
+    await expect(addActionBtn).toBeVisible()
+    await addActionBtn.click()
+    await expect(main).toContainText(ACTION_SEQUENCE_ONE_RE)
+
+    const panel = page.getByTestId('objective-buffs-panel')
+    const summary = page.getByTestId('objective-buffs-summary')
+    await expect(panel).toBeVisible()
+    await expect(summary).toContainText(NO_ACTIVE_BUFFS_RE)
+
+    const textBeforeBaron = (await main.textContent()) ?? ''
+
+    // Open Objective Buffs panel and enable Baron for Blue team
+    await panel.locator('summary').click()
+    await expect(panel).toHaveAttribute('open', '')
+
+    const blueBaronBtn = page.getByTestId('buff-blue-baron')
+    await expect(blueBaronBtn).toBeVisible()
+    await expect(blueBaronBtn).toHaveAttribute('aria-pressed', 'false')
+    await blueBaronBtn.click()
+
+    await expect(blueBaronBtn).toHaveAttribute('aria-pressed', 'true')
+    await expect(summary).toContainText(BLUE_BARON_SUMMARY_RE)
+
+    const textWithBaron = (await main.textContent()) ?? ''
+    expect(textWithBaron).not.toBe(textBeforeBaron)
+
+    // Wait for debounced calculator persistence before reloading
+    await expect
+      .poll(() => page.evaluate(() => globalThis.localStorage.getItem('lol_sim_calculator') ?? ''))
+      .toContain('"baron":true')
+
+    // Reload and verify Baron buff state persists
+    await page.reload()
+    await expect(main).toBeVisible()
+    await expect(page.getByTestId('objective-buffs-summary')).toContainText(BLUE_BARON_SUMMARY_RE)
+
+    const panelAfterReload = page.getByTestId('objective-buffs-panel')
+    await panelAfterReload.locator('summary').click()
+    await expect(panelAfterReload).toHaveAttribute('open', '')
+    const blueBaronAfterReload = page.getByTestId('buff-blue-baron')
+    await expect(blueBaronAfterReload).toHaveAttribute('aria-pressed', 'true')
+
+    // Reset Blue buffs and verify return to clean state
+    const blueResetBtn = page.getByTestId('buff-blue-reset')
+    await expect(blueResetBtn).toBeEnabled()
+    await blueResetBtn.click()
+
+    await expect(blueBaronAfterReload).toHaveAttribute('aria-pressed', 'false')
+    await expect(blueResetBtn).toBeDisabled()
+    await expect(page.getByTestId('objective-buffs-summary')).toContainText(NO_ACTIVE_BUFFS_RE)
+
+    expect(consoleErrors, 'Console errors').toEqual([])
+    expect(pageErrors, 'Page errors').toEqual([])
+    expect(local404s, 'Local 404 assets').toEqual([])
+  })
+
+  it('workshop: changing champion clears equipped items and state without stale residues', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = []
+    const pageErrors: string[] = []
+    const local404s: string[] = []
+
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        consoleErrors.push(msg.text())
+      }
+    })
+    page.on('pageerror', (err) => pageErrors.push(err.message))
+    page.on('response', (res) => {
+      if (res.url().startsWith('http://localhost:4173') && res.status() === 404) {
+        local404s.push(`${res.status()} ${res.url()}`)
+      }
+    })
+
+    await page.goto('#/')
+    const main = page.locator('main')
+    await expect(main).toBeVisible()
+    await waitForChampionGrid(page)
+
+    // Assign Aatrox and equip Infinity Edge in Slot 1
+    await page.getByRole('button', { name: AATROX_RE }).first().click()
+    const slot1Btn = page.getByRole('button', { name: SLOT_ONE_RE }).first()
+    await expect(slot1Btn).toBeVisible()
+    await slot1Btn.click()
+    const ieBtn = page.getByRole('button', { name: INFINITY_EDGE_RE }).first()
+    await expect(ieBtn).toBeVisible()
+    await ieBtn.click()
+    await expect(
+      page.getByRole('button', { name: /Change Infinity Edge in Slot 1/iu }),
+    ).toBeVisible()
+    await expect(main).toContainText('+75')
+
+    // Change champion (unassign slot) and pick Ahri
+    const changeBtn = page.getByRole('button', { name: CHANGE_CHAMPION_BTN_RE })
+    await expect(changeBtn).toBeVisible()
+    await changeBtn.click()
+
+    await waitForChampionGrid(page)
+    await page.getByRole('button', { name: AHRI_RE }).first().click()
+
+    // Workbench should now show Ahri with no stale Aatrox or Infinity Edge residue
+    await expect(main.locator('h1')).toContainText(AHRI_RE)
+    await expect(
+      page.getByRole('button', { name: /Change Infinity Edge in Slot 1/iu }),
+    ).toBeHidden()
+    await expect(main).not.toContainText('+75')
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => globalThis.localStorage.getItem('lol_teamfight_sim_draft') ?? ''),
+      )
+      .toContain('"Ahri"')
+
+    const persistedRaw = await page.evaluate(() =>
+      globalThis.localStorage.getItem('lol_teamfight_sim_draft'),
+    )
+    expect(persistedRaw).not.toBeNull()
+    const persisted = JSON.parse(persistedRaw ?? '{}') as {
+      data?: {
+        blueDraft?: Array<{
+          championId?: string | null
+          champion?: { id?: string } | null
+          itemIds?: Array<unknown>
+          items?: Array<unknown>
+        }>
+      }
+    }
+    const blueTop = persisted.data?.blueDraft?.[0]
+    expect(blueTop?.championId ?? blueTop?.champion?.id).toBe('Ahri')
+    expect((blueTop?.itemIds ?? blueTop?.items)?.every((item) => item === null)).toBe(true)
 
     expect(consoleErrors, 'Console errors').toEqual([])
     expect(pageErrors, 'Page errors').toEqual([])
