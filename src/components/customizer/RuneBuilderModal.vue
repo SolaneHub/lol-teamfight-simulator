@@ -63,8 +63,44 @@
 
     <!-- Body -->
     <div class="grow overflow-y-auto p-4 flex flex-col gap-4 custom-scrollbar">
+      <!-- Loading State -->
+      <div
+        v-if="isLoading && allRunes.length === 0"
+        data-testid="rune-builder-loading"
+        class="grow flex flex-col items-center justify-center gap-3 min-h-[20rem] lg:min-h-[440px] py-12 px-4 text-slate-300"
+      >
+        <progress aria-label="Loading runes" class="w-36 h-1.5 accent-cyan-400"></progress>
+        <p class="text-sm font-medium">Loading runes...</p>
+      </div>
+
+      <!-- Error State -->
+      <div
+        v-else-if="error && allRunes.length === 0"
+        role="alert"
+        data-testid="rune-builder-error"
+        class="grow flex flex-col items-center justify-center gap-4 min-h-[20rem] lg:min-h-[440px] py-12 px-6 text-center rounded-xl border border-rose-800/60 bg-rose-950/20 text-rose-200"
+      >
+        <p class="text-sm sm:text-base font-medium">{{ error }}</p>
+        <button
+          type="button"
+          @click="ddragonStore.loadData()"
+          class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors cursor-pointer"
+        >
+          Retry
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div
+        v-else-if="!isLoading && !error && orderedRunes.length === 0"
+        data-testid="rune-builder-empty"
+        class="grow flex flex-col items-center justify-center gap-2 min-h-[20rem] lg:min-h-[440px] py-12 px-6 text-center rounded-xl border border-dashed border-slate-800 bg-slate-900/10 text-slate-400"
+      >
+        <p class="text-sm sm:text-base font-medium text-slate-300">No rune paths available.</p>
+      </div>
+
       <!-- MAIN RUNES SECTION (Grid with Primary and Secondary path columns) -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:min-h-[440px]">
+      <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:min-h-[440px]">
         <!-- PRIMARY PATH COLUMN -->
         <div class="flex flex-col gap-4 h-full">
           <h2 class="text-sm text-cyan-400 font-bold uppercase tracking-wider text-center">
@@ -603,7 +639,7 @@ const {
   setShardDefensive,
 } = draftStore
 
-const { allRunes } = storeToRefs(ddragonStore)
+const { allRunes, isLoading, error } = storeToRefs(ddragonStore)
 
 const hoveredRune = ref<Rune | RuneKeystone | Record<string, unknown> | null>(null)
 const mousePos = ref({ x: 0, y: 0 })

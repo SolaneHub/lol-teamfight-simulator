@@ -155,6 +155,30 @@
       </div>
     </header>
 
+    <!-- GLOBAL DDRAGON ERROR BANNER (suppressed on '/' when ChampionSelectionGrid shows its own alert) -->
+    <div
+      v-if="showGlobalDDragonError"
+      role="alert"
+      data-testid="global-ddragon-error"
+      class="w-full border-b border-rose-800/60 bg-rose-950/85 text-rose-100"
+    >
+      <div
+        class="max-w-[1520px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3"
+      >
+        <p class="text-sm font-medium min-w-0">
+          {{ ddragonError }}
+        </p>
+        <button
+          type="button"
+          :disabled="ddragonIsLoading"
+          @click="ddragonStore.loadData()"
+          class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer shrink-0"
+        >
+          Retry
+        </button>
+      </div>
+    </div>
+
     <!-- CONTENT PANELS -->
     <main id="main-content" tabindex="-1" class="grow flex flex-col min-h-0 w-full">
       <router-view />
@@ -163,11 +187,24 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { storeToRefs } from 'pinia'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import PatchSelector from '@/components/PatchSelector.vue'
 import { useDDragonStore } from '@/stores/ddragon'
+import { useDraftStore } from '@/stores/draft'
 
+const route = useRoute()
 const ddragonStore = useDDragonStore()
+const draftStore = useDraftStore()
+const { error: ddragonError, isLoading: ddragonIsLoading } = storeToRefs(ddragonStore)
+const { activeCustomizerSlot } = storeToRefs(draftStore)
+
+const showGlobalDDragonError = computed(
+  () =>
+    Boolean(ddragonError.value) &&
+    (route.name !== 'workshop' || Boolean(activeCustomizerSlot.value)),
+)
 
 const headerEl = ref<HTMLElement | null>(null)
 const innerEl = ref<HTMLElement | null>(null)

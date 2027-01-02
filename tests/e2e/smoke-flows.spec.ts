@@ -97,6 +97,33 @@ it.describe('Pre-release Smoke Flows', () => {
     await expect(page.getByRole('button', { name: AATROX_RE }).first()).toBeVisible()
   })
 
+  it('DDragon error banner renders globally on #/helia and recovers on Retry', async ({ page }) => {
+    await page.route(DDRAGON_CHAMPION_JSON_RE, async (route) => {
+      await route.fulfill({
+        status: 500,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: 'Internal Server Error' }),
+      })
+    })
+
+    await page.goto('#/helia')
+    await expect(page.locator('main')).toBeVisible()
+
+    const banner = page.getByTestId('global-ddragon-error')
+    await expect(banner).toBeVisible()
+    await expect(banner).toHaveAttribute('role', 'alert')
+
+    const retryBtn = banner.getByRole('button', { name: RETRY_BTN_RE })
+    await expect(retryBtn).toBeVisible()
+
+    await page.unroute(DDRAGON_CHAMPION_JSON_RE)
+    await retryBtn.click()
+
+    await expect(banner).toBeHidden()
+    await expect(page.locator('main')).not.toBeEmpty()
+    await expect(page.locator('input[type="range"]').first()).toBeVisible()
+  })
+
   it('all 7 public routes render with zero console errors, pageerrors, or local 404s', async ({
     page,
   }) => {

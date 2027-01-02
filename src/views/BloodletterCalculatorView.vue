@@ -1,8 +1,33 @@
 <template>
-  <div
-    data-testid="bloodletter-view"
-    class="study-dashboard flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-5"
-  >
+  <div class="flex-1 flex flex-col w-full">
+    <div
+      v-if="ddragon.isLoading && ddragon.allItems.length === 0"
+      data-testid="bloodletter-loading"
+      class="w-full max-w-[1520px] mx-auto px-4 sm:px-6 pt-4"
+    >
+      <div
+        class="rounded-xl border border-white/[0.08] bg-[#101624]/90 px-4 py-2.5 flex items-center gap-3 text-xs sm:text-sm text-slate-300"
+      >
+        <progress aria-label="Loading item data" class="w-24 h-1.5 accent-rose-400 shrink-0"></progress>
+        <span>Loading item icons and data...</span>
+      </div>
+    </div>
+    <div
+      v-else-if="!ddragon.isLoading && !ddragon.error && ddragon.allItems.length === 0"
+      data-testid="bloodletter-empty"
+      class="w-full max-w-[1520px] mx-auto px-4 sm:px-6 pt-4"
+    >
+      <div
+        class="rounded-xl border border-dashed border-slate-700 bg-slate-900/40 px-4 py-2.5 text-xs sm:text-sm text-slate-400"
+      >
+        Item icons are currently unavailable; calculations remain active.
+      </div>
+    </div>
+
+    <div
+      data-testid="bloodletter-view"
+      class="study-dashboard flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-5"
+    >
     <BloodletterControlRail
       :form="form"
       :analysis="analysis"
@@ -36,6 +61,7 @@
       :short-item-label="shortItemLabel"
       :matrix-cell-class="matrixCellClass"
     />
+    </div>
   </div>
 </template>
 

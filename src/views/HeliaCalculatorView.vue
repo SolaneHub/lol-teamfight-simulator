@@ -1,5 +1,32 @@
 <template>
   <div
+    v-if="ddragon.isLoading && ddragon.allChampions.length === 0"
+    data-testid="helia-loading"
+    class="flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-10 flex flex-col items-center justify-center gap-3 min-h-[24rem] text-slate-300"
+  >
+    <progress aria-label="Loading champion data" class="w-40 h-1.5 accent-emerald-400"></progress>
+    <p class="text-sm font-medium">Loading champion data...</p>
+  </div>
+
+  <div
+    v-else-if="ddragon.error && ddragon.allChampions.length === 0"
+    data-testid="helia-unavailable"
+    class="flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-10 flex flex-col items-center justify-center gap-2 min-h-[20rem] text-center text-slate-300"
+  >
+    <p class="text-base font-semibold text-rose-200">Champion data is unavailable.</p>
+    <p class="text-sm text-slate-400">Use the Retry button in the banner above to reload.</p>
+  </div>
+
+  <div
+    v-else-if="!ddragon.isLoading && !ddragon.error && ddragon.allChampions.length === 0"
+    data-testid="helia-empty"
+    class="flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-10 flex flex-col items-center justify-center gap-2 min-h-[20rem] text-center text-slate-400"
+  >
+    <p class="text-base font-medium text-slate-300">No champion data available.</p>
+  </div>
+
+  <div
+    v-else
     data-testid="helia-view"
     class="study-dashboard flex-1 w-full max-w-[1520px] mx-auto px-4 sm:px-6 py-5"
   >

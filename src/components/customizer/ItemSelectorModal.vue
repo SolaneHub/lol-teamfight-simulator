@@ -94,45 +94,92 @@
       <div
         class="grow overflow-y-auto p-3 sm:p-4 flex flex-col gap-5 sm:gap-6 min-h-0 custom-scrollbar"
       >
+        <!-- Loading State -->
         <div
-          v-for="tierName in ['unique', 'starter', 'boots', 'basic', 'epic', 'legendary'] as const"
-          :key="tierName"
-          v-show="filteredPickerItemsGrouped[tierName].length > 0"
-          class="flex flex-col gap-3"
+          v-if="isLoading && allItems.length === 0"
+          data-testid="item-selector-loading"
+          class="grow flex flex-col items-center justify-center gap-3 min-h-[16rem] py-12 px-4 text-slate-300"
         >
-          <!-- Tier Title -->
-          <h2
-            class="text-sm font-bold text-slate-200 capitalize tracking-wide border-b border-slate-800 pb-1.5"
-          >
-            {{ tierName }} Items ({{ filteredPickerItemsGrouped[tierName].length }})
-          </h2>
-          <!-- Grid -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
-            <button
-              v-for="item in filteredPickerItemsGrouped[tierName]"
-              :key="item.id"
-              type="button"
-              @click="onSelectItem(item)"
-              class="group bg-slate-900 border border-slate-800 hover:border-cyan-500 rounded-xl p-2 flex flex-col items-center justify-center cursor-pointer transition-all hover:scale-105 text-center min-w-0"
-            >
-              <img
-                :src="getItemIconUrl(item)"
-                alt=""
-                width="40"
-                height="40"
-                loading="lazy"
-                class="h-10 w-10 object-contain rounded mb-1 select-none pointer-events-none"
-              />
-              <span
-                class="text-xs sm:text-sm font-semibold text-slate-200 text-center truncate w-full leading-tight"
-                >{{ item.name }}</span
-              >
-              <span class="text-xs sm:text-sm font-mono text-amber-400 mt-0.5 font-bold"
-                >{{ item.gold.total }} G</span
-              >
-            </button>
-          </div>
+          <progress aria-label="Loading items" class="w-36 h-1.5 accent-cyan-400"></progress>
+          <p class="text-sm font-medium">Loading items...</p>
         </div>
+
+        <!-- Error State -->
+        <div
+          v-else-if="error && allItems.length === 0"
+          role="alert"
+          data-testid="item-selector-error"
+          class="grow flex flex-col items-center justify-center gap-4 min-h-[16rem] py-12 px-6 text-center rounded-xl border border-rose-800/60 bg-rose-950/20 text-rose-200"
+        >
+          <p class="text-sm sm:text-base font-medium">{{ error }}</p>
+          <button
+            type="button"
+            @click="ddragonStore.loadData()"
+            class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+
+        <!-- Empty State -->
+        <div
+          v-else-if="!isLoading && !error && filteredPickerItems.length === 0"
+          data-testid="item-selector-empty"
+          class="grow flex flex-col items-center justify-center gap-2 min-h-[16rem] py-12 px-6 text-center rounded-xl border border-dashed border-slate-800 bg-slate-900/10 text-slate-400"
+        >
+          <p class="text-sm sm:text-base font-medium text-slate-300">
+            {{
+              allItems.length === 0
+                ? 'No items available.'
+                : 'No items found matching your current search or filters.'
+            }}
+          </p>
+          <p v-if="allItems.length > 0" class="text-xs text-slate-500">
+            Try clearing your search query or switching class/stat filters.
+          </p>
+        </div>
+
+        <template v-else>
+          <div
+            v-for="tierName in ['unique', 'starter', 'boots', 'basic', 'epic', 'legendary'] as const"
+            :key="tierName"
+            v-show="filteredPickerItemsGrouped[tierName].length > 0"
+            class="flex flex-col gap-3"
+          >
+            <!-- Tier Title -->
+            <h2
+              class="text-sm font-bold text-slate-200 capitalize tracking-wide border-b border-slate-800 pb-1.5"
+            >
+              {{ tierName }} Items ({{ filteredPickerItemsGrouped[tierName].length }})
+            </h2>
+            <!-- Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 sm:gap-3">
+              <button
+                v-for="item in filteredPickerItemsGrouped[tierName]"
+                :key="item.id"
+                type="button"
+                @click="onSelectItem(item)"
+                class="group bg-slate-900 border border-slate-800 hover:border-cyan-500 rounded-xl p-2 flex flex-col items-center justify-center cursor-pointer transition-all hover:scale-105 text-center min-w-0"
+              >
+                <img
+                  :src="getItemIconUrl(item)"
+                  alt=""
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  class="h-10 w-10 object-contain rounded mb-1 select-none pointer-events-none"
+                />
+                <span
+                  class="text-xs sm:text-sm font-semibold text-slate-200 text-center truncate w-full leading-tight"
+                  >{{ item.name }}</span
+                >
+                <span class="text-xs sm:text-sm font-mono text-amber-400 mt-0.5 font-bold"
+                  >{{ item.gold.total }} G</span
+                >
+              </button>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
   </dialog>
@@ -158,7 +205,7 @@ const ddragonStore = useDDragonStore()
 
 const { activeCustomizerSlot } = storeToRefs(draftStore)
 const { selectItemForSlot } = draftStore
-const { allItems } = storeToRefs(ddragonStore)
+const { allItems, isLoading, error } = storeToRefs(ddragonStore)
 
 const dialogRef = ref<HTMLDialogElement | null>(null)
 const supportsClosedBy =
