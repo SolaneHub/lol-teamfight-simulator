@@ -199,47 +199,47 @@ const mousePos = ref({ x: 0, y: 0 })
 
 const shardInfoMap: Record<string, { name: string; icon: string; category: string; desc: string }> =
   {
-    Adaptive: {
+    adaptive: {
       name: 'Adaptive Force',
-      icon: 'images/runes/stat-shards/adaptive.png',
+      icon: 'v1/perk-images/StatMods/StatModsAdaptiveForceIcon.png',
       category: 'Shard',
-      desc: 'Gain 9 Adaptive Force (5.4 Attack Damage or 9 Ability Power).',
+      desc: 'Gain +9 Adaptive Force (5.4 Attack Damage or 9 Ability Power).',
     },
-    AttackSpeed: {
+    as: {
       name: 'Attack Speed',
-      icon: 'images/runes/stat-shards/attack-speed.png',
+      icon: 'v1/perk-images/StatMods/StatModsAttackSpeedIcon.png',
       category: 'Shard',
-      desc: 'Gain 10% Attack Speed.',
+      desc: 'Gain +10% Attack Speed.',
     },
-    AbilityHaste: {
+    haste: {
       name: 'Ability Haste',
-      icon: 'images/runes/stat-shards/ability-haste.png',
+      icon: 'v1/perk-images/StatMods/StatModsCDRScalingIcon.png',
       category: 'Shard',
-      desc: 'Gain 8 Ability Haste.',
+      desc: 'Gain +8 Ability Haste.',
     },
-    MoveSpeed: {
+    ms: {
       name: 'Move Speed',
-      icon: 'images/runes/stat-shards/move-speed.png',
+      icon: 'v1/perk-images/StatMods/StatModsMovementSpeedIcon.png',
       category: 'Shard',
-      desc: 'Gain 2.5% Move Speed.',
+      desc: 'Gain +2% Move Speed.',
     },
-    HealthScaling: {
+    scaling_hp: {
       name: 'Health Scaling',
-      icon: 'images/runes/stat-shards/health-scaling.png',
+      icon: 'v1/perk-images/StatMods/StatModsHealthScalingIcon.png',
       category: 'Shard',
-      desc: 'Gain 10-180 Health (based on level).',
+      desc: 'Gain +10–180 Health (based on level).',
     },
-    HealthFlat: {
+    flat_hp: {
       name: 'Health',
-      icon: 'images/runes/stat-shards/health.png',
+      icon: 'v1/perk-images/StatMods/StatModsHealthPlusIcon.png',
       category: 'Shard',
-      desc: 'Gain 65 Health.',
+      desc: 'Gain +65 Health.',
     },
-    Tenacity: {
+    tenacity: {
       name: 'Tenacity and Slow Resist',
-      icon: 'images/runes/stat-shards/tenacity.png',
+      icon: 'v1/perk-images/StatMods/StatModsTenacityIcon.png',
       category: 'Shard',
-      desc: 'Gain 15% Tenacity and Slow Resist.',
+      desc: 'Gain +10% Tenacity and Slow Resist.',
     },
   }
 

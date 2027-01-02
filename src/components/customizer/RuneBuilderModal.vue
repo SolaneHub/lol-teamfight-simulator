@@ -642,7 +642,7 @@ const shardInfoMap: Record<string, { name: string; icon: string; category: strin
     },
     flat_hp: {
       name: 'Flat Health Shard',
-      icon: 'v1/perk-images/StatMods/StatModsHealthScalingIcon.png',
+      icon: 'v1/perk-images/StatMods/StatModsHealthPlusIcon.png',
       category: 'Stat Shard',
       desc: 'Grants +65 Health.',
     },

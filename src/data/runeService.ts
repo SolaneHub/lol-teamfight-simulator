@@ -4,6 +4,14 @@ export const getRuneIconUrl = (iconPath: string): string => {
   if (!iconPath) {
     return ''
   }
+  const cdragonPrefix = `${import.meta.env.BASE_URL}cdragon/`
+  if (
+    iconPath.startsWith(cdragonPrefix) ||
+    iconPath.startsWith('http://') ||
+    iconPath.startsWith('https://')
+  ) {
+    return iconPath
+  }
   let path = iconPath.toLowerCase()
   if (path.startsWith('/lol-game-data/assets/')) {
     path = path.replace('/lol-game-data/assets/', '')
@@ -11,7 +19,7 @@ export const getRuneIconUrl = (iconPath: string): string => {
   const cleanPath = path
     .replace('v1/perk-images/', 'runes/images/')
     .replace('perk-images/', 'runes/images/')
-  return `${import.meta.env.BASE_URL}cdragon/${cleanPath}`
+  return `${cdragonPrefix}${cleanPath}`
 }
 
 export const mapRune = (raw: Record<string, unknown> | null | undefined): Rune => ({

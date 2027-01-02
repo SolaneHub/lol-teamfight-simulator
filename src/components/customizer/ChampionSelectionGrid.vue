@@ -67,6 +67,22 @@
       <p class="text-sm font-medium">Loading champion images...</p>
     </div>
 
+    <!-- Error State -->
+    <div
+      v-else-if="ddragonError"
+      role="alert"
+      class="flex flex-col items-center justify-center gap-4 min-h-[20rem] py-16 px-6 text-center rounded-xl border border-rose-800/60 bg-rose-950/20 text-rose-200"
+    >
+      <p class="text-base font-medium">{{ ddragonError }}</p>
+      <button
+        type="button"
+        @click="ddragonStore.loadData()"
+        class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors cursor-pointer"
+      >
+        Retry
+      </button>
+    </div>
+
     <!-- Champion Grid -->
     <div
       v-else
@@ -133,7 +149,7 @@
 
     <!-- Empty state -->
     <div
-      v-if="!isLoadingChampions && filteredChampions.length === 0"
+      v-if="!isLoadingChampions && !ddragonError && filteredChampions.length === 0"
       class="text-center py-20 text-slate-500 border border-dashed border-slate-800 rounded-xl bg-slate-900/10"
     >
       <p class="text-base font-mono">No champions found matching "{{ searchQuery }}"</p>
@@ -154,7 +170,11 @@ const { activeCustomizerSlot, blueDraft, redDraft, selectedSlotId } = storeToRef
 const { assignChampion } = draftStore
 
 const ddragonStore = useDDragonStore()
-const { allChampions, isLoading: isLoadingChampions } = storeToRefs(ddragonStore)
+const {
+  allChampions,
+  error: ddragonError,
+  isLoading: isLoadingChampions,
+} = storeToRefs(ddragonStore)
 
 const searchQuery = ref('')
 
