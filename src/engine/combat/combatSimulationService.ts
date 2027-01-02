@@ -1,5 +1,7 @@
 import { calculateMonsterBuffStats, type SideBuffs } from '@/engine/formulas/monsterService'
 import { executeChampionAction } from './actionExecutor'
+import { getTargetExtraArmorShredPct } from './championOverrides'
+import { expireTemporaryShields } from './damagePipeline'
 import { processAuraTicks, processTickEffects } from './dotEngine'
 import {
   getLiveStats,
@@ -49,7 +51,11 @@ const EMPTY_SIDE_BUFFS: SideBuffs = {
 function finalizeParticipantResult(
   part: InternalParticipantState,
   effectiveDuration: number,
+  finalTime: number,
 ): ChampionCombatResult {
+  expireTemporaryShields(part, finalTime)
+  const extraArmorShredPct = getTargetExtraArmorShredPct(part, finalTime)
+  const combinedArmorShred = 1 - (1 - part.blackCleaverStacks * 0.05) * (1 - extraArmorShredPct)
   return {
     slotId: part.slotId,
     championName: part.championName,
@@ -69,7 +75,7 @@ function finalizeParticipantResult(
     damageDealtByType: { ...part.damageDealtByType },
     damageTaken: part.damageTaken,
     activeDoTs: [...part.activeDoTs],
-    effectiveArmor: Math.max(0, part.baseArmor * (1 - part.blackCleaverStacks * 0.05)),
+    effectiveArmor: Math.max(0, part.baseArmor * (1 - combinedArmorShred)),
     effectiveMr: Math.max(
       0,
       (part.baseMr - (part.malignanceShredDuration > 0 ? 10 : 0)) *
@@ -293,7 +299,11 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
     } else {
       redTeamTotalDamage += part.totalDamageDealt
     }
-    championResults[part.slotId] = finalizeParticipantResult(part, effectiveDuration)
+    championResults[part.slotId] = finalizeParticipantResult(
+      part,
+      effectiveDuration,
+      ctx.currentTime,
+    )
   }
 
   return {

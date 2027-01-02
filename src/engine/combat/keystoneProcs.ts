@@ -1,3 +1,4 @@
+import { getIncomingHealMultiplier } from './damagePipeline'
 import type { getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
@@ -45,7 +46,9 @@ export function applyRuneProcsOnHit(
   // Conqueror Max Stacks Vamp Heal
   if (rf['hasConqueror'] && actor.conquerorStacks >= 12) {
     const vampPct = isMelee ? 0.08 : 0.05
-    const vampHeal = Math.round(finalHitDmg * vampPct)
+    const vampHeal = Math.round(
+      finalHitDmg * vampPct * getIncomingHealMultiplier(actor, currentTime),
+    )
     if (vampHeal > 0) {
       actor.currentHp = Math.min(actor.maxHp, actor.currentHp + vampHeal)
       badges.push(`⚔️ Conq Vamp (+${vampHeal})`)
@@ -107,7 +110,9 @@ export function applyRuneProcsOnHit(
     const bonusAd = Math.max(0, actorStats.ad - actorStats.baseAd)
     const fleetBase = 10 + (actor.level - 1) * (120 / 17) + bonusAd * 0.1 + actorStats.ap * 0.05
     const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
-    const fleetHeal = Math.round(fleetBase * (isMelee ? 1.0 : 0.6) * hspMult)
+    const fleetHeal = Math.round(
+      fleetBase * (isMelee ? 1.0 : 0.6) * hspMult * getIncomingHealMultiplier(actor, currentTime),
+    )
     actor.currentHp = Math.min(actor.maxHp, actor.currentHp + fleetHeal)
     badges.push(`⚡ Fleet (+${fleetHeal})`)
   }
@@ -121,7 +126,9 @@ export function applyRuneProcsOnHit(
     const graspDmg = Math.round(graspRaw * magicMult)
     finalHitDmg += graspDmg
     const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
-    const graspHeal = Math.round(actor.maxHp * healPct * hspMult)
+    const graspHeal = Math.round(
+      actor.maxHp * healPct * hspMult * getIncomingHealMultiplier(actor, currentTime),
+    )
     actor.currentHp = Math.min(actor.maxHp, actor.currentHp + graspHeal)
     badges.push(`✊ Grasp (+${graspDmg})`)
   }
@@ -198,7 +205,9 @@ export function applyRuneProcsOnHit(
     const bonusAd = Math.max(0, actorStats.ad - actorStats.baseAd)
     const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
     const tobHeal = Math.round(
-      (16 + (actor.level - 1) * (24 / 17) + bonusAd * 0.15 + actorStats.ap * 0.08) * hspMult,
+      (16 + (actor.level - 1) * (24 / 17) + bonusAd * 0.15 + actorStats.ap * 0.08) *
+        hspMult *
+        getIncomingHealMultiplier(actor, currentTime),
     )
     actor.currentHp = Math.min(actor.maxHp, actor.currentHp + tobHeal)
     badges.push(`🩸 Taste of Blood (+${tobHeal})`)
@@ -245,7 +254,10 @@ export function applyRuneProcsOnHit(
     const team = Object.values(ctx.participants).filter((p) => p.side === actor.side)
     const ally = team.find((p) => !p.isKo && p.slotId !== actor.slotId)
     if (ally) {
-      const folHeal = Math.round(10 + (actor.level - 1) * (60 / 17) + actor.maxHp * 0.01)
+      const folHeal = Math.round(
+        (10 + (actor.level - 1) * (60 / 17) + actor.maxHp * 0.01) *
+          getIncomingHealMultiplier(ally, currentTime),
+      )
       ally.currentHp = Math.min(ally.maxHp, ally.currentHp + folHeal)
       badges.push(`🌿 Font of Life (+${folHeal})`)
     }

@@ -1,4 +1,4 @@
-import { applyDamageToTarget } from './damagePipeline'
+import { applyDamageToTarget, getIncomingHealMultiplier } from './damagePipeline'
 import { applyOrRefreshDoT } from './dotEngine'
 import type { getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
@@ -167,7 +167,10 @@ export function applyItemOnHitEffects(
   if (isSunderedSkyReady) {
     actor.sunderedSkyCooldowns[target.slotId] = currentTime + 6.0
     const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
-    const healMult = (actorStats.itemPassives.hasSpiritVisage ? 1.25 : 1.0) * hspMult
+    const healMult =
+      (actorStats.itemPassives.hasSpiritVisage ? 1.25 : 1.0) *
+      hspMult *
+      getIncomingHealMultiplier(actor, currentTime)
     const healAmt = Math.round(
       (actorStats.baseAd * 1.4 + (actor.maxHp - actor.currentHp) * 0.06) * healMult,
     )
@@ -442,7 +445,8 @@ export function applyItemOnHitEffects(
     const rHeal = Math.round((200 + (actor.level - 1) * (200 / 17)) * hspMult)
     for (const ally of sameSide) {
       if (!ally.isKo) {
-        ally.currentHp = Math.min(ally.maxHp, ally.currentHp + rHeal)
+        const allyHeal = Math.round(rHeal * getIncomingHealMultiplier(ally, currentTime))
+        ally.currentHp = Math.min(ally.maxHp, ally.currentHp + allyHeal)
       }
     }
     const rTrueDmg = Math.round(target.maxHp * 0.1)
@@ -460,7 +464,9 @@ export function applyItemOnHitEffects(
     if (lowestAlly) {
       const hspMult = 1 + (actorStats.healShieldPower || 0) / 100
       const mHeal = Math.round(
-        (100 + (actor.level - 1) * (100 / 17) + lowestAlly.maxHp * 0.1) * hspMult,
+        (100 + (actor.level - 1) * (100 / 17) + lowestAlly.maxHp * 0.1) *
+          hspMult *
+          getIncomingHealMultiplier(lowestAlly, currentTime),
       )
       lowestAlly.currentHp = Math.min(lowestAlly.maxHp, lowestAlly.currentHp + mHeal)
       lowestAlly.grievousWoundsDuration = 0
@@ -490,7 +496,9 @@ export function applyItemOnHitEffects(
 
   // Arena Items
   if (action === 'AA' && actorStats.itemPassives.hasEndlessHunger) {
-    const hungerHeal = Math.round(actor.maxHp * 0.02)
+    const hungerHeal = Math.round(
+      actor.maxHp * 0.02 * getIncomingHealMultiplier(actor, currentTime),
+    )
     actor.currentHp = Math.min(actor.maxHp, actor.currentHp + hungerHeal)
     badges.push(`Endless Hunger (+${hungerHeal})`)
   }

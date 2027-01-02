@@ -139,7 +139,7 @@ describe('Harness: Golden Regression Scenarios', () => {
       10,
     )
 
-    expectWithinBand(res.blueTeamTotalDamage, 1927, 2355, 'S1 blue damage')
+    expectWithinBand(res.blueTeamTotalDamage, 2372, 2899, 'S1 blue damage')
     expectWithinBand(res.redTeamTotalDamage, 1133, 1385, 'S1 red damage')
     expect(res.championResults[6]?.blackCleaverStacks).toBeGreaterThan(0)
     expect(hasEventBadge(res.events, 'Thornmail Reflect')).toBe(true)
@@ -207,8 +207,8 @@ describe('Harness: Golden Regression Scenarios', () => {
       12,
     )
 
-    expectWithinBand(res.blueTeamTotalDamage, 2925, 3575, 'S3 blue damage')
-    expectWithinBand(res.redTeamTotalDamage, 1719, 2101, 'S3 red damage')
+    expectWithinBand(res.blueTeamTotalDamage, 2021, 2471, 'S3 blue damage')
+    expectWithinBand(res.redTeamTotalDamage, 2009, 2455, 'S3 red damage')
     expect(hasEventBadge(res.events, 'Thornmail Reflect')).toBe(true)
     expect(hasEventBadge(res.events, 'Grievous Wounds')).toBe(true)
     expect(res.terminationReason).toBe('ko')
@@ -261,7 +261,7 @@ describe('Harness: Golden Regression Scenarios', () => {
       10,
     )
 
-    expectWithinBand(res.blueTeamTotalDamage, 1574, 1924, 'S4 blue damage')
+    expectWithinBand(res.blueTeamTotalDamage, 1294, 1582, 'S4 blue damage')
     expectWithinBand(res.redTeamTotalDamage, 2266, 2770, 'S4 red damage')
     expect(res.terminationReason).toBe('ko')
   })
@@ -552,7 +552,7 @@ describe('Harness: Golden Regression Scenarios', () => {
     )
 
     expectWithinBand(res.blueTeamTotalDamage, 9573, 11701, 'S7 blue damage')
-    expectWithinBand(res.redTeamTotalDamage, 3816, 4664, 'S7 red damage')
+    expectWithinBand(res.redTeamTotalDamage, 6427, 7855, 'S7 red damage')
     expect(hasEventBadge(res.events, 'Grievous Wounds')).toBe(true)
     expect(res.terminationReason).toBe('ko')
   })

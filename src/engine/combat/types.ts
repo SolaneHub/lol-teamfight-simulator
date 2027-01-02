@@ -156,6 +156,15 @@ export interface InternalParticipantState {
   isKo: boolean
   aatroxQSeq: number
   aatroxPassiveCooldown: number
+  worldEnderEndTime?: number
+  worldEnderAdPct?: number
+  worldEnderHealAmpPct?: number
+  garenArmorShredEndTime?: number
+  garenArmorShredPct?: number
+  rivenPassiveStacks?: number
+  rivenShieldAmount?: number
+  rivenShieldEndTime?: number
+  jinxFishbonesActive?: boolean
   jarvanPassiveCooldowns: Record<number, number>
   seraphineCastCounter: number
   seraphineNotes: number

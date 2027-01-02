@@ -28,9 +28,13 @@ export interface SpellDamageInput {
     mr: number
     blackCleaverStacks: number
     vileDecayStacks: number
+    extraArmorShredPct?: number
   }
   options?: {
     aatroxQSeq?: number
+    isTargetAblaze?: boolean
+    isTargetPoisoned?: boolean
+    isJinxFishbones?: boolean
     hasAbyssalMask?: boolean
     hasHorizonFocus?: boolean
     hasCoupDeGrace?: boolean
@@ -106,11 +110,40 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
     runeMultiplier *= 1 + bonusPct / 100
   }
 
+  // Default spell ranks
+  const qRank =
+    spellRanks?.q ?? (attLevel >= 9 ? 5 : Math.max(1, Math.min(5, Math.ceil(attLevel / 2))))
+  const wRank =
+    spellRanks?.w ?? (attLevel >= 13 ? 5 : Math.max(1, Math.min(5, Math.ceil(attLevel / 3))))
+  const eRank =
+    spellRanks?.e ?? (attLevel >= 18 ? 5 : Math.max(1, Math.min(5, Math.ceil(attLevel / 3))))
+  const rRank = spellRanks?.r ?? (attLevel >= 16 ? 3 : attLevel >= 11 ? 2 : attLevel >= 6 ? 1 : 1)
+
+  // Darius E (Apprehend) passive percent armor penetration: +20/25/30/35/40%
+  const dariusPassiveArmorPen =
+    champion?.id === 'Darius' && eRank >= 1
+      ? ([0.2, 0.25, 0.3, 0.35, 0.4][Math.min(5, eRank) - 1] ?? 0.2)
+      : 0
+
   // Calculate post-shred effective resists using exact Riot 4-step mitigation order
+  const armorPercentShreds: number[] = []
+  if ((defender.blackCleaverStacks || 0) > 0) {
+    armorPercentShreds.push((defender.blackCleaverStacks || 0) * 0.05)
+  }
+  if ((defender.extraArmorShredPct || 0) > 0) {
+    armorPercentShreds.push(defender.extraArmorShredPct || 0)
+  }
+  const armorPercentPens: number[] = []
+  if ((attacker.armorPen || 0) > 0) {
+    armorPercentPens.push((attacker.armorPen || 0) / 100)
+  }
+  if (dariusPassiveArmorPen > 0) {
+    armorPercentPens.push(dariusPassiveArmorPen)
+  }
+
   const armorMit = computeEffectiveResistance(defArmor, {
-    percentShreds:
-      (defender.blackCleaverStacks || 0) > 0 ? [(defender.blackCleaverStacks || 0) * 0.05] : [],
-    percentPens: (attacker.armorPen || 0) > 0 ? [(attacker.armorPen || 0) / 100] : [],
+    percentShreds: armorPercentShreds,
+    percentPens: armorPercentPens,
     flatPen: attacker.lethality || 0,
   })
   const effArmor = armorMit.effectiveResistance
@@ -132,15 +165,6 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
     horizonMult *
     bloodsongMult
 
-  // Default spell ranks
-  const qRank =
-    spellRanks?.q || (attLevel >= 9 ? 5 : Math.max(1, Math.min(5, Math.ceil(attLevel / 2))))
-  const wRank =
-    spellRanks?.w || (attLevel >= 13 ? 5 : Math.max(1, Math.min(5, Math.ceil(attLevel / 3))))
-  const eRank =
-    spellRanks?.e || (attLevel >= 18 ? 5 : Math.max(1, Math.min(5, Math.ceil(attLevel / 3))))
-  const rRank = spellRanks?.r || (attLevel >= 16 ? 3 : attLevel >= 11 ? 2 : attLevel >= 6 ? 1 : 1)
-
   const attackerBaseAd = attacker.baseAd ?? attAd * 0.6
   const bonusAd = Math.max(0, attAd - attackerBaseAd)
 
@@ -157,6 +181,9 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
     let attackDmg = attAd * (isCrit ? critMult : 1.0)
     if (isCrit && options?.hasRanduins) {
       attackDmg = attAd + (attackDmg - attAd) * 0.7
+    }
+    if (options?.isJinxFishbones) {
+      attackDmg *= 1.1
     }
     rawDmg = attackDmg
     dmgType = 'physical'
@@ -186,6 +213,12 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
       // Deathbringer Stance: 4-12% max HP physical damage
       const hpPct = 0.04 + (attLevel - 1) * 0.0047
       rawDmg = attAd + defMaxHp * hpPct
+      dmgType = 'physical'
+      hitMult = physMult
+    } else if (champion?.id === 'Riven') {
+      // Runic Blade: 30%-60% Total AD bonus physical damage scaling with level
+      const pct = 0.3 + (attLevel - 1) * (0.3 / 17)
+      rawDmg = attAd * pct
       dmgType = 'physical'
       hitMult = physMult
     } else {
@@ -231,7 +264,11 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
     }
 
     // Detect utility / shield spells
-    if ((tooltip.includes('shield') || tooltip.includes('heal')) && !tooltip.includes('damage')) {
+    if (
+      (champion.id === 'Riven' && action === 'E') ||
+      (champion.id === 'Garen' && action === 'W') ||
+      ((tooltip.includes('shield') || tooltip.includes('heal')) && !tooltip.includes('damage'))
+    ) {
       isUtilityOrShield = true
       rawDmg = 0
       const hspMult = 1 + (attacker.healShieldPower || 0) / 100
@@ -239,6 +276,14 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
         shieldAmount = Math.round((60 + (wRank - 1) * 20 + attAp * 0.2) * hspMult)
       } else if (champion.id === 'JarvanIV' && action === 'W') {
         shieldAmount = Math.round((60 + (wRank - 1) * 20 + defMaxHp * 0.015) * hspMult)
+      } else if (champion.id === 'Riven' && action === 'E') {
+        const baseShield = [70, 95, 120, 145, 170][Math.min(5, Math.max(1, eRank)) - 1] ?? 70
+        shieldAmount = Math.round((baseShield + bonusAd * 1.1) * hspMult)
+      } else if (champion.id === 'Garen' && action === 'W') {
+        const baseShield = [65, 85, 105, 125, 145][Math.min(5, Math.max(1, wRank)) - 1] ?? 65
+        const baseHp = champion.stats.hp
+        const bonusHp = Math.max(0, attacker.maxHp - baseHp)
+        shieldAmount = Math.round((baseShield + bonusHp * 0.18) * hspMult)
       }
     } else {
       let baseDmg = 0
@@ -363,6 +408,36 @@ export function calculateSpellDamage(input: SpellDamageInput): SpellDamageResult
       else if (champion.id === 'Aatrox' && action === 'Q' && options?.aatroxQSeq) {
         const seqMult = options.aatroxQSeq === 2 ? 1.25 : options.aatroxQSeq === 3 ? 1.5 : 1.0
         rawDmg = rawDmg * seqMult * 1.6
+      }
+      // Brand W (Pillar of Flame): +25% bonus damage if target is Ablaze
+      else if (champion.id === 'Brand' && action === 'W' && options?.isTargetAblaze) {
+        rawDmg *= 1.25
+      }
+      // Darius W (Crippling Strike): empowered physical AA (140/145/150/155/160% Total AD)
+      else if (champion.id === 'Darius' && action === 'W') {
+        const wMult = [1.4, 1.45, 1.5, 1.55, 1.6][Math.min(5, Math.max(1, wRank)) - 1] ?? 1.4
+        rawDmg = attAd * wMult
+        dmgType = 'physical'
+        hitMult = physMult
+      }
+      // Garen Q (Decisive Strike): empowered physical AA (30/60/90/120/150 + 150% Total AD)
+      else if (champion.id === 'Garen' && action === 'Q') {
+        const qBonusBase = [30, 60, 90, 120, 150][Math.min(5, Math.max(1, qRank)) - 1] ?? 30
+        rawDmg = qBonusBase + attAd * 1.5
+        dmgType = 'physical'
+        hitMult = physMult
+      }
+      // Cassiopeia E (Twin Fang): bonus magic damage on poisoned targets (+20/45/70/95/120 + 60% AP)
+      else if (champion.id === 'Cassiopeia' && action === 'E' && options?.isTargetPoisoned) {
+        const poisonBonusBase = [20, 45, 70, 95, 120][Math.min(5, Math.max(1, eRank)) - 1] ?? 20
+        rawDmg += poisonBonusBase + attAp * 0.6
+      }
+      // Ahri W (Fox-Fire): 3 flames on same target (100% + 30% + 30% = 1.6x single-flame damage)
+      else if (champion.id === 'Ahri' && action === 'W') {
+        const singleFlameBase = [40, 60, 80, 100, 120][Math.min(5, Math.max(1, wRank)) - 1] ?? 40
+        rawDmg = (singleFlameBase + attAp * 0.4) * 1.6
+        dmgType = 'magic'
+        hitMult = magicMult
       }
       // Generic Dynamic Tooltip Missing HP Scaling
       else if (

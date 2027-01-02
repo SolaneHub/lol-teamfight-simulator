@@ -1,5 +1,6 @@
 import { computeMitigationMultiplier } from '@/engine/mitigation'
-import { applyDamageToTarget } from './damagePipeline'
+import { getDariusPassiveArmorPenPct, getTargetExtraArmorShredPct } from './championOverrides'
+import { applyDamageToTarget, getIncomingHealMultiplier } from './damagePipeline'
 import { getLiveStats, getOpposingAliveTargets } from './participantInit'
 import type { DoTType, InternalParticipantState, SimulationContext } from './types'
 
@@ -70,8 +71,10 @@ export function processTargetDoTs(
             ? computeMitigationMultiplier(
                 target.baseArmor,
                 0,
-                target.blackCleaverStacks * 0.05,
-                stats.armorPen / 100,
+                1 -
+                  (1 - target.blackCleaverStacks * 0.05) *
+                    (1 - getTargetExtraArmorShredPct(target, t)),
+                1 - (1 - stats.armorPen / 100) * (1 - getDariusPassiveArmorPenPct(actor)),
                 stats.lethality,
               )
             : dot.dmgType === 'magic'
@@ -215,7 +218,10 @@ export function processAuraTicks(ctx: SimulationContext, t: number): void {
         totalHeal += Math.round(despairDmg * 2.5)
       }
       const hspMult = 1 + (stats.healShieldPower || 0) / 100
-      const healMult = (stats.itemPassives.hasSpiritVisage ? 1.25 : 1.0) * hspMult
+      const healMult =
+        (stats.itemPassives.hasSpiritVisage ? 1.25 : 1.0) *
+        hspMult *
+        getIncomingHealMultiplier(actor, t)
       const finalHeal = Math.round(totalHeal * healMult)
       actor.currentHp = Math.min(actor.maxHp, actor.currentHp + finalHeal)
     }
@@ -247,7 +253,9 @@ export function processTickEffects(ctx: SimulationContext, t: number, timeStep: 
       t - ctx.lastDamageTime >= 6.0 &&
       target.currentHp < target.maxHp
     ) {
-      const warmogTick = Math.round(target.maxHp * 0.05 * timeStep)
+      const warmogTick = Math.round(
+        target.maxHp * 0.05 * timeStep * getIncomingHealMultiplier(target, t),
+      )
       target.currentHp = Math.min(target.maxHp, target.currentHp + warmogTick)
     }
 

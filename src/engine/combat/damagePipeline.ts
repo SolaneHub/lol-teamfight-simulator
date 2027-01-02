@@ -2,6 +2,93 @@ import { computeMitigationMultiplier } from '@/engine/mitigation'
 import { getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
+interface GarenWState {
+  drEndTime: number
+  drPct: number
+  shieldAmount: number
+  shieldEndTime: number
+}
+
+const garenWStates = new WeakMap<InternalParticipantState, GarenWState>()
+
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
+export function setGarenWState(
+  actor: InternalParticipantState,
+  drEndTime: number,
+  drPct: number,
+  shieldAmount: number,
+  shieldEndTime: number,
+): void {
+  const prev = garenWStates.get(actor)
+  if (prev && prev.shieldAmount > 0) {
+    actor.currentShield = Math.max(0, actor.currentShield - prev.shieldAmount)
+  }
+  actor.currentShield += shieldAmount
+  actor.shieldBashReady = true
+  garenWStates.set(actor, {
+    drEndTime,
+    drPct,
+    shieldAmount,
+    shieldEndTime,
+  })
+}
+
+export function setAatroxWorldEnderBuff(
+  actor: InternalParticipantState,
+  endTime: number,
+  adPct: number,
+  healAmpPct: number,
+): void {
+  actor.worldEnderEndTime = endTime
+  actor.worldEnderAdPct = adPct
+  actor.worldEnderHealAmpPct = healAmpPct
+}
+
+export function getAatroxWorldEnderAdMultiplier(
+  actor: InternalParticipantState,
+  currentTime: number,
+): number {
+  if (actor.slot.champion?.id !== 'Aatrox') {
+    return 1.0
+  }
+  if (actor.worldEnderEndTime !== undefined && currentTime <= actor.worldEnderEndTime) {
+    return 1 + (actor.worldEnderAdPct ?? 0)
+  }
+  return 1.0
+}
+
+export function getIncomingHealMultiplier(
+  participant: InternalParticipantState,
+  currentTime: number,
+): number {
+  if (participant.slot.champion?.id !== 'Aatrox') {
+    return 1.0
+  }
+  if (participant.worldEnderEndTime !== undefined && currentTime <= participant.worldEnderEndTime) {
+    return 1 + (participant.worldEnderHealAmpPct ?? 0)
+  }
+  return 1.0
+}
+
+export function expireTemporaryShields(part: InternalParticipantState, currentTime: number): void {
+  if (
+    part.rivenShieldEndTime !== undefined &&
+    part.rivenShieldAmount &&
+    part.rivenShieldAmount > 0 &&
+    currentTime > part.rivenShieldEndTime
+  ) {
+    part.currentShield = Math.max(0, part.currentShield - part.rivenShieldAmount)
+    part.rivenShieldAmount = 0
+  }
+  if (part.slot.champion?.id === 'Garen') {
+    const garenW = garenWStates.get(part)
+    if (garenW && garenW.shieldAmount > 0 && currentTime > garenW.shieldEndTime) {
+      part.currentShield = Math.max(0, part.currentShield - garenW.shieldAmount)
+      garenW.shieldAmount = 0
+    }
+  }
+}
+
 // biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
 export function applyDamageToTarget(
   ctx: SimulationContext,
@@ -26,6 +113,9 @@ export function applyDamageToTarget(
   const isActorMelee = (actor.slot.champion?.stats?.attackrange || 125) <= 225
   let targetLive: ReturnType<typeof getLiveStats> | undefined
   let actorLive: ReturnType<typeof getLiveStats> | undefined
+
+  // Expire temporary Riven E (Valor) shield if duration (1.5s) has elapsed
+  expireTemporaryShields(target, currentTime)
 
   // Serpent's Fang: cuts target shield before absorption
   if (actorPassives.hasSerpentsFang && target.currentShield > 0) {
@@ -55,6 +145,20 @@ export function applyDamageToTarget(
     badges.push('Edge of Night Blocked')
     effectiveDamage = 0
     isBlocked = true
+  }
+
+  // Garen W (Courage): 30% damage reduction for 4s (applies to physical & magic damage)
+  if (
+    target.slot.champion?.id === 'Garen' &&
+    dmgType !== 'true' &&
+    effectiveDamage > 0 &&
+    !isBlocked
+  ) {
+    const garenW = garenWStates.get(target)
+    if (garenW && currentTime <= garenW.drEndTime) {
+      effectiveDamage = Math.round(effectiveDamage * (1 - garenW.drPct))
+      badges.push(`🛡️ Courage (-${Math.round(garenW.drPct * 100)}%)`)
+    }
   }
 
   // Celestial Opposition Exalted damage reduction
@@ -106,7 +210,9 @@ export function applyDamageToTarget(
   ) {
     target.secondWindNextReady = currentTime + 10.0
     const missingHp = Math.max(0, target.maxHp - target.currentHp)
-    const swHeal = Math.round(3 + missingHp * 0.04)
+    const swHeal = Math.round(
+      (3 + missingHp * 0.04) * getIncomingHealMultiplier(target, currentTime),
+    )
     target.currentHp = Math.min(target.maxHp, target.currentHp + swHeal)
     badges.push(`🍃 Second Wind (+${swHeal})`)
   }
@@ -145,7 +251,9 @@ export function applyDamageToTarget(
     targetLive ??= getLiveStats(ctx, target)
     const hspMult = 1 + (targetLive.healShieldPower || 0) / 100
     const missingHp = Math.max(0, target.maxHp - (target.currentHp - effectiveDamage))
-    const bHeal = Math.round(missingHp * 0.08 * hspMult)
+    const bHeal = Math.round(
+      missingHp * 0.08 * hspMult * getIncomingHealMultiplier(target, currentTime),
+    )
     target.currentHp = Math.min(target.maxHp, target.currentHp + bHeal)
     badges.push(`🍪 Biscuit (+${bHeal})`)
   }
@@ -194,14 +302,28 @@ export function applyDamageToTarget(
   }
 
   if (target.currentShield > 0 && effectiveDamage > 0) {
+    const garenW = target.slot.champion?.id === 'Garen' ? garenWStates.get(target) : undefined
     if (effectiveDamage <= target.currentShield) {
-      target.currentShield -= effectiveDamage
-      badges.push(`🛡️ Absorbed (${effectiveDamage})`)
+      const absorbed = effectiveDamage
+      target.currentShield -= absorbed
+      if (target.rivenShieldAmount && target.rivenShieldAmount > 0) {
+        target.rivenShieldAmount = Math.max(0, target.rivenShieldAmount - absorbed)
+      }
+      if (garenW && garenW.shieldAmount > 0) {
+        garenW.shieldAmount = Math.max(0, garenW.shieldAmount - absorbed)
+      }
+      badges.push(`🛡️ Absorbed (${absorbed})`)
       effectiveDamage = 0
     } else {
       const absorbed = target.currentShield
-      effectiveDamage -= target.currentShield
+      effectiveDamage -= absorbed
       target.currentShield = 0
+      if (target.rivenShieldAmount && target.rivenShieldAmount > 0) {
+        target.rivenShieldAmount = 0
+      }
+      if (garenW && garenW.shieldAmount > 0) {
+        garenW.shieldAmount = 0
+      }
       badges.push(`🛡️ Shield Broken (-${absorbed})`)
     }
   }
@@ -304,7 +426,8 @@ export function applyDamageToTarget(
             continue
           }
           const healMult =
-            ally.grievousWoundsDuration && ally.grievousWoundsDuration > 0 ? 0.6 : 1.0
+            (ally.grievousWoundsDuration && ally.grievousWoundsDuration > 0 ? 0.6 : 1.0) *
+            getIncomingHealMultiplier(ally, currentTime)
           ally.currentHp = Math.min(ally.maxHp, ally.currentHp + Math.round(novaHeal * healMult))
         }
         badges.push('Cryptbloom Nova')
@@ -313,7 +436,7 @@ export function applyDamageToTarget(
         actor.deathsDanceBleedPool = 0
         actorLive ??= getLiveStats(ctx, actor)
         const bonusAd = Math.max(0, actorLive.ad - actorLive.baseAd)
-        const defyHeal = Math.round(bonusAd * 1.2)
+        const defyHeal = Math.round(bonusAd * 1.2 * getIncomingHealMultiplier(actor, currentTime))
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + defyHeal)
         badges.push(`DD Defy (+${defyHeal})`)
       }
@@ -326,12 +449,16 @@ export function applyDamageToTarget(
       if (actor.runeFlags['hasTriumph']) {
         actorLive ??= getLiveStats(ctx, actor)
         const hspMult = 1 + (actorLive.healShieldPower || 0) / 100
-        const tHeal = Math.round((actor.maxHp * 0.025 + 20) * hspMult)
+        const tHeal = Math.round(
+          (actor.maxHp * 0.025 + 20) * hspMult * getIncomingHealMultiplier(actor, currentTime),
+        )
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + tHeal)
         badges.push(`🏆 Triumph (+${tHeal})`)
       }
       if (actor.runeFlags['hasAbsorbLife']) {
-        const aHeal = Math.round(2 + (actor.level - 1) * (15 / 17))
+        const aHeal = Math.round(
+          (2 + (actor.level - 1) * (15 / 17)) * getIncomingHealMultiplier(actor, currentTime),
+        )
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + aHeal)
         badges.push(`🩸 Absorb Life (+${aHeal})`)
       }

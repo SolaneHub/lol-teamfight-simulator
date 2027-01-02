@@ -32,6 +32,11 @@ const jarvanChamp = mustChampion('JarvanIV')
 const luxChamp = mustChampion('Lux')
 const malphiteChamp = mustChampion('Malphite')
 const brandChamp = mustChampion('Brand')
+const aatroxChamp = mustChampion('Aatrox')
+const rivenChamp = mustChampion('Riven')
+const jinxChamp = mustChampion('Jinx')
+const cassiopeiaChamp = mustChampion('Cassiopeia')
+const ahriChamp = mustChampion('Ahri')
 
 const makeItem = (id: string) => {
   const item = items[id]
@@ -970,5 +975,1305 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
     const observed = asDmg / noAsDmg
     expect(Math.abs(observed - expectedRatio)).toBeLessThan(0.01)
     expect(Math.abs(observed - legacyRatio)).toBeGreaterThan(0.02)
+  })
+
+  it('Aatrox R (World Ender) grants +20/32.5/45% Total AD and +25/35/45% incoming healing for 10s', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeAatrox = (rRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: aatroxChamp,
+        level: 16,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 5, r: rRank },
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    // Without R: single AA at t=0.5
+    const withoutR = runCombatSimulation({
+      allSlots: [makeAatrox(3), target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const aaDmgWithoutR =
+      withoutR.events.find((e) => e.actorSlotId === 1 && e.action === 'AA')?.amount ?? 0
+
+    // With R (rank 3 -> +45% Total AD, +45% incoming heal) cast at t=0.0, then AA at t=0.5
+    const withR = runCombatSimulation({
+      allSlots: [makeAatrox(3), target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+      ],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const aaDmgWithR =
+      withR.events.find((e) => e.actorSlotId === 1 && e.action === 'AA')?.amount ?? 0
+
+    expect(aaDmgWithoutR).toBeGreaterThan(0)
+    expect(aaDmgWithR).toBeGreaterThan(aaDmgWithoutR)
+    // Rank 3 World Ender = +45% Total AD
+    expect(aaDmgWithR / aaDmgWithoutR).toBeCloseTo(1.45, 1)
+
+    // Verify buff expires after 10s (AA at t=11.0 returns to base AD)
+    const afterExpiry = runCombatSimulation({
+      allSlots: [makeAatrox(3), target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'aa_late', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 11.0 },
+      ],
+      duration: 12.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const aaDmgLate =
+      afterExpiry.events.find((e) => e.actorSlotId === 1 && e.action === 'AA')?.amount ?? 0
+    expect(aaDmgLate).toBe(aaDmgWithoutR)
+
+    // Verify incoming healing amplification (+45% at R rank 3) when Aatrox takes damage and triggers Deathbringer Stance heal
+    const healTest = (castR: boolean) => {
+      const aatrox = makeAatrox(3)
+      const actions: CombatAction[] = [
+        // Target hits Aatrox first so Aatrox has missing HP
+        { id: 'm_q', actorSlotId: 6, action: 'Q', targetSlotIds: [1], timestamp: 0.0 },
+        ...(castR
+          ? [{ id: 'r1', actorSlotId: 1, action: 'R' as const, targetSlotIds: [6], timestamp: 0.2 }]
+          : []),
+        // Aatrox AA triggers Deathbringer Stance heal
+        { id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+      ]
+      const res = runCombatSimulation({
+        allSlots: [aatrox, target],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions,
+        duration: 1.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+      return res.championResults[1]!.currentHp
+    }
+    expect(healTest(true)).toBeGreaterThan(healTest(false))
+  })
+
+  it('Darius E (Apprehend) passive armor penetration scales by E rank (20% to 40%)', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeDarius = (eRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: dariusChamp,
+        level: 13,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: eRank, r: 2 },
+    })
+    const armoredTarget = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 13,
+      itemIds: ['3068'], // Sunfire Aegis for high armor
+      itemsMap: items,
+    })
+
+    const aaDamageAtERank = (eRank: number) => {
+      const res = runCombatSimulation({
+        allSlots: [makeDarius(eRank), armoredTarget],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions: [{ id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 }],
+        duration: 1.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+      return res.events.find((e) => e.actorSlotId === 1 && e.action === 'AA')?.amount ?? 0
+    }
+
+    const dmgRank1 = aaDamageAtERank(1) // 20% armor pen
+    const dmgRank5 = aaDamageAtERank(5) // 40% armor pen
+
+    expect(dmgRank1).toBeGreaterThan(0)
+    expect(dmgRank5).toBeGreaterThan(dmgRank1)
+
+    const targetArmor = Math.round(calculateStats(armoredTarget)?.armor?.total ?? 100)
+    const expectedRatio = (100 + targetArmor * 0.8) / (100 + targetArmor * 0.6)
+    expect(dmgRank5 / dmgRank1).toBeCloseTo(expectedRatio, 1)
+  })
+
+  it('Garen E (Judgment) applies -25% armor shred for 6s, increasing subsequent physical damage', () => {
+    const buffs = createDefaultSideBuffs()
+    const garen = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const armoredTarget = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemIds: ['3068'],
+      itemsMap: items,
+    })
+
+    // AA without prior E
+    const beforeShred = runCombatSimulation({
+      allSlots: [garen, armoredTarget],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const aaBefore =
+      beforeShred.events.find((e) => e.actorSlotId === 1 && e.action === 'AA')?.amount ?? 0
+
+    // E at t=0.0 applies -25% armor shred for 6s -> AA at t=1.0 deals more damage, AA at t=7.0 returns to baseline
+    const withShred = runCombatSimulation({
+      allSlots: [garen, armoredTarget],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'aa_shred', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'aa_after', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 7.0 },
+      ],
+      duration: 8.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const aaEvents = withShred.events.filter((e) => e.actorSlotId === 1 && e.action === 'AA')
+    const aaDuringShred = aaEvents[0]?.amount ?? 0
+    const aaAfterShred = aaEvents[1]?.amount ?? 0
+
+    expect(aaBefore).toBeGreaterThan(0)
+    expect(aaDuringShred).toBeGreaterThan(aaBefore)
+    expect(aaAfterShred).toBe(aaBefore)
+
+    const targetArmor = Math.round(calculateStats(armoredTarget)?.armor?.total ?? 100)
+    const expectedRatio = (100 + targetArmor) / (100 + targetArmor * 0.75)
+    expect(aaDuringShred / aaBefore).toBeCloseTo(expectedRatio, 1)
+  })
+
+  it('Brand W (Pillar of Flame) deals +25% bonus damage when target is already Ablaze', () => {
+    const buffs = createDefaultSideBuffs()
+    const brand = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'MID',
+      champion: brandChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    // Cold W (target not Ablaze)
+    const coldW = runCombatSimulation({
+      allSlots: [brand, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'w1', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const coldWDmg =
+      coldW.events.find((e) => e.actorSlotId === 1 && e.action === 'W' && !e.isDot)?.amount ?? 0
+
+    // E at t=0.0 applies Ablaze, then W at t=0.5 deals +25% bonus damage
+    const ablazeW = runCombatSimulation({
+      allSlots: [brand, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'w1', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.5 },
+      ],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const ablazeWEvent = ablazeW.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'W' && !e.isDot,
+    )
+    const ablazeWDmg = ablazeWEvent?.amount ?? 0
+
+    expect(coldWDmg).toBeGreaterThan(0)
+    expect(ablazeWDmg).toBeGreaterThan(coldWDmg)
+    expect(ablazeWDmg / coldWDmg).toBeCloseTo(1.25, 1)
+    expect(ablazeWEvent?.badges).toContain('🔥 Ablaze (+25%)')
+  })
+
+  it('Darius Hemorrhage DoT ticks deal more damage at E rank 5 than rank 1 against high armor', () => {
+    const buffs = createDefaultSideBuffs()
+    const armoredTarget = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemIds: ['3075', '3143'], // Thornmail, Randuin's Omen
+      itemsMap: items,
+    })
+
+    const dariusRank1 = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
+      level: 11,
+      itemIds: ['3072', '3074'], // High bonus AD so Hemorrhage ticks are large enough to avoid integer rounding ties
+      itemsMap: items,
+    })
+    dariusRank1.spellRanks = { q: 5, w: 1, e: 1, r: 2 }
+
+    const dariusRank5 = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: dariusChamp,
+      level: 11,
+      itemIds: ['3072', '3074'],
+      itemsMap: items,
+    })
+    dariusRank5.spellRanks = { q: 5, w: 1, e: 5, r: 2 }
+
+    const resRank1 = runCombatSimulation({
+      allSlots: [dariusRank1, armoredTarget],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 3.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const resRank5 = runCombatSimulation({
+      allSlots: [dariusRank5, armoredTarget],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 3.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const bleedRank1 = resRank1.events.filter((e) => e.action.includes('Hemorrhage Bleed'))
+    const bleedRank5 = resRank5.events.filter((e) => e.action.includes('Hemorrhage Bleed'))
+
+    expect(bleedRank1.length).toBeGreaterThanOrEqual(2)
+    expect(bleedRank5.length).toBe(bleedRank1.length)
+    expect(bleedRank5[0]!.amount).toBeGreaterThan(bleedRank1[0]!.amount)
+  })
+
+  it('effectiveArmor in championResults reflects Garen E -25% armor shred when still active at simulation end', () => {
+    const buffs = createDefaultSideBuffs()
+    const garen = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+    const armoredTarget = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemIds: ['3075'], // Thornmail
+      itemsMap: items,
+    })
+
+    const targetBaseArmor = calculateStats(armoredTarget)?.armor?.total ?? 0
+    const res = runCombatSimulation({
+      allSlots: [garen, armoredTarget],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const effectiveArmor = res.championResults[6]!.effectiveArmor
+    expect(effectiveArmor).toBeCloseTo(targetBaseArmor * 0.75, 1)
+  })
+
+  it('amplifies Conqueror vamp healing during Aatrox R (World Ender)', () => {
+    const buffs = createDefaultSideBuffs()
+    const aatrox = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: aatroxChamp,
+      level: 16,
+      itemIds: ['3071', '3072', '3074'], // Black Cleaver, Bloodthirster, Ravenous Hydra
+      itemsMap: items,
+      keystoneId: 8010, // Conqueror
+    })
+    aatrox.spellRanks = { q: 5, w: 5, e: 5, r: 3 } // +45% AD, +45% Heal Amp
+
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemIds: ['3083', '3084'], // Warmog's, Heartsteel: high HP, moderate armor so vamp rounding is negligible
+      itemsMap: items,
+    })
+
+    const parseConqVamp = (badges: string[] = []): number => {
+      const badge = badges.find((b) => b.startsWith('⚔️ Conq Vamp (+'))
+      if (!badge) return 0
+      const match = /\(\+(\d+)\)/.exec(badge)
+      return match ? Number(match[1]) : 0
+    }
+
+    // 6 AAs reach 12 Conqueror stacks (melee +2 per action) and trigger vamp on the 6th AA
+    const buildAAs = (startTime: number): CombatAction[] =>
+      Array.from({ length: 6 }, (_, i) => ({
+        id: `aa-${i}`,
+        actorSlotId: 1,
+        action: 'AA' as const,
+        targetSlotIds: [6],
+        timestamp: startTime + i * 0.5,
+      }))
+
+    const withoutR = runCombatSimulation({
+      allSlots: [aatrox, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: buildAAs(0.0),
+      duration: 4.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const withR = runCombatSimulation({
+      allSlots: [aatrox, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [1], timestamp: 0.0 },
+        ...buildAAs(0.2),
+      ],
+      duration: 4.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const eventWithoutR = withoutR.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'AA' && parseConqVamp(e.badges) > 0,
+    )
+    const eventWithR = withR.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'AA' && parseConqVamp(e.badges) > 0,
+    )
+
+    expect(eventWithoutR).toBeDefined()
+    expect(eventWithR).toBeDefined()
+
+    const vampWithoutR = parseConqVamp(eventWithoutR?.badges)
+    const vampWithR = parseConqVamp(eventWithR?.badges)
+
+    expect(vampWithR).toBeGreaterThan(vampWithoutR)
+    // Verify the vamp-to-damage ratio itself is amplified by World Ender rank 3 (+45%)
+    const ratioWithoutR = vampWithoutR / eventWithoutR!.amount
+    const ratioWithR = vampWithR / eventWithR!.amount
+    expect(ratioWithR / ratioWithoutR).toBeCloseTo(1.45, 1)
+  })
+
+  it('stacks Riven Passive (Runic Blade) up to 3 on ability casts and consumes 1 per AA with level scaling', () => {
+    const buffs = createDefaultSideBuffs()
+    const riven = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: rivenChamp,
+      level: 18,
+      itemIds: ['3071', '3074'], // Black Cleaver, Ravenous Hydra
+      itemsMap: items,
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 18,
+      itemsMap: items,
+    })
+
+    // Cast 4 abilities (Q, W, E, R) -> capped at 3 Runic Blade stacks, then 4 AAs
+    const res = runCombatSimulation({
+      allSlots: [riven, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'q1', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'w1', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.3 },
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [1], timestamp: 0.6 },
+        { id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.9 },
+        { id: 'aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.2 },
+        { id: 'aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.8 },
+        { id: 'aa3', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 2.4 },
+        { id: 'aa4', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 3.0 },
+      ],
+      duration: 4.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const runicBladeEvents = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === '⚔️ Runic Blade',
+    )
+    expect(runicBladeEvents).toHaveLength(3)
+    expect(runicBladeEvents[0]!.dmgType).toBe('physical')
+    expect(runicBladeEvents[0]!.amount).toBeGreaterThan(0)
+    expect(runicBladeEvents[0]!.badges).toContain('⚔️ Runic Blade (60% AD)')
+  })
+
+  it('applies Riven E (Valor) temporary shield (base + 110% Bonus AD) for 1.5s that absorbs early hits and expires after 1.5s', () => {
+    const buffs = createDefaultSideBuffs()
+    const riven = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: rivenChamp,
+      level: 11,
+      itemIds: ['3071'], // Black Cleaver (+Bonus AD)
+      itemsMap: items,
+    })
+    riven.spellRanks = { q: 5, w: 1, e: 5, r: 2 } // E rank 5 => 170 base + 110% Bonus AD
+
+    const attacker = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const rivenStats = calculateStats(riven)
+    const bonusAd = Math.max(0, (rivenStats?.ad?.total ?? 0) - (rivenStats?.ad?.base ?? 0))
+    const expectedShield = Math.round(170 + bonusAd * 1.1)
+
+    // Hit at t=0.5s (within 1.5s window) -> shield absorbs damage
+    const earlyHit = runCombatSimulation({
+      allSlots: [riven, attacker],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'aa1', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 0.5 },
+      ],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const shieldEvent = earlyHit.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'E' && e.dmgType === 'shield',
+    )
+    expect(shieldEvent).toBeDefined()
+    expect(shieldEvent!.shieldAmount).toBe(expectedShield)
+    expect(earlyHit.championResults[1]!.currentHp).toBe(earlyHit.championResults[1]!.maxHp)
+
+    // Hit at t=2.0s (after 1.5s window) -> shield expired, HP drops
+    const lateHit = runCombatSimulation({
+      allSlots: [riven, attacker],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'aa1', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 2.0 },
+      ],
+      duration: 2.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    expect(lateHit.championResults[1]!.currentHp).toBeLessThan(lateHit.championResults[1]!.maxHp)
+    expect(lateHit.championResults[1]!.currentShield).toBe(0)
+  })
+
+  it('toggles Jinx Q (Switcheroo! — Fishbones) without dealing direct damage or proccing runes/on-hit, and boosts subsequent AAs by +10% AD', () => {
+    const buffs = createDefaultSideBuffs()
+    const jinx = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'ADC',
+      champion: jinxChamp,
+      level: 11,
+      itemIds: ['3072', '3087'], // Bloodthirster + Statikk Shiv (to verify Q does not proc on-hit)
+      itemsMap: items,
+      keystoneId: 8112, // Electrocute (to verify Q does not count as an offensive proc hit)
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const res = runCombatSimulation({
+      allSlots: [jinx, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'aa-minigun', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'q-on', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 'aa-rocket', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'q-off', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 1.5 },
+        { id: 'aa-minigun-2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 2.0 },
+      ],
+      duration: 3.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const qEvents = res.events.filter((e) => e.actorSlotId === 1 && e.action === 'Q')
+    expect(qEvents).toHaveLength(2)
+    expect(qEvents[0]!.amount).toBe(0)
+    expect(qEvents[0]!.isDot).toBe(false)
+    expect(qEvents[0]!.targetSlotId).toBe(1)
+    expect(qEvents[0]!.badges).toEqual(['🚀 Fishbones ON (+10% AD)'])
+    expect(qEvents[1]!.amount).toBe(0)
+    expect(qEvents[1]!.isDot).toBe(false)
+    expect(qEvents[1]!.targetSlotId).toBe(1)
+    expect(qEvents[1]!.badges).toEqual(['🔫 Pow-Pow (Minigun)'])
+
+    const aaEvents = res.events.filter((e) => e.actorSlotId === 1 && e.action === 'AA')
+    expect(aaEvents).toHaveLength(3)
+    const [minigun1, rocket, minigun2] = aaEvents
+    expect(rocket!.amount).toBeGreaterThan(minigun1!.amount)
+    expect(rocket!.badges).toContain('🚀 Fishbones (+10% AD)')
+    // Check exact +10% ratio on a clean non-crit Bloodthirster-only setup
+    const jinxClean = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'ADC',
+      champion: jinxChamp,
+      level: 11,
+      itemIds: ['3072'],
+      itemsMap: items,
+    })
+    const resClean = runCombatSimulation({
+      allSlots: [jinxClean, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'aa-minigun', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'q-on', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 'aa-rocket', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 'q-off', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 1.5 },
+        { id: 'aa-minigun-2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 2.0 },
+      ],
+      duration: 3.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const [cleanMinigun1, cleanRocket, cleanMinigun2] = resClean.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === 'AA',
+    )
+    expect(cleanRocket!.amount / cleanMinigun1!.amount).toBeCloseTo(1.1, 1)
+    expect(cleanMinigun2!.amount).toBe(cleanMinigun1!.amount)
+    // Verify Q did not trigger Electrocute on the 2nd AA (would require 3 offensive hits)
+    expect(res.events.some((e) => e.badges?.includes('⚡ Electrocute'))).toBe(true)
+    expect(aaEvents[1]!.badges).not.toContain('⚡ Electrocute')
+    expect(aaEvents[2]!.badges).toContain('⚡ Electrocute')
+    expect(minigun2!.amount).toBeGreaterThan(0)
+  })
+
+  it('expires Riven E shield to 0 at simulation end without further hits and preserves external shields after partial absorption', () => {
+    const buffs = createDefaultSideBuffs()
+    const riven = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: rivenChamp,
+      level: 11,
+      itemIds: ['3071'], // Black Cleaver
+      itemsMap: items,
+    })
+    riven.spellRanks = { q: 5, w: 1, e: 5, r: 2 }
+
+    const seraphine = buildDraftSlot({
+      slotId: 2,
+      side: 'blue',
+      role: 'SUPPORT',
+      champion: seraphineChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const enemy = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    // 1. No further hit on Riven after E at t=0.0s; simulation reaches t=2.0s via Riven AA on enemy -> shield expires to 0
+    const noHitAfterE = runCombatSimulation({
+      allSlots: [riven, enemy],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'aa-away', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 2.0 },
+      ],
+      duration: 2.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    expect(noHitAfterE.championResults[1]!.currentShield).toBe(0)
+
+    // 2. Partial absorption + external Seraphine W shield + expiration after 1.5s:
+    //    only the remaining Riven E quota is removed; Seraphine's full shield remains intact.
+    const withExternal = runCombatSimulation({
+      allSlots: [riven, seraphine, enemy],
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'e1', actorSlotId: 1, action: 'E', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'w-ally', actorSlotId: 2, action: 'W', targetSlotIds: [1], timestamp: 0.2 },
+        { id: 'aa-early', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 0.5 },
+        { id: 'aa-away', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 2.0 },
+      ],
+      duration: 2.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const rivenShieldEvt = withExternal.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'E' && e.dmgType === 'shield',
+    )
+    const seraShieldEvt = withExternal.events.find(
+      (e) => e.actorSlotId === 2 && e.action === 'W' && e.targetSlotId === 1,
+    )
+    expect(rivenShieldEvt?.shieldAmount).toBeGreaterThan(0)
+    expect(seraShieldEvt?.shieldAmount).toBeGreaterThan(0)
+
+    const earlyHitEvt = withExternal.events.find(
+      (e) => e.actorSlotId === 6 && e.action === 'AA' && e.targetSlotId === 1,
+    )
+    expect(earlyHitEvt).toBeDefined()
+    expect(earlyHitEvt!.amount).toBeGreaterThan(0)
+    // Early hit partially absorbed by Riven E shield; after t=1.5s expiration,
+    // Seraphine's external shield MUST remain completely intact.
+    expect(withExternal.championResults[1]!.currentShield).toBe(seraShieldEvt!.shieldAmount)
+  })
+
+  it('scales AD-dependent rune and item procs (Electrocute and Tiamat) while Aatrox R (World Ender) is active', () => {
+    const buffs = createDefaultSideBuffs()
+    const aatrox = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: aatroxChamp,
+      level: 16,
+      itemIds: ['3077'], // Tiamat (40% Total AD cleave on AA)
+      itemsMap: items,
+      keystoneId: 8112, // Electrocute (scales with 40% Total AD for AD champions)
+    })
+    aatrox.spellRanks = { q: 5, w: 5, e: 5, r: 3 } // +45% AD
+
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemIds: ['3083', '3084'], // High HP so target survives all 3 AAs
+      itemsMap: items,
+    })
+
+    const parseTiamat = (badges: string[] = []): number => {
+      const badge = badges.find((b) => b.startsWith('Tiamat Cleave (+'))
+      if (!badge) return 0
+      const match = /\(\+(\d+)\)/.exec(badge)
+      return match ? Number(match[1]) : 0
+    }
+
+    const buildThreeAAs = (startTime: number): CombatAction[] =>
+      Array.from({ length: 3 }, (_, i) => ({
+        id: `aa-${i}`,
+        actorSlotId: 1,
+        action: 'AA' as const,
+        targetSlotIds: [6],
+        timestamp: startTime + i * 0.5,
+      }))
+
+    const withoutR = runCombatSimulation({
+      allSlots: [aatrox, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: buildThreeAAs(0.0),
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const withR = runCombatSimulation({
+      allSlots: [aatrox, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'r1', actorSlotId: 1, action: 'R', targetSlotIds: [1], timestamp: 0.0 },
+        ...buildThreeAAs(0.2),
+      ],
+      duration: 2.5,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const aaWithoutR = withoutR.events.filter((e) => e.actorSlotId === 1 && e.action === 'AA')
+    const aaWithR = withR.events.filter((e) => e.actorSlotId === 1 && e.action === 'AA')
+    expect(aaWithoutR).toHaveLength(3)
+    expect(aaWithR).toHaveLength(3)
+
+    // 1. Tiamat cleave (item on-hit AD scaling) scales up by ~1.45x during World Ender R3
+    const tiamatWithoutR = parseTiamat(aaWithoutR[0]!.badges)
+    const tiamatWithR = parseTiamat(aaWithR[0]!.badges)
+    expect(tiamatWithoutR).toBeGreaterThan(0)
+    expect(tiamatWithR).toBeGreaterThan(tiamatWithoutR)
+    expect(tiamatWithR / tiamatWithoutR).toBeCloseTo(1.45, 1)
+
+    // 2. Electrocute proc (rune AD scaling on 3rd hit) increases total 3rd AA delta beyond base AA + Tiamat delta
+    const eleWithoutR = aaWithoutR[2]!
+    const eleWithR = aaWithR[2]!
+    expect(eleWithoutR.badges).toContain('⚡ Electrocute')
+    expect(eleWithR.badges).toContain('⚡ Electrocute')
+    const eleOnlyWithoutR = eleWithoutR.amount - aaWithoutR[0]!.amount
+    const eleOnlyWithR = eleWithR.amount - aaWithR[0]!.amount
+    expect(eleOnlyWithR).toBeGreaterThan(eleOnlyWithoutR)
+  })
+
+  it('scales Darius W (Crippling Strike) from 140% to 160% Total AD and applies 1 Hemorrhage stack', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeDarius = (wRank: number) => {
+      const slot = buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: dariusChamp,
+        level: 11,
+        itemIds: ['3072'], // Bloodthirster (no Black Cleaver shred variance)
+        itemsMap: items,
+      })
+      slot.spellRanks = { q: 5, w: wRank, e: 1, r: 2 }
+      return slot
+    }
+
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const resRank1 = runCombatSimulation({
+      allSlots: [makeDarius(1), target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'w1', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const resRank5 = runCombatSimulation({
+      allSlots: [makeDarius(5), target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'w5', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const wRank1Event = resRank1.events.find((e) => e.actorSlotId === 1 && e.action === 'W')
+    const wRank5Event = resRank5.events.find((e) => e.actorSlotId === 1 && e.action === 'W')
+    expect(wRank1Event).toBeDefined()
+    expect(wRank5Event).toBeDefined()
+    expect(wRank1Event!.dmgType).toBe('physical')
+    expect(wRank5Event!.amount).toBeGreaterThan(wRank1Event!.amount)
+    expect(wRank5Event!.amount / wRank1Event!.amount).toBeCloseTo(1.6 / 1.4, 1)
+    expect(wRank5Event!.badges).toContain('🪓 Crippling Strike')
+
+    const bleedDoT = resRank5.championResults[6]!.activeDoTs.find((d) => d.type === 'darius_bleed')
+    expect(bleedDoT).toBeDefined()
+    expect(bleedDoT!.stacks).toBe(1)
+  })
+
+  it('amplifies Seraphine W healing on an allied Aatrox with World Ender (R) active', () => {
+    const buffs = createDefaultSideBuffs()
+    const aatrox = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'TOP',
+      champion: aatroxChamp,
+      level: 16,
+      itemIds: ['3083', '3084'], // High HP so Aatrox has substantial missing HP after enemy hit
+      itemsMap: items,
+    })
+    aatrox.spellRanks = { q: 5, w: 5, e: 5, r: 3 } // +45% incoming healing
+
+    const seraphine = buildDraftSlot({
+      slotId: 2,
+      side: 'blue',
+      role: 'SUPPORT',
+      champion: seraphineChamp,
+      level: 16,
+      itemsMap: items,
+    })
+    seraphine.spellRanks = { q: 5, w: 5, e: 5, r: 3 }
+
+    const enemy = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: dariusChamp,
+      level: 16,
+      itemIds: ['3072', '3031'],
+      itemsMap: items,
+    })
+
+    const baseActions: CombatAction[] = [
+      // Enemy damages Aatrox so he is missing HP
+      { id: 'e-q', actorSlotId: 6, action: 'Q', targetSlotIds: [1], timestamp: 0.0 },
+      { id: 'e-w', actorSlotId: 6, action: 'W', targetSlotIds: [1], timestamp: 0.2 },
+      // Seraphine builds Echo with Q, Q then casts W (3rd cast = Echo -> heals allies)
+      { id: 's-q1', actorSlotId: 2, action: 'Q', targetSlotIds: [6], timestamp: 0.4 },
+      { id: 's-q2', actorSlotId: 2, action: 'Q', targetSlotIds: [6], timestamp: 0.6 },
+      { id: 's-w', actorSlotId: 2, action: 'W', targetSlotIds: [1, 2], timestamp: 1.0 },
+    ]
+
+    const withoutR = runCombatSimulation({
+      allSlots: [aatrox, seraphine, enemy],
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6],
+      actions: baseActions,
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const withR = runCombatSimulation({
+      allSlots: [aatrox, seraphine, enemy],
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6],
+      actions: [
+        ...baseActions.slice(0, 4),
+        { id: 'a-r', actorSlotId: 1, action: 'R', targetSlotIds: [1], timestamp: 0.8 },
+        baseActions[4]!,
+      ],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const healWithoutR =
+      withoutR.events.find((e) => e.actorSlotId === 2 && e.action === 'W' && e.targetSlotId === 1)
+        ?.healAmount ?? 0
+    const healWithR =
+      withR.events.find((e) => e.actorSlotId === 2 && e.action === 'W' && e.targetSlotId === 1)
+        ?.healAmount ?? 0
+
+    expect(healWithoutR).toBeGreaterThan(0)
+    expect(healWithR).toBeGreaterThan(healWithoutR)
+    expect(healWithR / healWithoutR).toBeCloseTo(1.45, 1)
+  })
+
+  it('applies Garen E armor shred to Jarvan IV Martial Cadence physical damage', () => {
+    const buffs = createDefaultSideBuffs()
+    const jarvan = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'JUNGLE',
+      champion: jarvanChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    const garen = buildDraftSlot({
+      slotId: 2,
+      side: 'blue',
+      role: 'TOP',
+      champion: garenChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemIds: ['3075', '3083', '3084'], // High armor + high HP so shred outweighs E damage
+      itemsMap: items,
+    })
+
+    const withoutShred = runCombatSimulation({
+      allSlots: [jarvan, garen, target],
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'j-aa', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 }],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const withShred = runCombatSimulation({
+      allSlots: [jarvan, garen, target],
+      activeBlueSlotIds: [1, 2],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'g-e', actorSlotId: 2, action: 'E', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'j-aa', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+      ],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const dmgWithoutShred =
+      withoutShred.events.find(
+        (e) => e.actorSlotId === 1 && e.action === '⚔️ Martial Cadence' && e.targetSlotId === 6,
+      )?.amount ?? 0
+    const dmgWithShred =
+      withShred.events.find(
+        (e) => e.actorSlotId === 1 && e.action === '⚔️ Martial Cadence' && e.targetSlotId === 6,
+      )?.amount ?? 0
+
+    expect(dmgWithoutShred).toBeGreaterThan(0)
+    expect(dmgWithShred).toBeGreaterThan(dmgWithoutShred)
+  })
+
+  it('Garen W (Courage) grants 30% damage reduction for 4s and a temporary shield (65-145 + 18% bonus HP) for 0.75s', () => {
+    const buffs = createDefaultSideBuffs()
+    const garen: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: garenChamp,
+        level: 13,
+        itemIds: ['3068'], // Sunfire Aegis for bonus HP
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 1, r: 2 },
+    }
+    const attacker = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    // Baseline: Darius hits Garen without W
+    const baseline = runCombatSimulation({
+      allSlots: [garen, attacker],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'd_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 0.5 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const hpLostBaseline =
+      baseline.championResults[1]!.initialHp - baseline.championResults[1]!.currentHp
+
+    // With Garen W at t=0.0: Darius AA at t=0.5 (both 30% DR and shield active)
+    const duringShield = runCombatSimulation({
+      allSlots: [garen, attacker],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'g_w', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'd_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 0.5 },
+      ],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const wEvent = duringShield.events.find((e) => e.actorSlotId === 1 && e.action === 'W')
+    expect(wEvent?.dmgType).toBe('shield')
+    expect(wEvent?.shieldAmount ?? 0).toBeGreaterThan(145)
+    const hpLostDuringShield =
+      duringShield.championResults[1]!.initialHp - duringShield.championResults[1]!.currentHp
+    expect(hpLostDuringShield).toBeLessThan(hpLostBaseline)
+
+    // After shield expires (t=1.5, > 0.75s) but DR still active (<= 4.0s): ~30% less HP lost
+    const duringDrOnly = runCombatSimulation({
+      allSlots: [garen, attacker],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'g_w', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'd_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 1.5 },
+      ],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const hpLostDuringDrOnly =
+      duringDrOnly.championResults[1]!.initialHp - duringDrOnly.championResults[1]!.currentHp
+    expect(hpLostDuringDrOnly).toBeLessThan(hpLostBaseline)
+    expect(hpLostDuringDrOnly / hpLostBaseline).toBeCloseTo(0.7, 1)
+
+    // After DR expires (t=5.0, > 4.0s): HP lost returns to baseline
+    const afterExpiry = runCombatSimulation({
+      allSlots: [garen, attacker],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'g_w', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 'd_aa', actorSlotId: 6, action: 'AA', targetSlotIds: [1], timestamp: 5.0 },
+      ],
+      duration: 6.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const hpLostAfterExpiry =
+      afterExpiry.championResults[1]!.initialHp - afterExpiry.championResults[1]!.currentHp
+    expect(hpLostAfterExpiry).toBe(hpLostBaseline)
+  })
+
+  it('Garen Q (Decisive Strike) deals empowered physical AA damage scaling by Q rank (30-150 + 150% Total AD)', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeGaren = (qRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: garenChamp,
+        level: 11,
+        itemsMap: items,
+      }),
+      spellRanks: { q: qRank, w: 1, e: 1, r: 2 },
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 11,
+      itemsMap: items,
+    })
+
+    const runAction = (qRank: number, action: 'AA' | 'Q') => {
+      const res = runCombatSimulation({
+        allSlots: [makeGaren(qRank), target],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions: [{ id: 'a1', actorSlotId: 1, action, targetSlotIds: [6], timestamp: 0.0 }],
+        duration: 1.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+      const ev = res.events.find((e) => e.actorSlotId === 1 && e.action === action)
+      return { amount: ev?.amount ?? 0, dmgType: ev?.dmgType }
+    }
+
+    const aaRes = runAction(1, 'AA')
+    const qRank1 = runAction(1, 'Q')
+    const qRank5 = runAction(5, 'Q')
+
+    expect(qRank1.dmgType).toBe('physical')
+    expect(qRank1.amount).toBeGreaterThan(aaRes.amount)
+    expect(qRank5.amount).toBeGreaterThan(qRank1.amount)
+  })
+
+  it('Cassiopeia E (Twin Fang) deals bonus magic damage (+20-120 + 60% AP) and heals when target is poisoned', () => {
+    const buffs = createDefaultSideBuffs()
+    const cassiopeia: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'MID',
+        champion: cassiopeiaChamp,
+        level: 13,
+        itemIds: ['3089'], // Rabadon's Deathcap for high AP
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: 5, r: 2 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    // Unpoisoned E
+    const unpoisoned = runCombatSimulation({
+      allSlots: [cassiopeia, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'm_q', actorSlotId: 6, action: 'Q', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'c_e', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.5 },
+      ],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const eUnpoisonedDmg =
+      unpoisoned.events.find((e) => e.actorSlotId === 1 && e.action === 'E')?.amount ?? 0
+    const cassHpUnpoisoned = unpoisoned.championResults[1]!.currentHp
+
+    // Poisoned E (after Q applies cassiopeia_poison)
+    const poisoned = runCombatSimulation({
+      allSlots: [cassiopeia, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 'm_q', actorSlotId: 6, action: 'Q', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'c_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.2 },
+        { id: 'c_e', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.5 },
+      ],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const ePoisonedDmg =
+      poisoned.events.find((e) => e.actorSlotId === 1 && e.action === 'E')?.amount ?? 0
+    const cassHpPoisoned = poisoned.championResults[1]!.currentHp
+
+    expect(eUnpoisonedDmg).toBeGreaterThan(0)
+    expect(ePoisonedDmg).toBeGreaterThan(eUnpoisonedDmg)
+    expect(cassHpPoisoned).toBeGreaterThan(cassHpUnpoisoned)
+  })
+
+  it('Ahri W (Fox-Fire) applies 3-flame single-target multi-hit (1.6x single-flame magic damage)', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeAhri = (wRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'MID',
+        champion: ahriChamp,
+        level: 13,
+        itemIds: ['3089'], // Rabadon's Deathcap
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: wRank, e: 1, r: 2 },
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'MID',
+      champion: luxChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    const ahriRank5 = makeAhri(5)
+    const res = runCombatSimulation({
+      allSlots: [ahriRank5, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'a_w', actorSlotId: 1, action: 'W', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const wEvent = res.events.find((e) => e.actorSlotId === 1 && e.action === 'W')
+    expect(wEvent?.dmgType).toBe('magic')
+
+    const ahriAp = calculateStats(ahriRank5)?.ap?.total ?? 0
+    const targetMr = Math.round(calculateStats(target)?.mr?.total ?? 30)
+    const expectedRaw = (120 + ahriAp * 0.4) * 1.6
+    const expectedMitigated = Math.round(expectedRaw * (100 / (100 + targetMr)))
+
+    expect(wEvent?.amount ?? 0).toBeCloseTo(expectedMitigated, -1)
+    expect(allBadges(res)).toContain('🦊 Fox-Fire (3x Flames)')
   })
 })

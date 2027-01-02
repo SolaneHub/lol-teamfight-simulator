@@ -2,9 +2,17 @@ import { calculateElderBurn, calculateRedBuffBurn } from '@/engine/formulas/mons
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
 import { computeMitigationMultiplier } from '@/engine/mitigation'
 import {
+  applyCassiopeiaTwinFangHeal,
+  applyGarenArmorShred,
   applySeraphineEchoHit,
+  getAatroxWorldEnderAdMultiplier,
+  getDariusPassiveArmorPenPct,
+  getTargetExtraArmorShredPct,
   handleAatroxPreCast,
   handleChampionAutoAttackOnHit,
+  handleGarenPreCast,
+  handleJinxPreCast,
+  handleRivenPreCast,
   handleSeraphinePreCast,
 } from './championOverrides'
 import { applyDamageToTarget } from './damagePipeline'
@@ -47,8 +55,22 @@ export function executeChampionAction(
   const hasLastStand = actor.runeFlags['hasLastStand'] === true
   const hasCutDown = actor.runeFlags['hasCutDown'] === true
 
-  // Aatrox sequence tracking & passive cooldown reduction on abilities
-  const aatroxQSeq = handleAatroxPreCast(actor, action)
+  // Aatrox sequence tracking, passive cooldown reduction & World Ender (R) self-buff
+  const { aatroxQSeq, handled: aatroxHandled } = handleAatroxPreCast(
+    ctx,
+    actor,
+    action,
+    currentTime,
+  )
+  if (aatroxHandled) {
+    return
+  }
+
+  // Apply Aatrox World Ender (+20/32.5/45% Total AD) if active
+  const aatroxAdMult = getAatroxWorldEnderAdMultiplier(actor, currentTime)
+  const effectiveAd = aatroxAdMult > 1 ? Math.round(actorStats.ad * aatroxAdMult) : actorStats.ad
+  const effectiveActorStats = aatroxAdMult > 1 ? { ...actorStats, ad: effectiveAd } : actorStats
+  const dariusPassiveArmorPen = getDariusPassiveArmorPenPct(actor)
 
   // Seraphine Stage Presence & W (Surround Sound)
   const { isEchoCast, handled } = handleSeraphinePreCast(
@@ -59,6 +81,24 @@ export function executeChampionAction(
     currentTime,
   )
   if (handled) {
+    return
+  }
+
+  // Riven Runic Blade stack generation & E (Valor) temporary shield
+  const { handled: rivenHandled } = handleRivenPreCast(ctx, actor, actorStats, action, currentTime)
+  if (rivenHandled) {
+    return
+  }
+
+  // Garen W (Courage: 30% DR for 4s + temporary shield for 0.75s)
+  const { handled: garenHandled } = handleGarenPreCast(ctx, actor, actorStats, action, currentTime)
+  if (garenHandled) {
+    return
+  }
+
+  // Jinx Q (Switcheroo! — Fishbones toggle)
+  const { handled: jinxHandled } = handleJinxPreCast(ctx, actor, action, currentTime)
+  if (jinxHandled) {
     return
   }
 
@@ -134,6 +174,26 @@ export function executeChampionAction(
       }
 
       const isBloodsongActive = (actor.bloodsongActiveTargets[target.slotId] ?? 0) > currentTime
+      const extraArmorShredPct = getTargetExtraArmorShredPct(target, currentTime)
+      const isTargetAblaze =
+        actor.slot.champion?.id === 'Brand' &&
+        action === 'W' &&
+        target.activeDoTs.some(
+          (d) =>
+            d.type === 'brand_blaze' && d.sourceSlotId === actor.slotId && d.remainingDuration > 0,
+        )
+      const isJinxFishbones =
+        actor.slot.champion?.id === 'Jinx' && action === 'AA' && actor.jinxFishbonesActive === true
+      const isTargetPoisoned =
+        actor.slot.champion?.id === 'Cassiopeia' &&
+        action === 'E' &&
+        target.activeDoTs.some(
+          (d) =>
+            (d.type === 'cassiopeia_poison' ||
+              d.type === 'teemo_poison' ||
+              d.type === 'twitch_venom') &&
+            d.remainingDuration > 0,
+        )
 
       // Calculate spell / attack damage via spellCalculatorService
       const spellRes = calculateSpellDamage({
@@ -141,7 +201,7 @@ export function executeChampionAction(
         action,
         ...(actor.slot.spellRanks === undefined ? {} : { spellRanks: actor.slot.spellRanks }),
         attacker: {
-          ad: actorStats.ad,
+          ad: effectiveAd,
           baseAd: actorStats.baseAd,
           ap: actorStats.ap,
           crit: actorStats.crit,
@@ -154,7 +214,7 @@ export function executeChampionAction(
           magicPenPercent: actorStats.magicPenPercent,
           magicPenFlat: actorStats.magicPenFlat,
           adaptiveType:
-            actorStats.ap > Math.max(0, actorStats.ad - actorStats.baseAd) ||
+            actorStats.ap > Math.max(0, effectiveAd - actorStats.baseAd) ||
             actor.slot.champion?.tags?.includes('Mage')
               ? 'AP'
               : 'AD',
@@ -175,9 +235,13 @@ export function executeChampionAction(
               : 0),
           blackCleaverStacks: target.blackCleaverStacks,
           vileDecayStacks: target.vileDecayStacks,
+          ...(extraArmorShredPct > 0 ? { extraArmorShredPct } : {}),
         },
         options: {
           aatroxQSeq,
+          ...(isTargetAblaze ? { isTargetAblaze: true } : {}),
+          ...(isTargetPoisoned ? { isTargetPoisoned: true } : {}),
+          ...(isJinxFishbones ? { isJinxFishbones: true } : {}),
           hasAbyssalMask: actorStats.itemPassives.hasAbyssalMask,
           hasCoupDeGrace,
           hasLastStand,
@@ -189,6 +253,26 @@ export function executeChampionAction(
           hasBloodsong: Boolean(isBloodsongActive),
         },
       })
+
+      if (isTargetAblaze) {
+        badges.push('🔥 Ablaze (+25%)')
+      }
+      if (isJinxFishbones) {
+        badges.push('🚀 Fishbones (+10% AD)')
+      }
+      if (actor.slot.champion?.id === 'Darius' && action === 'W') {
+        badges.push('🪓 Crippling Strike')
+      }
+      if (actor.slot.champion?.id === 'Garen' && action === 'Q') {
+        badges.push('⚔️ Decisive Strike')
+      }
+      if (isTargetPoisoned) {
+        badges.push('🐍 Poisoned Twin Fang')
+        applyCassiopeiaTwinFangHeal(actor, effectiveActorStats, currentTime, badges)
+      }
+      if (actor.slot.champion?.id === 'Ahri' && action === 'W') {
+        badges.push('🦊 Fox-Fire (3x Flames)')
+      }
 
       if (isAbility && shojinMultiplier > 1) {
         badges.push(`Shojin (+${Math.round((shojinMultiplier - 1) * 100)}%)`)
@@ -219,11 +303,14 @@ export function executeChampionAction(
         finalHitDmg = Math.round(finalHitDmg * 1.08)
       }
 
+      const combinedArmorShred =
+        1 - (1 - target.blackCleaverStacks * 0.05) * (1 - extraArmorShredPct)
+      const combinedArmorPen = 1 - (1 - actorStats.armorPen / 100) * (1 - dariusPassiveArmorPen)
       const physMult = computeMitigationMultiplier(
         target.baseArmor,
         0,
-        target.blackCleaverStacks * 0.05,
-        actorStats.armorPen / 100,
+        combinedArmorShred,
+        combinedArmorPen,
         actorStats.lethality,
       )
       const magicMult = computeMitigationMultiplier(
@@ -239,7 +326,7 @@ export function executeChampionAction(
         ctx,
         actor,
         target,
-        actorStats,
+        effectiveActorStats,
         action,
         isAbility,
         isMelee,
@@ -258,7 +345,7 @@ export function executeChampionAction(
         ctx,
         actor,
         target,
-        actorStats,
+        effectiveActorStats,
         action,
         isAbility,
         currentTime,
@@ -277,6 +364,12 @@ export function executeChampionAction(
 
       // Seraphine Stage Presence (Echo): second cast is combined into this single action
       totalHitDmg += applySeraphineEchoHit(actor, target, actorStats, action, isEcho, finalHitDmg)
+
+      // Garen E (Judgment): applies -25% armor shred for 6s
+      if (actor.slot.champion?.id === 'Garen' && action === 'E') {
+        applyGarenArmorShred(target, currentTime)
+        badges.push('🛡️ Armor Shred (-25%)')
+      }
 
       applyDamageToTarget(
         ctx,
@@ -590,6 +683,6 @@ export function executeChampionAction(
   executeCastOnTargets(isEchoCast)
 
   if (action === 'AA') {
-    handleChampionAutoAttackOnHit(ctx, actor, finalTargets[0], actorStats, currentTime)
+    handleChampionAutoAttackOnHit(ctx, actor, finalTargets[0], effectiveActorStats, currentTime)
   }
 }

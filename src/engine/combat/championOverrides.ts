@@ -1,15 +1,130 @@
 import { calculateSpellDamage } from '@/engine/formulas/spellCalculatorService'
 import { computeMitigationMultiplier } from '@/engine/mitigation'
-import { applyDamageToTarget } from './damagePipeline'
+import {
+  applyDamageToTarget,
+  getAatroxWorldEnderAdMultiplier,
+  getIncomingHealMultiplier,
+  setAatroxWorldEnderBuff,
+  setGarenWState,
+} from './damagePipeline'
 import type { getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
 type LiveStats = ReturnType<typeof getLiveStats>
 
+const AATROX_R_AD_PCT = [0.2, 0.325, 0.45] as const
+const AATROX_R_HEAL_AMP_PCT = [0.25, 0.35, 0.45] as const
+const DARIUS_E_ARMOR_PEN_PCT = [0.2, 0.25, 0.3, 0.35, 0.4] as const
+const RIVEN_E_BASE_SHIELD = [70, 95, 120, 145, 170] as const
+const GAREN_W_BASE_SHIELD = [65, 85, 105, 125, 145] as const
+const CASSIOPEIA_E_HEAL_AP_RATIO = [0.1, 0.115, 0.13, 0.145, 0.16] as const
+
+export { getAatroxWorldEnderAdMultiplier, getIncomingHealMultiplier }
+
+export function getDariusPassiveArmorPenPct(actor: InternalParticipantState): number {
+  if (actor.slot.champion?.id !== 'Darius') {
+    return 0
+  }
+  const eRank =
+    actor.slot.spellRanks?.e ??
+    (actor.level >= 18 ? 5 : Math.max(1, Math.min(5, Math.ceil(actor.level / 3))))
+  if (eRank <= 0) {
+    return 0
+  }
+  return DARIUS_E_ARMOR_PEN_PCT[Math.min(5, eRank) - 1] ?? 0.2
+}
+
+export function applyGarenArmorShred(target: InternalParticipantState, currentTime: number): void {
+  target.garenArmorShredEndTime = currentTime + 6.0
+  target.garenArmorShredPct = 0.25
+}
+
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
+export function handleGarenPreCast(
+  ctx: SimulationContext,
+  actor: InternalParticipantState,
+  actorStats: LiveStats,
+  action: 'Q' | 'W' | 'E' | 'R' | 'P' | 'AA',
+  currentTime: number,
+): { handled: boolean } {
+  if (actor.slot.champion?.id !== 'Garen' || action !== 'W') {
+    return { handled: false }
+  }
+
+  const wRank =
+    actor.slot.spellRanks?.w ??
+    (actor.level >= 13 ? 5 : Math.max(1, Math.min(5, Math.ceil(actor.level / 3))))
+  const clampedRank = Math.max(1, Math.min(5, wRank))
+  const baseShield = GAREN_W_BASE_SHIELD[clampedRank - 1] ?? 65
+  const bonusHp = Math.max(0, actor.maxHp - actor.baseHp)
+  const healShieldMult = 1 + (actorStats.healShieldPower || 0) / 100
+  const shieldAmt = Math.round((baseShield + bonusHp * 0.18) * healShieldMult)
+
+  setGarenWState(actor, currentTime + 4.0, 0.3, shieldAmt, currentTime + 0.75)
+
+  ctx.events.push({
+    timestamp: Math.round(currentTime * 10) / 10,
+    actorSlotId: actor.slotId,
+    actorName: actor.championName,
+    actorSide: actor.side,
+    action: 'W',
+    targetSlotId: actor.slotId,
+    targetName: actor.championName,
+    targetSide: actor.side,
+    amount: shieldAmt,
+    dmgType: 'shield',
+    shieldAmount: shieldAmt,
+    isDot: false,
+    remainingHp: actor.currentHp,
+    remainingShield: actor.currentShield,
+    isKo: false,
+    badges: [`🛡️ Courage (-30% DMG 4s, +${shieldAmt} Shield 0.75s)`],
+  })
+  return { handled: true }
+}
+
+export function applyCassiopeiaTwinFangHeal(
+  actor: InternalParticipantState,
+  actorStats: LiveStats,
+  currentTime: number,
+  badges: string[],
+): void {
+  const eRank =
+    actor.slot.spellRanks?.e ??
+    (actor.level >= 18 ? 5 : Math.max(1, Math.min(5, Math.ceil(actor.level / 3))))
+  const clampedRank = Math.max(1, Math.min(5, eRank))
+  const apRatio = CASSIOPEIA_E_HEAL_AP_RATIO[clampedRank - 1] ?? 0.1
+  const healShieldMult = 1 + (actorStats.healShieldPower || 0) / 100
+  const gwMult = actor.grievousWoundsDuration && actor.grievousWoundsDuration > 0 ? 0.6 : 1.0
+  const healAmt = Math.round(
+    actorStats.ap *
+      apRatio *
+      healShieldMult *
+      gwMult *
+      getIncomingHealMultiplier(actor, currentTime),
+  )
+  if (healAmt > 0) {
+    actor.currentHp = Math.min(actor.maxHp, actor.currentHp + healAmt)
+    badges.push(`💚 Twin Fang Heal (+${healAmt})`)
+  }
+}
+
+export function getTargetExtraArmorShredPct(
+  target: InternalParticipantState,
+  currentTime: number,
+): number {
+  if (target.garenArmorShredEndTime !== undefined && currentTime <= target.garenArmorShredEndTime) {
+    return target.garenArmorShredPct ?? 0
+  }
+  return 0
+}
+
 export function handleAatroxPreCast(
+  ctx: SimulationContext,
   actor: InternalParticipantState,
   action: 'Q' | 'W' | 'E' | 'R' | 'P' | 'AA',
-): number {
+  currentTime: number,
+): { aatroxQSeq: number; handled: boolean } {
   let aatroxQSeq = 1
   if (actor.slot.champion?.id === 'Aatrox') {
     if (action === 'Q') {
@@ -19,8 +134,124 @@ export function handleAatroxPreCast(
     if (action === 'Q' || action === 'W' || action === 'E' || action === 'R') {
       actor.aatroxPassiveCooldown = Math.max(0, (actor.aatroxPassiveCooldown || 0) - 2.0)
     }
+    if (action === 'R') {
+      const rRank = actor.slot.spellRanks?.r || (actor.level >= 16 ? 3 : actor.level >= 11 ? 2 : 1)
+      const clampedRank = Math.max(1, Math.min(3, rRank))
+      const adPct = AATROX_R_AD_PCT[clampedRank - 1] ?? 0.2
+      const healAmpPct = AATROX_R_HEAL_AMP_PCT[clampedRank - 1] ?? 0.25
+      setAatroxWorldEnderBuff(actor, currentTime + 10.0, adPct, healAmpPct)
+      ctx.events.push({
+        timestamp: Math.round(currentTime * 10) / 10,
+        actorSlotId: actor.slotId,
+        actorName: actor.championName,
+        actorSide: actor.side,
+        action: 'R',
+        targetSlotId: actor.slotId,
+        targetName: actor.championName,
+        targetSide: actor.side,
+        amount: 0,
+        dmgType: 'heal',
+        isDot: false,
+        remainingHp: actor.currentHp,
+        remainingShield: actor.currentShield,
+        isKo: false,
+        badges: [
+          `🩸 World Ender (+${Math.round(adPct * 1000) / 10}% AD, +${Math.round(healAmpPct * 100)}% Heal)`,
+        ],
+      })
+      return { aatroxQSeq, handled: true }
+    }
   }
-  return aatroxQSeq
+  return { aatroxQSeq, handled: false }
+}
+
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
+export function handleRivenPreCast(
+  ctx: SimulationContext,
+  actor: InternalParticipantState,
+  actorStats: LiveStats,
+  action: 'Q' | 'W' | 'E' | 'R' | 'P' | 'AA',
+  currentTime: number,
+): { handled: boolean } {
+  if (actor.slot.champion?.id !== 'Riven') {
+    return { handled: false }
+  }
+
+  if (action === 'Q' || action === 'W' || action === 'E' || action === 'R') {
+    actor.rivenPassiveStacks = Math.min(3, (actor.rivenPassiveStacks || 0) + 1)
+  }
+
+  if (action === 'E') {
+    const eRank =
+      actor.slot.spellRanks?.e ??
+      (actor.level >= 18 ? 5 : Math.max(1, Math.min(5, Math.ceil(actor.level / 3))))
+    const clampedRank = Math.max(1, Math.min(5, eRank))
+    const baseShield = RIVEN_E_BASE_SHIELD[clampedRank - 1] ?? 70
+    const bonusAd = Math.max(0, actorStats.ad - actorStats.baseAd)
+    const healShieldMult = 1 + (actorStats.healShieldPower || 0) / 100
+    const shieldAmt = Math.round((baseShield + bonusAd * 1.1) * healShieldMult)
+
+    if (actor.rivenShieldAmount && actor.rivenShieldAmount > 0) {
+      actor.currentShield = Math.max(0, actor.currentShield - actor.rivenShieldAmount)
+    }
+    actor.currentShield += shieldAmt
+    actor.rivenShieldAmount = shieldAmt
+    actor.rivenShieldEndTime = currentTime + 1.5
+    actor.shieldBashReady = true
+
+    ctx.events.push({
+      timestamp: Math.round(currentTime * 10) / 10,
+      actorSlotId: actor.slotId,
+      actorName: actor.championName,
+      actorSide: actor.side,
+      action: 'E',
+      targetSlotId: actor.slotId,
+      targetName: actor.championName,
+      targetSide: actor.side,
+      amount: shieldAmt,
+      dmgType: 'shield',
+      shieldAmount: shieldAmt,
+      isDot: false,
+      remainingHp: actor.currentHp,
+      remainingShield: actor.currentShield,
+      isKo: false,
+      badges: [`🛡️ Valor (+${shieldAmt} Shield, 1.5s)`],
+    })
+    return { handled: true }
+  }
+
+  return { handled: false }
+}
+
+export function handleJinxPreCast(
+  ctx: SimulationContext,
+  actor: InternalParticipantState,
+  action: 'Q' | 'W' | 'E' | 'R' | 'P' | 'AA',
+  currentTime: number,
+): { handled: boolean } {
+  if (actor.slot.champion?.id !== 'Jinx' || action !== 'Q') {
+    return { handled: false }
+  }
+
+  actor.jinxFishbonesActive = !actor.jinxFishbonesActive
+  ctx.events.push({
+    timestamp: Math.round(currentTime * 10) / 10,
+    actorSlotId: actor.slotId,
+    actorName: actor.championName,
+    actorSide: actor.side,
+    action: 'Q',
+    targetSlotId: actor.slotId,
+    targetName: actor.championName,
+    targetSide: actor.side,
+    amount: 0,
+    dmgType: 'heal',
+    isDot: false,
+    remainingHp: actor.currentHp,
+    remainingShield: actor.currentShield,
+    isKo: false,
+    badges: [actor.jinxFishbonesActive ? '🚀 Fishbones ON (+10% AD)' : '🔫 Pow-Pow (Minigun)'],
+  })
+  return { handled: true }
 }
 
 // biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
@@ -72,7 +303,9 @@ export function handleSeraphinePreCast(
         if (shouldHeal) {
           const missingHp = Math.max(0, ally.maxHp - ally.currentHp)
           const missingHeal = missingHp * missingHpRate
-          finalHeal = Math.round(missingHeal * healShieldMult * echoMult)
+          finalHeal = Math.round(
+            missingHeal * healShieldMult * echoMult * getIncomingHealMultiplier(ally, currentTime),
+          )
           const actualHeal = Math.min(ally.maxHp - ally.currentHp, finalHeal)
           ally.currentHp += actualHeal
         }
@@ -150,10 +383,12 @@ export function handleChampionAutoAttackOnHit(
     const nextReady = actor.jarvanPassiveCooldowns[primaryTarget.slotId] || 0
     if (currentTime >= nextReady) {
       actor.jarvanPassiveCooldowns[primaryTarget.slotId] = currentTime + 6.0
+      const extraShred = getTargetExtraArmorShredPct(primaryTarget, currentTime)
+      const combinedShred = 1 - (1 - primaryTarget.blackCleaverStacks * 0.05) * (1 - extraShred)
       const physMult = computeMitigationMultiplier(
         primaryTarget.baseArmor,
         0,
-        primaryTarget.blackCleaverStacks * 0.05,
+        combinedShred,
         actorStats.armorPen / 100,
         actorStats.lethality,
       )
@@ -182,10 +417,12 @@ export function handleChampionAutoAttackOnHit(
       actor.aatroxPassiveCooldown = currentTime + 15.0
       const hpPct = 0.04 + (actor.level - 1) * 0.0047
       const bonusRaw = primaryTarget.maxHp * hpPct
+      const extraShred = getTargetExtraArmorShredPct(primaryTarget, currentTime)
+      const combinedShred = 1 - (1 - primaryTarget.blackCleaverStacks * 0.05) * (1 - extraShred)
       const physMult = computeMitigationMultiplier(
         primaryTarget.baseArmor,
         0,
-        primaryTarget.blackCleaverStacks * 0.05,
+        combinedShred,
         actorStats.armorPen / 100,
         actorStats.lethality,
       )
@@ -202,9 +439,39 @@ export function handleChampionAutoAttackOnHit(
           false,
           [`🗡️ ${Math.round(hpPct * 100)}% Max HP`],
         )
-        const healAmt = Math.round(bonusDmg * 0.8)
+        const healAmt = Math.round(bonusDmg * 0.8 * getIncomingHealMultiplier(actor, currentTime))
         actor.currentHp = Math.min(actor.maxHp, actor.currentHp + healAmt)
       }
+    }
+  }
+
+  // Riven Runic Blade On-Hit on AA (consumes 1 stack for 30%-60% Total AD bonus physical damage)
+  if (actor.slot.champion?.id === 'Riven' && (actor.rivenPassiveStacks || 0) > 0) {
+    actor.rivenPassiveStacks = (actor.rivenPassiveStacks || 0) - 1
+    const pct = 0.3 + (actor.level - 1) * (0.3 / 17)
+    const bonusRaw = actorStats.ad * pct
+    const extraShred = getTargetExtraArmorShredPct(primaryTarget, currentTime)
+    const combinedShred = 1 - (1 - primaryTarget.blackCleaverStacks * 0.05) * (1 - extraShred)
+    const physMult = computeMitigationMultiplier(
+      primaryTarget.baseArmor,
+      0,
+      combinedShred,
+      actorStats.armorPen / 100,
+      actorStats.lethality,
+    )
+    const bonusDmg = Math.round(bonusRaw * physMult)
+    if (bonusDmg > 0) {
+      applyDamageToTarget(
+        ctx,
+        actor,
+        primaryTarget,
+        bonusDmg,
+        'physical',
+        '⚔️ Runic Blade',
+        currentTime,
+        false,
+        [`⚔️ Runic Blade (${Math.round(pct * 100)}% AD)`],
+      )
     }
   }
 }

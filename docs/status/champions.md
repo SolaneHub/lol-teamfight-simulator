@@ -25,9 +25,9 @@ Every champion is broken down by their **Passive (P)** and each individual abili
 
 | Category                        | Champions Count | Implemented Abilities / Passives | Backlog Abilities / Passives | Total Monitored |
 | :------------------------------ | :-------------: | :------------------------------: | :--------------------------: | :-------------: |
-| **Implemented / Tested Roster** |       18        |                25                |              65              |       90        |
+| **Implemented / Tested Roster** |       18        |                37                |              53              |       90        |
 | **Untested / Backlog Roster**   |       155       |                0                 |             775              |       775       |
-| **TOTAL**                       |     **173**     |              **25**              |           **840**            |     **865**     |
+| **TOTAL**                       |     **173**     |              **37**              |           **828**            |     **865**     |
 
 ---
 
@@ -51,7 +51,7 @@ _Test Suite: tests/harness/catalog-sweep.test.ts, spell-calculator.test.ts, comb
 - [x] **Q: The Darkin Blade** — 3-cast sequence with sweetspot 1.6x multiplier & progressive scaling
 - [ ] **W: Infernal Chains** — Slow tether pull effect pending
 - [ ] **E: Umbral Dash** — Passive omnivamp & dash reset pending
-- [ ] **R: World Ender** — Bonus AD & increased healing self-buff pending
+- [x] **R: World Ender** — Temporary self-buff (+20%/32.5%/45% Total AD & +25%/35%/45% incoming healing amplification for 10s)
 
 ### **Jarvan IV** (Jungle) — 🟢 Fully Implemented
 
@@ -69,8 +69,8 @@ _Test Suite: combat-simulation.test.ts_
 
 - [x] **Passive: Hemorrhage** — 1–5 stack physical bleed DoT & Noxian Might (+bonus AD)
 - [x] **Q: Decimate** — Outer blade hit amplification & healing logic
-- [ ] **W: Crippling Strike** — Empowered auto-attack reset pending
-- [ ] **E: Apprehend** — Passive armor penetration scaling pending
+- [x] **W: Crippling Strike** — Empowered physical auto-attack (140%/145%/150%/155%/160% Total AD) applying 1 Hemorrhage stack
+- [x] **E: Apprehend** — Passive percent armor penetration scaling (+20%/25%/30%/35%/40% per E rank)
 - [x] **R: Noxian Guillotine** — True damage execute scaling per Hemorrhage stack
 
 ### **Garen** (Top) — 🟡 Partially Implemented
@@ -78,9 +78,9 @@ _Test Suite: combat-simulation.test.ts_
 _Test Suite: spell-calculator.test.ts, combat-simulation.test.ts_
 
 - [ ] **Passive: Perseverance** — Out-of-combat HP regeneration passive pending
-- [ ] **Q: Decisive Strike** — Movement speed & silence auto-attack pending
-- [ ] **W: Courage** — Passive resists & damage reduction shield pending
-- [ ] **E: Judgment** — Armor shred spin tick scaling pending
+- [x] **Q: Decisive Strike** — Empowered physical auto-attack adding bonus damage per rank (30/60/90/120/150 + 50% Total AD)
+- [x] **W: Courage** — Activates 30% damage reduction for 4s and temporary shield (65/85/105/125/145 + 18% Bonus HP for 0.75s)
+- [x] **E: Judgment** — Applies -25% armor shred for 6s on target
 - [x] **R: Demacian Justice** — True damage execute scaling with 25% / 30% / 35% target missing HP
 
 ### **Veigar** (Mid) — 🟡 Partially Implemented
@@ -98,7 +98,7 @@ _Test Suite: spell-calculator.test.ts_
 _Test Suite: spell-calculator.test.ts, tests/harness/catalog-sweep.test.ts_
 
 - [ ] **Passive: Get Excited!** — Attack speed & movement speed steroid on takedown pending
-- [ ] **Q: Switcheroo!** — Minigun attack speed ramp / Fishbones AoE mana cost pending
+- [x] **Q: Switcheroo!** — Fishbones toggle state applying +10% Total AD bonus damage on subsequent auto-attacks
 - [ ] **W: Zap!** — Zap physical damage & slow pending
 - [ ] **E: Flame Chompers!** — Flame Chompers root traps pending
 - [x] **R: Super Mega Death Rocket!** — Base damage + 25% / 30% / 35% missing HP physical execute damage
@@ -117,10 +117,10 @@ _Test Suite: spell-calculator.test.ts_
 
 _Test Suite: spell-calculator.test.ts_
 
-- [ ] **Passive: Runic Blade** — Runic Blade passive charge auto-attack scaling pending
+- [x] **Passive: Runic Blade** — Stacks up to 3 on ability casts; next AA consumes 1 stack for 30%–60% Total AD bonus physical damage (level-scaled)
 - [ ] **Q: Broken Wings** — 3-cast sequence knockup pending
 - [ ] **W: Ki Burst** — AoE stun burst pending
-- [ ] **E: Valor** — AD-scaling dash shield pending
+- [x] **E: Valor** — Temporary self-shield (70/95/120/145/170 + 110% Bonus AD, 1.5s duration)
 - [x] **R: Blade of the Exile** — Wind Slash (R2) execute amplification (up to +200% bonus below 25% HP)
 
 ### **Brand** (Support / Mid) — 🟡 Partially Implemented
@@ -129,7 +129,7 @@ _Test Suite: combat-simulation.test.ts_
 
 - [x] **Passive: Blaze** — Stacking magic DoT and 3-stack explosive AoE detonation in combat engine
 - [ ] **Q: Sear** — Stun combo when ablaze pending
-- [ ] **W: Pillar of Flame** — 25% bonus damage when ablaze pending
+- [x] **W: Pillar of Flame** — +25% bonus damage when target is Ablaze
 - [ ] **E: Conflagration** — Spread bounce when ablaze pending
 - [ ] **R: Pyroclasm** — Multi-target bounce priority pending
 
@@ -150,7 +150,7 @@ _Test Suite: combat-simulation.test.ts_
 - [ ] **Passive: Serpentine Grace** — Movement speed per level (no boots) passive pending
 - [x] **Q: Noxious Blast** — Ticking poison magic damage DoT in combat simulation engine
 - [ ] **W: Miasma** — Grounded zone & slow pending
-- [ ] **E: Twin Fang** — Twin Fang amplified damage & heal on poisoned targets pending
+- [x] **E: Twin Fang** — Bonus magic damage (+20/45/70/95/120 + 60% AP) and AP-scaling heal on poisoned targets
 - [ ] **R: Petrifying Gaze** — Petrifying Gaze stun/slow cone pending
 
 ### **Twitch** (ADC) — 🟡 Partially Implemented
@@ -173,13 +173,13 @@ _Test Suite: combat-simulation.test.ts_
 - [x] **E: Malefic Visions** — Continuous ticking magic damage DoT in combat simulation engine
 - [ ] **R: Nether Grasp** — Nether Grasp suppression tether & null zone pending
 
-### **Ahri** (Mid) — 🔵 Baseline Tested
+### **Ahri** (Mid) — 🟡 Partially Implemented
 
-_Test Suite: tests/harness/catalog-sweep.test.ts_
+_Test Suite: tests/harness/catalog-sweep.test.ts, combat-simulation.test.ts_
 
 - [ ] **Passive: Essence Theft** — Essence Theft heal on takedown pending
 - [ ] **Q: Orb of Deception** — Orb return true damage pending
-- [ ] **W: Fox-Fire** — Fox-Fire homing flames pending
+- [x] **W: Fox-Fire** — 3-flame single-target multi-hit (100% + 30% + 30% = 1.6x total magic damage)
 - [ ] **E: Charm** — Charm CC & damage amplifier pending
 - [ ] **R: Spirit Rush** — Spirit Rush multi-dash recast pending
 
@@ -287,13 +287,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [x] **Q: The Darkin Blade** — 3-cast sequence with sweetspot 1.6x multiplier & progressive scaling
 - [ ] **W: Infernal Chains** — Slow tether pull effect pending
 - [ ] **E: Umbral Dash** — Passive omnivamp & dash reset pending
-- [ ] **R: World Ender** — Bonus AD & increased healing self-buff pending
+- [x] **R: World Ender** — Temporary self-buff (+20%/32.5%/45% Total AD & +25%/35%/45% incoming healing amplification for 10s)
 
-### **Ahri** (Mid) — 🔵 Baseline Tested
+### **Ahri** (Mid) — 🟡 Partially Implemented
 
 - [ ] **Passive: Essence Theft** — Essence Theft heal on takedown pending
 - [ ] **Q: Orb of Deception** — Orb return true damage pending
-- [ ] **W: Fox-Fire** — Fox-Fire homing flames pending
+- [x] **W: Fox-Fire** — 3-flame single-target multi-hit (100% + 30% + 30% = 1.6x total magic damage)
 - [ ] **E: Charm** — Charm CC & damage amplifier pending
 - [ ] **R: Spirit Rush** — Spirit Rush multi-dash recast pending
 
@@ -421,7 +421,7 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 
 - [x] **Passive: Blaze** — Stacking magic DoT and 3-stack explosive AoE detonation in combat engine
 - [ ] **Q: Sear** — Stun combo when ablaze pending
-- [ ] **W: Pillar of Flame** — 25% bonus damage when ablaze pending
+- [x] **W: Pillar of Flame** — +25% bonus damage when target is Ablaze
 - [ ] **E: Conflagration** — Spread bounce when ablaze pending
 - [ ] **R: Pyroclasm** — Multi-target bounce priority pending
 
@@ -462,7 +462,7 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **Passive: Serpentine Grace** — Movement speed per level (no boots) passive pending
 - [x] **Q: Noxious Blast** — Ticking poison magic damage DoT in combat simulation engine
 - [ ] **W: Miasma** — Grounded zone & slow pending
-- [ ] **E: Twin Fang** — Twin Fang amplified damage & heal on poisoned targets pending
+- [x] **E: Twin Fang** — Bonus magic damage (+20/45/70/95/120 + 60% AP) and AP-scaling heal on poisoned targets
 - [ ] **R: Petrifying Gaze** — Petrifying Gaze stun/slow cone pending
 
 ### **Cho'Gath** (Tank / Mage) — ⚪ In Backlog
@@ -485,8 +485,8 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 
 - [x] **Passive: Hemorrhage** — 1–5 stack physical bleed DoT & Noxian Might (+bonus AD)
 - [x] **Q: Decimate** — Outer blade hit amplification & healing logic
-- [ ] **W: Crippling Strike** — Empowered auto-attack reset pending
-- [ ] **E: Apprehend** — Passive armor penetration scaling pending
+- [x] **W: Crippling Strike** — Empowered physical auto-attack (140%/145%/150%/155%/160% Total AD) applying 1 Hemorrhage stack
+- [x] **E: Apprehend** — Passive percent armor penetration scaling (+20%/25%/30%/35%/40% per E rank)
 - [x] **R: Noxian Guillotine** — True damage execute scaling per Hemorrhage stack
 
 ### **Diana** (Fighter / Assassin) — ⚪ In Backlog
@@ -588,9 +588,9 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 ### **Garen** (Top) — 🟡 Partially Implemented
 
 - [ ] **Passive: Perseverance** — Out-of-combat HP regeneration passive pending
-- [ ] **Q: Decisive Strike** — Movement speed & silence auto-attack pending
-- [ ] **W: Courage** — Passive resists & damage reduction shield pending
-- [ ] **E: Judgment** — Armor shred spin tick scaling pending
+- [x] **Q: Decisive Strike** — Empowered physical auto-attack adding bonus damage per rank (30/60/90/120/150 + 50% Total AD)
+- [x] **W: Courage** — Activates 30% damage reduction for 4s and temporary shield (65/85/105/125/145 + 18% Bonus HP for 0.75s)
+- [x] **E: Judgment** — Applies -25% armor shred for 6s on target
 - [x] **R: Demacian Justice** — True damage execute scaling with 25% / 30% / 35% target missing HP
 
 ### **Gnar** (Fighter / Tank) — ⚪ In Backlog
@@ -716,7 +716,7 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 ### **Jinx** (ADC) — 🟡 Partially Implemented
 
 - [ ] **Passive: Get Excited!** — Attack speed & movement speed steroid on takedown pending
-- [ ] **Q: Switcheroo!** — Minigun attack speed ramp / Fishbones AoE mana cost pending
+- [x] **Q: Switcheroo!** — Fishbones toggle state applying +10% Total AD bonus damage on subsequent auto-attacks
 - [ ] **W: Zap!** — Zap physical damage & slow pending
 - [ ] **E: Flame Chompers!** — Flame Chompers root traps pending
 - [x] **R: Super Mega Death Rocket!** — Base damage + 25% / 30% / 35% missing HP physical execute damage
@@ -1171,10 +1171,10 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 
 ### **Riven** (Top) — 🟡 Partially Implemented
 
-- [ ] **Passive: Runic Blade** — Runic Blade passive charge auto-attack scaling pending
+- [x] **Passive: Runic Blade** — Stacks up to 3 on ability casts; next AA consumes 1 stack for 30%–60% Total AD bonus physical damage (level-scaled)
 - [ ] **Q: Broken Wings** — 3-cast sequence knockup pending
 - [ ] **W: Ki Burst** — AoE stun burst pending
-- [ ] **E: Valor** — AD-scaling dash shield pending
+- [x] **E: Valor** — Temporary self-shield (70/95/120/145/170 + 110% Bonus AD, 1.5s duration)
 - [x] **R: Blade of the Exile** — Wind Slash (R2) execute amplification (up to +200% bonus below 25% HP)
 
 ### **Rumble** (Fighter / Mage) — ⚪ In Backlog
