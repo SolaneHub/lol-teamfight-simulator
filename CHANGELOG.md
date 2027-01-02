@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2027-01-02
+
+### Added
+
+- **Combat Engine & Spell Formulas Expansion (+32 Abilities, 6 New Champions)**: Added Vayne (Q/W/E/R), Kog'Maw (Q/W/R), Syndra (Q/R), Fiora (Passive/Q/R), Kha'Zix (Passive/Q), and Kai'Sa (Passive/Q/W/R), and expanded existing roster mechanics for Akali (Passive/E), Riven (Q/R), Brand (E/R), Teemo (R), Malzahar (W/R), Zed (Q/W/E), Malphite (W/E/R), and Thresh (W/E/R), updating `docs/status/champions.md` to 24 implemented champions and 75 tested abilities.
+- **Combat Badge & DoT Icon Mapping**: Added DDragon icon/label mappings in `src/utils/calculatorDisplay.ts` for all new champion combat badges and DoT effects (`teemo_shroom`, `malzahar_null_zone`).
+- **Calculator & Study Views Loading/Empty States**: Added loading and empty-draft/empty-item banners in `CalculatorView.vue`, `AdcFirstItemStudyView.vue`, and `ArmorPenStudyView.vue` with navigation CTA back to the workshop.
+
+### Changed / Refactored
+
+- **CI & Dependencies**: Pinned GitHub Actions to commit SHAs and bumped `vite-plugin-pwa` (2.0.0), `actions/setup-dotnet` (6), and `actions/github-script` (9).
+
+### Testing
+
+- **Engine, UI, Harness & E2E Coverage**: Added unit/integration tests for the 32 new champion mechanics (`combat-simulation.test.ts`, `spell-calculator.test.ts`), new badge/status integration suite (`tests/ui/calculator-display.test.ts`), re-baselined golden scenario S7 in `tests/harness/golden-scenarios.test.ts`, and added Playwright E2E smoke tests for Calculator empty draft and Study Views loading/empty banners.
+
 ## [1.10.0] - 2027-01-02
 
 ### Added
