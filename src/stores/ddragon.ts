@@ -6,7 +6,6 @@ import { runeService } from '@/data/runeService'
 import type { Champion } from '@/types/champions'
 import type { Item } from '@/types/items'
 import type { RuneKeystone } from '@/types/runes'
-import { readStorage, writeStorage } from './persistence'
 
 const PATCH_VERSION_RE = /^\d+\.\d+\.\d+$/u
 
@@ -14,14 +13,11 @@ export const useDDragonStore = defineStore('ddragon', () => {
   const allChampions = ref<Champion[]>([])
   const allItems = ref<Item[]>([])
   const allRunes = ref<RuneKeystone[]>([])
-  const availablePatches = ref<string[]>([])
   const latestPatchVersion = ref<string>('')
-  const currentPatch = ref<string>(readStorage('selectedPatch') || 'latest')
   const isLoading = ref(false)
-  const isPatchLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const fetchAvailablePatches = async (): Promise<string[]> => {
+  const fetchLatestPatch = async (): Promise<string> => {
     // Offline-first: read local frozen patch from public/ddragon/latest.json
     try {
       const localRes = await fetch(`${import.meta.env.BASE_URL}ddragon/latest.json`)
@@ -30,15 +26,7 @@ export const useDDragonStore = defineStore('ddragon', () => {
         const localJson = (await localRes.json()) as { patch?: string }
         if (localJson.patch && PATCH_VERSION_RE.test(localJson.patch)) {
           latestPatchVersion.value = localJson.patch
-          availablePatches.value = ['latest']
-          if (
-            currentPatch.value === 'latest' ||
-            !availablePatches.value.includes(currentPatch.value)
-          ) {
-            currentPatch.value = 'latest'
-            writeStorage('selectedPatch', currentPatch.value)
-          }
-          return availablePatches.value
+          return localJson.patch
         }
       }
     } catch {
@@ -53,41 +41,25 @@ export const useDDragonStore = defineStore('ddragon', () => {
       const versions: string[] = await res.json()
 
       // Filter out PBE/special builds (only standard X.Y.Z version strings)
-      const validVersions = versions.filter((v) => PATCH_VERSION_RE.test(v))
-      if (validVersions.length > 0 && validVersions[0]) {
-        latestPatchVersion.value = validVersions[0]
+      const latestRemote = versions.find((v) => PATCH_VERSION_RE.test(v))
+      if (latestRemote) {
+        latestPatchVersion.value = latestRemote
+        return latestRemote
       }
-
-      // Take top 2 patches (latest + 1 previous)
-      const topPatches = ['latest', ...validVersions.slice(1, 2)]
-      availablePatches.value = topPatches
-
-      if (currentPatch.value === 'latest' || !topPatches.includes(currentPatch.value)) {
-        currentPatch.value = 'latest'
-        writeStorage('selectedPatch', currentPatch.value)
-      }
-      return topPatches
     } catch {
-      availablePatches.value = ['latest']
-      return availablePatches.value
+      // Fall through to final 'latest' fallback
     }
+
+    return 'latest'
   }
 
-  const loadData = async (forcePatch?: string) => {
-    if (availablePatches.value.length === 0) {
-      await fetchAvailablePatches()
-    }
-
-    const targetPatch = forcePatch || currentPatch.value
-    let cdnPatch = targetPatch
-    if (targetPatch === 'latest') {
-      cdnPatch = latestPatchVersion.value || 'latest'
-    }
-    setActivePatch(cdnPatch)
-
+  const loadData = async () => {
     isLoading.value = true
     error.value = null
     try {
+      const cdnPatch = latestPatchVersion.value || (await fetchLatestPatch())
+      setActivePatch(cdnPatch)
+
       const [champs, items, runes] = await Promise.all([
         championService.getChampions(cdnPatch),
         itemService.getItems(cdnPatch),
@@ -103,32 +75,14 @@ export const useDDragonStore = defineStore('ddragon', () => {
     }
   }
 
-  const setPatch = async (newPatch: string) => {
-    if (newPatch === currentPatch.value && allChampions.value.length > 0) {
-      return
-    }
-    currentPatch.value = newPatch
-    writeStorage('selectedPatch', newPatch)
-    isPatchLoading.value = true
-    try {
-      await loadData(newPatch)
-    } finally {
-      isPatchLoading.value = false
-    }
-  }
-
   return {
     allChampions,
     allItems,
     allRunes,
-    availablePatches,
-    currentPatch,
     latestPatchVersion,
     isLoading,
-    isPatchLoading,
     error,
-    fetchAvailablePatches,
+    fetchLatestPatch,
     loadData,
-    setPatch,
   }
 })

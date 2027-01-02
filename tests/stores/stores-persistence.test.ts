@@ -75,12 +75,12 @@ describe('stores without localStorage (Node)', () => {
     expect(typeof localStorage).toBe('undefined')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     const dd = useDDragonStore()
-    expect(dd.currentPatch).toBe('latest')
+    expect(dd.latestPatchVersion).toBe('')
     const calc = useCalculatorStore()
     expect(calc.selectedAttackerSlotIds).toEqual([1])
     calc.addTeamfightAction(1, 'Q', [])
     await flushPersist()
-    await expect(dd.setPatch('14.1.1')).resolves.toBeUndefined()
+    await expect(dd.loadData()).resolves.toBeUndefined()
   })
 
   it('survives a storage that throws on every access', async () => {
@@ -93,7 +93,7 @@ describe('stores without localStorage (Node)', () => {
       },
     })
     const dd = useDDragonStore()
-    expect(dd.currentPatch).toBe('latest')
+    expect(dd.latestPatchVersion).toBe('')
     const calc = useCalculatorStore()
     calc.enforceCooldowns = false
     await expect(flushPersist()).resolves.toBeUndefined()
@@ -257,12 +257,7 @@ describe('deterministic action ids', () => {
   })
 })
 
-describe('ddragon patch persistence and activePatch', () => {
-  it('reads the legacy selectedPatch key', () => {
-    vi.stubGlobal('localStorage', createMemoryStorage({ selectedPatch: '14.1.1' }).storage)
-    expect(useDDragonStore().currentPatch).toBe('14.1.1')
-  })
-
+describe('ddragon activePatch', () => {
   it('uses explicit patch over the display default and ignores invalid patches', () => {
     expect(getChampionIconUrl('Ahri')).toContain('/cdn/latest/')
     setActivePatch('14.1.1')
