@@ -25,9 +25,9 @@ Every champion is broken down by their **Passive (P)** and each individual abili
 
 | Category                        | Champions Count | Implemented Abilities / Passives | Backlog Abilities / Passives | Total Monitored |
 | :------------------------------ | :-------------: | :------------------------------: | :--------------------------: | :-------------: |
-| **Implemented / Tested Roster** |       18        |                37                |              53              |       90        |
+| **Implemented / Tested Roster** |       18        |                43                |              47              |       90        |
 | **Untested / Backlog Roster**   |       155       |                0                 |             775              |       775       |
-| **TOTAL**                       |     **173**     |              **37**              |           **828**            |     **865**     |
+| **TOTAL**                       |     **173**     |              **43**              |           **822**            |     **865**     |
 
 ---
 
@@ -50,7 +50,7 @@ _Test Suite: tests/harness/catalog-sweep.test.ts, spell-calculator.test.ts, comb
 - [x] **Passive: Deathbringer Stance** — 4%–12% target maximum HP bonus physical damage on-hit
 - [x] **Q: The Darkin Blade** — 3-cast sequence with sweetspot 1.6x multiplier & progressive scaling
 - [ ] **W: Infernal Chains** — Slow tether pull effect pending
-- [ ] **E: Umbral Dash** — Passive omnivamp & dash reset pending
+- [x] **E: Umbral Dash** — Passive omnivamp on champion damage (16%/17%/18%/19%/20% per E rank, amplified during World Ender R)
 - [x] **R: World Ender** — Temporary self-buff (+20%/32.5%/45% Total AD & +25%/35%/45% incoming healing amplification for 10s)
 
 ### **Jarvan IV** (Jungle) — 🟢 Fully Implemented
@@ -160,8 +160,8 @@ _Test Suite: combat-simulation.test.ts_
 - [x] **Passive: Deadly Venom** — Stacking true damage DoT per auto-attack in combat simulation engine
 - [ ] **Q: Ambush** — Camouflage stealth & attack speed pending
 - [ ] **W: Venom Cask** — Venom Cask slow zone pending
-- [ ] **E: Contaminate** — Contaminate physical/magic damage per stack pending
-- [ ] **R: Spray and Pray** — Piercing bolt range & AD steroid pending
+- [x] **E: Contaminate** — Bonus physical + AP-scaling magic damage per active Deadly Venom stack (0 stacks = no bonus)
+- [x] **R: Spray and Pray** — Temporary self-buff (+30/+45/+60 Bonus AD per R rank, 6s duration) reflected in live combat stats
 
 ### **Malzahar** (Mid) — 🟡 Partially Implemented
 
@@ -178,7 +178,7 @@ _Test Suite: combat-simulation.test.ts_
 _Test Suite: tests/harness/catalog-sweep.test.ts, combat-simulation.test.ts_
 
 - [ ] **Passive: Essence Theft** — Essence Theft heal on takedown pending
-- [ ] **Q: Orb of Deception** — Orb return true damage pending
+- [x] **Q: Orb of Deception** — Dual-pass outbound magic damage (MR-mitigated) + return true damage (equal base + AP scaling)
 - [x] **W: Fox-Fire** — 3-flame single-target multi-hit (100% + 30% + 30% = 1.6x total magic damage)
 - [ ] **E: Charm** — Charm CC & damage amplifier pending
 - [ ] **R: Spirit Rush** — Spirit Rush multi-dash recast pending
@@ -193,15 +193,15 @@ _Test Suite: tests/harness/catalog-sweep.test.ts_
 - [ ] **E: Ground Slam** — Armor-scaling slam & attack speed slow pending
 - [ ] **R: Unstoppable Force** — Unstoppable Force knockup burst pending
 
-### **Zed** (Mid) — 🔵 Baseline Tested
+### **Zed** (Mid) — 🟡 Partially Implemented
 
-_Test Suite: tests/harness/catalog-sweep.test.ts_
+_Test Suite: tests/harness/catalog-sweep.test.ts, combat-simulation.test.ts_
 
-- [ ] **Passive: Contempt for the Weak** — Contempt for the Weak % max HP magic damage execute on low HP pending
+- [x] **Passive: Contempt for the Weak** — On-hit magic % max HP damage (6%/8%/10% by level) on AA vs targets below 50% HP (10s per-target CD)
 - [ ] **Q: Razor Shuriken** — Razor Shuriken multi-hit reduction pending
 - [ ] **W: Living Shadow** — Living Shadow swap & mimic pending
 - [ ] **E: Shadow Slash** — Shadow Slash slow pending
-- [ ] **R: Death Mark** — Death Mark pop delayed damage stored percentage pending
+- [x] **R: Death Mark** — Marks target for 3s, accumulates Zed's damage, and detonates for physical damage (100% Total AD + 25%/40%/55% stored)
 
 ### **Thresh** (Support) — 🔵 Baseline Tested
 
@@ -286,13 +286,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [x] **Passive: Deathbringer Stance** — 4%–12% target maximum HP bonus physical damage on-hit
 - [x] **Q: The Darkin Blade** — 3-cast sequence with sweetspot 1.6x multiplier & progressive scaling
 - [ ] **W: Infernal Chains** — Slow tether pull effect pending
-- [ ] **E: Umbral Dash** — Passive omnivamp & dash reset pending
+- [x] **E: Umbral Dash** — Passive omnivamp on champion damage (16%/17%/18%/19%/20% per E rank, amplified during World Ender R)
 - [x] **R: World Ender** — Temporary self-buff (+20%/32.5%/45% Total AD & +25%/35%/45% incoming healing amplification for 10s)
 
 ### **Ahri** (Mid) — 🟡 Partially Implemented
 
 - [ ] **Passive: Essence Theft** — Essence Theft heal on takedown pending
-- [ ] **Q: Orb of Deception** — Orb return true damage pending
+- [x] **Q: Orb of Deception** — Dual-pass outbound magic damage (MR-mitigated) + return true damage (equal base + AP scaling)
 - [x] **W: Fox-Fire** — 3-flame single-target multi-hit (100% + 30% + 30% = 1.6x total magic damage)
 - [ ] **E: Charm** — Charm CC & damage amplifier pending
 - [ ] **R: Spirit Rush** — Spirit Rush multi-dash recast pending
@@ -1422,8 +1422,8 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [x] **Passive: Deadly Venom** — Stacking true damage DoT per auto-attack in combat simulation engine
 - [ ] **Q: Ambush** — Camouflage stealth & attack speed pending
 - [ ] **W: Venom Cask** — Venom Cask slow zone pending
-- [ ] **E: Contaminate** — Contaminate physical/magic damage per stack pending
-- [ ] **R: Spray and Pray** — Piercing bolt range & AD steroid pending
+- [x] **E: Contaminate** — Bonus physical + AP-scaling magic damage per active Deadly Venom stack (0 stacks = no bonus)
+- [x] **R: Spray and Pray** — Temporary self-buff (+30/+45/+60 Bonus AD per R rank, 6s duration) reflected in live combat stats
 
 ### **Udyr** (Fighter / Tank) — ⚪ In Backlog
 
@@ -1617,13 +1617,13 @@ _Focus: Passive (Second Skin): % missing HP plasma rupture on 5th hit & ability 
 - [ ] **E: Elastic Slingshot** — Standard formula fallback; custom mechanics in backlog
 - [ ] **R: Let's Bounce!** — Standard formula fallback; custom mechanics in backlog
 
-### **Zed** (Mid) — 🔵 Baseline Tested
+### **Zed** (Mid) — 🟡 Partially Implemented
 
-- [ ] **Passive: Contempt for the Weak** — Contempt for the Weak % max HP magic damage execute on low HP pending
+- [x] **Passive: Contempt for the Weak** — On-hit magic % max HP damage (6%/8%/10% by level) on AA vs targets below 50% HP (10s per-target CD)
 - [ ] **Q: Razor Shuriken** — Razor Shuriken multi-hit reduction pending
 - [ ] **W: Living Shadow** — Living Shadow swap & mimic pending
 - [ ] **E: Shadow Slash** — Shadow Slash slow pending
-- [ ] **R: Death Mark** — Death Mark pop delayed damage stored percentage pending
+- [x] **R: Death Mark** — Marks target for 3s, accumulates Zed's damage, and detonates for physical damage (100% Total AD + 25%/40%/55% stored)
 
 ### **Zeri** (Marksman) — ⚪ In Backlog
 

@@ -120,6 +120,13 @@ export interface CombatSimulationResult {
   events: CombatLogEvent[]
 }
 
+export interface ZedDeathMarkState {
+  sourceSlotId: number
+  expiresAt: number
+  storedDamage: number
+  storePct: number
+}
+
 export interface InternalParticipantState {
   slot: DraftSlot
   side: 'blue' | 'red'
@@ -165,6 +172,10 @@ export interface InternalParticipantState {
   rivenShieldAmount?: number
   rivenShieldEndTime?: number
   jinxFishbonesActive?: boolean
+  twitchUltEndTime?: number
+  twitchUltBonusAd?: number
+  zedPassiveCooldowns?: Record<number, number>
+  zedDeathMark?: ZedDeathMarkState | undefined
   jarvanPassiveCooldowns: Record<number, number>
   seraphineCastCounter: number
   seraphineNotes: number

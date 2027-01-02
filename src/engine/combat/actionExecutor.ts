@@ -5,15 +5,19 @@ import {
   applyCassiopeiaTwinFangHeal,
   applyGarenArmorShred,
   applySeraphineEchoHit,
+  applyZedDeathMark,
+  computeTwitchContaminateBonus,
   getAatroxWorldEnderAdMultiplier,
   getDariusPassiveArmorPenPct,
   getTargetExtraArmorShredPct,
+  getTwitchUltBonusAd,
   handleAatroxPreCast,
   handleChampionAutoAttackOnHit,
   handleGarenPreCast,
   handleJinxPreCast,
   handleRivenPreCast,
   handleSeraphinePreCast,
+  handleTwitchPreCast,
 } from './championOverrides'
 import { applyDamageToTarget } from './damagePipeline'
 import { applyOrRefreshDoT } from './dotEngine'
@@ -66,10 +70,15 @@ export function executeChampionAction(
     return
   }
 
-  // Apply Aatrox World Ender (+20/32.5/45% Total AD) if active
+  // Apply Aatrox World Ender (+20/32.5/45% Total AD) & Twitch R (+30/45/60 Bonus AD) if active
   const aatroxAdMult = getAatroxWorldEnderAdMultiplier(actor, currentTime)
-  const effectiveAd = aatroxAdMult > 1 ? Math.round(actorStats.ad * aatroxAdMult) : actorStats.ad
-  const effectiveActorStats = aatroxAdMult > 1 ? { ...actorStats, ad: effectiveAd } : actorStats
+  const twitchUltBonusAd = getTwitchUltBonusAd(actor, currentTime)
+  const effectiveAd =
+    aatroxAdMult > 1
+      ? Math.round(actorStats.ad * aatroxAdMult) + twitchUltBonusAd
+      : actorStats.ad + twitchUltBonusAd
+  const effectiveActorStats =
+    effectiveAd !== actorStats.ad ? { ...actorStats, ad: effectiveAd } : actorStats
   const dariusPassiveArmorPen = getDariusPassiveArmorPenPct(actor)
 
   // Seraphine Stage Presence & W (Surround Sound)
@@ -102,6 +111,12 @@ export function executeChampionAction(
     return
   }
 
+  // Twitch R (Spray and Pray: +30/45/60 Bonus AD for 6s)
+  const { handled: twitchHandled } = handleTwitchPreCast(ctx, actor, action, currentTime)
+  if (twitchHandled) {
+    return
+  }
+
   // Determine target ctx.participants
   const oppAlive = getOpposingAliveTargets(ctx, actor.slotId)
   const validTargets =
@@ -109,6 +124,15 @@ export function executeChampionAction(
       ? oppAlive.filter((t) => targetSlotIds.includes(t.slotId))
       : oppAlive.slice(0, 1)
   const finalTargets = validTargets.length > 0 ? validTargets : oppAlive.slice(0, 1)
+
+  // Zed R (Death Mark): marks primary target for 3s; detonates on expiry
+  if (actor.slot.champion?.id === 'Zed' && action === 'R') {
+    const markTarget = finalTargets[0]
+    if (markTarget && !markTarget.isKo) {
+      applyZedDeathMark(ctx, actor, markTarget, currentTime)
+    }
+    return
+  }
 
   // Helper to execute single cast for all targets (Normal or Echo)
   const executeCastOnTargets = (isEcho: boolean) => {
@@ -296,7 +320,20 @@ export function executeChampionAction(
         badges.push(`🛡️ Shield (+${spellRes.shieldAmount})`)
       }
 
-      let finalHitDmg = Math.round(spellRes.rawDmg * spellRes.hitMult)
+      const isAhriQ = actor.slot.champion?.id === 'Ahri' && action === 'Q'
+      // Ahri Q (Orb of Deception) per-pass formula from spellFormulas.json -> AhriQ.totaldamage
+      let ahriQPassRaw = 0
+      if (isAhriQ) {
+        const qRank =
+          actor.slot.spellRanks?.q ??
+          (actor.level >= 9 ? 5 : Math.max(1, Math.min(5, Math.ceil(actor.level / 2))))
+        const clampedQ = Math.max(1, Math.min(5, qRank))
+        const qBase = [35, 60, 85, 110, 135][clampedQ - 1] ?? 35
+        ahriQPassRaw = (qBase + 0.5 * effectiveActorStats.ap) * shojinMultiplier
+      }
+      let finalHitDmg = isAhriQ
+        ? Math.round(ahriQPassRaw * spellRes.magicMult)
+        : Math.round(spellRes.rawDmg * spellRes.hitMult)
 
       // PtA Exposure 8% amp
       if (ptaState.exposed) {
@@ -371,17 +408,72 @@ export function executeChampionAction(
         badges.push('🛡️ Armor Shred (-25%)')
       }
 
+      // Twitch E (Contaminate): bonus physical + magic damage per active Deadly Venom stack
+      let twitchContaminateMagic = 0
+      let twitchVenomStacks = 0
+      if (actor.slot.champion?.id === 'Twitch' && action === 'E') {
+        const contam = computeTwitchContaminateBonus(
+          actor,
+          target,
+          effectiveActorStats,
+          physMult,
+          magicMult,
+        )
+        twitchVenomStacks = contam.stacks
+        if (contam.stacks > 0) {
+          totalHitDmg += contam.bonusPhysDmg
+          twitchContaminateMagic = contam.bonusMagicDmg
+          badges.push(`🧪 Contaminate (${contam.stacks}x Venom)`)
+        }
+      }
+
+      // Ahri Q (Orb of Deception): outbound hit is magic (MR-mitigated); return hit is true damage
+      const outboundDmgType = isAhriQ ? 'magic' : spellRes.dmgType
+
       applyDamageToTarget(
         ctx,
         actor,
         target,
         totalHitDmg,
-        spellRes.dmgType,
+        outboundDmgType,
         actionLabel,
         currentTime,
         false,
         badges,
       )
+
+      // Twitch E (Contaminate): AP-scaling magic damage component per Deadly Venom stack
+      if (twitchContaminateMagic > 0 && !target.isKo) {
+        applyDamageToTarget(
+          ctx,
+          actor,
+          target,
+          twitchContaminateMagic,
+          'magic',
+          'E (Contaminate AP)',
+          currentTime,
+          false,
+          [`🧪 ${twitchVenomStacks}x Venom (AP)`],
+        )
+      }
+
+      // Ahri Q (Orb of Deception): return pass deals true damage equal to single-pass raw damage (unmitigated)
+      if (isAhriQ && !target.isKo) {
+        const returnTrueDmg = Math.round(ahriQPassRaw)
+        if (returnTrueDmg > 0) {
+          applyDamageToTarget(
+            ctx,
+            actor,
+            target,
+            returnTrueDmg,
+            'true',
+            'Q (Return)',
+            currentTime,
+            false,
+            ['🔮 Orb Return (True DMG)'],
+          )
+        }
+      }
 
       // --- APPLY / REFRESH REAL-TIME CONTINUOUS DOT EFFECTS ---
 

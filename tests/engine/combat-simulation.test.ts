@@ -6,6 +6,7 @@ import {
   runCombatSimulation,
 } from '@/engine/combat/combatSimulationService'
 import { calculateStats } from '@/engine/formulas/draftService'
+import { computeMitigationMultiplier } from '@/engine/mitigation'
 import type { Champion } from '@/types/champions'
 import type { DraftSlot } from '@/types/draft'
 import {
@@ -37,6 +38,8 @@ const rivenChamp = mustChampion('Riven')
 const jinxChamp = mustChampion('Jinx')
 const cassiopeiaChamp = mustChampion('Cassiopeia')
 const ahriChamp = mustChampion('Ahri')
+const twitchChamp = mustChampion('Twitch')
+const zedChamp = mustChampion('Zed')
 
 const makeItem = (id: string) => {
   const item = items[id]
@@ -2275,5 +2278,371 @@ describe('End-to-End DDragon Integration (DraftSlot -> calculateStats -> runComb
 
     expect(wEvent?.amount ?? 0).toBeCloseTo(expectedMitigated, -1)
     expect(allBadges(res)).toContain('🦊 Fox-Fire (3x Flames)')
+  })
+
+  it('Twitch E (Contaminate) deals bonus physical + magic damage per Deadly Venom stack and no bonus at 0 stacks', () => {
+    const buffs = createDefaultSideBuffs()
+    const twitch: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'ADC',
+        champion: twitchChamp,
+        level: 13,
+        itemIds: ['3115'], // Nashor's Tooth (AP) + AD base/items
+        itemsMap: items,
+      }),
+      spellRanks: { q: 1, w: 1, e: 5, r: 2 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    // 0 stacks: E cast directly without any AA
+    const noStackRes = runCombatSimulation({
+      allSlots: [twitch, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 't_e0', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const e0Phys =
+      noStackRes.events.find((e) => e.actorSlotId === 1 && e.action === 'E')?.amount ?? 0
+    const e0Magic = noStackRes.events.find(
+      (e) => e.actorSlotId === 1 && e.action === 'E (Contaminate AP)',
+    )
+    expect(e0Magic).toBeUndefined()
+
+    // 3 stacks: 3 AAs then E
+    const stackedRes = runCombatSimulation({
+      allSlots: [twitch, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [
+        { id: 't_aa1', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+        { id: 't_aa2', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.5 },
+        { id: 't_aa3', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+        { id: 't_e3', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 1.5 },
+      ],
+      duration: 2.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+    const e3Phys =
+      stackedRes.events.find((e) => e.actorSlotId === 1 && e.action === 'E')?.amount ?? 0
+    const e3Magic =
+      stackedRes.events.find((e) => e.actorSlotId === 1 && e.action === 'E (Contaminate AP)')
+        ?.amount ?? 0
+
+    expect(e3Phys).toBeGreaterThan(e0Phys)
+    expect(e3Magic).toBeGreaterThan(0)
+    expect(allBadges(stackedRes)).toContain('🧪 Contaminate (3x Venom)')
+  })
+
+  it('Twitch R (Spray and Pray) grants +30/45/60 Bonus AD for 6s reflected in AA damage', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeTwitch = (rRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'ADC',
+        champion: twitchChamp,
+        level: 16,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: 5, r: rRank },
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    const runWithUlt = (rRank: number) =>
+      runCombatSimulation({
+        allSlots: [makeTwitch(rRank), target],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions: [
+          { id: 'aa_before', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 0.0 },
+          { id: 'ult', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.5 },
+          { id: 'aa_during', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.0 },
+          { id: 'aa_after', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 7.0 },
+        ],
+        duration: 8.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+
+    const resRank1 = runWithUlt(1)
+    const resRank3 = runWithUlt(3)
+
+    const aasRank1 = resRank1.events.filter((e) => e.actorSlotId === 1 && e.action === 'AA')
+    const aasRank3 = resRank3.events.filter((e) => e.actorSlotId === 1 && e.action === 'AA')
+
+    expect(aasRank1.length).toBe(3)
+    expect(aasRank1[1]!.amount).toBeGreaterThan(aasRank1[0]!.amount)
+    expect(aasRank1[2]!.amount).toBe(aasRank1[0]!.amount)
+    expect(aasRank3[1]!.amount).toBeGreaterThan(aasRank1[1]!.amount)
+    expect(allBadges(resRank3)).toContain('🐀 Spray and Pray (+60 AD, 6s)')
+  })
+
+  it('Ahri Q (Orb of Deception) deals magic damage outbound (MR-mitigated) and true damage on return', () => {
+    const buffs = createDefaultSideBuffs()
+    const ahri: DraftSlot = {
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'MID',
+        champion: ahriChamp,
+        level: 13,
+        itemIds: ['3089'], // Rabadon's Deathcap
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 5, e: 1, r: 2 },
+    }
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 13,
+      itemsMap: items,
+    })
+
+    const res = runCombatSimulation({
+      allSlots: [ahri, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [{ id: 'ahri_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.0 }],
+      duration: 1.0,
+      enableAutoAttacks: false,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const outbound = res.events.find((e) => e.actorSlotId === 1 && e.action === 'Q')
+    const returnHit = res.events.find((e) => e.actorSlotId === 1 && e.action === 'Q (Return)')
+
+    const ahriStats = calculateStats(ahri)!
+    const targetStats = calculateStats(target)!
+    const expectedPassRaw = 135 + 0.5 * ahriStats.ap.total
+    const expectedMagicMult = computeMitigationMultiplier(
+      targetStats.mr.total,
+      0,
+      0,
+      ahriStats.magicPenPercent.total / 100,
+      ahriStats.magicPenFlat.total,
+    )
+
+    expect(outbound?.dmgType).toBe('magic')
+    expect(returnHit?.dmgType).toBe('true')
+    expect(outbound?.amount).toBe(Math.round(expectedPassRaw * expectedMagicMult))
+    // True damage return equals the exact single-pass raw damage (no arbitrary 0.6x scaling)
+    expect(returnHit?.amount).toBe(Math.round(expectedPassRaw))
+    // True damage return bypasses MR, so it must strictly exceed the MR-mitigated outbound magic hit
+    expect(returnHit!.amount).toBeGreaterThan(outbound!.amount)
+    expect(res.championResults[1]!.damageDealtByType.magic).toBe(outbound!.amount)
+    expect(res.championResults[1]!.damageDealtByType.true).toBe(returnHit!.amount)
+  })
+
+  it('Zed Passive (Contempt for the Weak) procs magic % max HP on AA below 50% HP with 10s per-target cooldown', () => {
+    const buffs = createDefaultSideBuffs()
+    const zed = buildDraftSlot({
+      slotId: 1,
+      side: 'blue',
+      role: 'MID',
+      champion: zedChamp,
+      level: 18,
+      itemIds: ['3142', '3036'],
+      itemsMap: items,
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 18,
+      itemsMap: items,
+    })
+
+    // Continuous AAs over 8s: first AAs above 50% HP do not proc; once below 50% HP it procs exactly once (10s CD)
+    const res = runCombatSimulation({
+      allSlots: [zed, target],
+      activeBlueSlotIds: [1],
+      activeRedSlotIds: [6],
+      actions: [],
+      duration: 8.0,
+      enableAutoAttacks: true,
+      attackerBuffs: buffs,
+      defenderBuffs: buffs,
+    })
+
+    const passiveProcs = res.events.filter(
+      (e) => e.actorSlotId === 1 && e.action === '🌑 Contempt for the Weak',
+    )
+    expect(passiveProcs.length).toBe(1)
+    expect(passiveProcs[0]!.dmgType).toBe('magic')
+    expect(passiveProcs[0]!.amount).toBeGreaterThan(0)
+    expect(passiveProcs[0]!.timestamp).toBeGreaterThan(0)
+  })
+
+  it('Zed R (Death Mark) stores damage for 3s and detonates with physical damage scaling by R rank', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeZed = (rRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'MID',
+        champion: zedChamp,
+        level: 16,
+        itemIds: ['3142'],
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: 5, r: rRank },
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemIds: ['3110', '3075'], // High Armor: Frozen Heart + Thornmail
+      itemsMap: items,
+    })
+
+    const runDeathMark = (rRank: number) =>
+      runCombatSimulation({
+        allSlots: [makeZed(rRank), target],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions: [
+          { id: 'z_r', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.0 },
+          { id: 'z_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.5 },
+          { id: 'z_e', actorSlotId: 1, action: 'E', targetSlotIds: [6], timestamp: 1.0 },
+          { id: 'z_aa', actorSlotId: 1, action: 'AA', targetSlotIds: [6], timestamp: 1.5 },
+        ],
+        duration: 5.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+
+    const resRank1 = runDeathMark(1)
+    const resRank3 = runDeathMark(3)
+
+    const pop1 = resRank1.events.find(
+      (e) => e.actorSlotId === 1 && e.action === '☠️ Death Mark (Pop)',
+    )
+    const pop3 = resRank3.events.find(
+      (e) => e.actorSlotId === 1 && e.action === '☠️ Death Mark (Pop)',
+    )
+
+    expect(pop1).toBeDefined()
+    expect(pop1!.dmgType).toBe('physical')
+    expect(pop1!.timestamp).toBeCloseTo(3.0, 1)
+    expect(pop1!.amount).toBeGreaterThan(0)
+    expect(pop3).toBeDefined()
+    expect(pop3!.amount).toBeGreaterThan(pop1!.amount)
+
+    // Verify storedDamage (already post-mitigation) is NOT double-mitigated by target Armor
+    const zedStats = calculateStats(makeZed(3))!
+    const targetStats = calculateStats(target)!
+    const physMult = computeMitigationMultiplier(
+      targetStats.armor.total,
+      0,
+      0,
+      zedStats.armorPen.total / 100,
+      zedStats.lethality.total,
+    )
+    const storedDmg = resRank3.events
+      .filter(
+        (e) =>
+          e.actorSlotId === 1 &&
+          e.action !== '☠️ Death Mark (Pop)' &&
+          e.timestamp < 3.0 &&
+          e.amount > 0,
+      )
+      .reduce((sum, e) => sum + e.amount, 0)
+    const expectedPop3 = Math.max(1, Math.round(zedStats.ad.total * physMult + storedDmg * 0.55))
+    const doubleMitigatedPop3 = Math.max(
+      1,
+      Math.round((zedStats.ad.total + storedDmg * 0.55) * physMult),
+    )
+
+    expect(storedDmg).toBeGreaterThan(0)
+    expect(pop3!.amount).toBe(expectedPop3)
+    expect(pop3!.amount).toBeGreaterThan(doubleMitigatedPop3)
+  })
+
+  it('Aatrox E (Umbral Dash) passive omnivamp heals on champion damage, scales by E rank, and is amplified by R (World Ender)', () => {
+    const buffs = createDefaultSideBuffs()
+    const makeAatrox = (eRank: number): DraftSlot => ({
+      ...buildDraftSlot({
+        slotId: 1,
+        side: 'blue',
+        role: 'TOP',
+        champion: aatroxChamp,
+        level: 16,
+        itemsMap: items,
+      }),
+      spellRanks: { q: 5, w: 1, e: eRank, r: 3 },
+    })
+    const target = buildDraftSlot({
+      slotId: 6,
+      side: 'red',
+      role: 'TOP',
+      champion: malphiteChamp,
+      level: 16,
+      itemsMap: items,
+    })
+
+    const runScenario = (eRank: number, castUlt: boolean) => {
+      const actions: CombatAction[] = [
+        // Malphite hits Aatrox first so Aatrox is below maxHp and can heal
+        { id: 'm_r', actorSlotId: 6, action: 'R', targetSlotIds: [1], timestamp: 0.0 },
+        { id: 'm_q', actorSlotId: 6, action: 'Q', targetSlotIds: [1], timestamp: 0.2 },
+      ]
+      if (castUlt) {
+        actions.push({ id: 'a_r', actorSlotId: 1, action: 'R', targetSlotIds: [6], timestamp: 0.5 })
+      }
+      actions.push({ id: 'a_q', actorSlotId: 1, action: 'Q', targetSlotIds: [6], timestamp: 0.8 })
+      return runCombatSimulation({
+        allSlots: [makeAatrox(eRank), target],
+        activeBlueSlotIds: [1],
+        activeRedSlotIds: [6],
+        actions,
+        duration: 2.0,
+        enableAutoAttacks: false,
+        attackerBuffs: buffs,
+        defenderBuffs: buffs,
+      })
+    }
+
+    const e1NoUlt = runScenario(1, false)
+    const e5NoUlt = runScenario(5, false)
+    const e5WithUlt = runScenario(5, true)
+
+    const hpE1 = e1NoUlt.championResults[1]!.currentHp
+    const hpE5 = e5NoUlt.championResults[1]!.currentHp
+    const hpE5Ult = e5WithUlt.championResults[1]!.currentHp
+
+    expect(hpE5).toBeGreaterThan(hpE1)
+    expect(hpE5Ult).toBeGreaterThan(hpE5)
+    expect(hpE5Ult).toBeLessThanOrEqual(e5WithUlt.championResults[1]!.maxHp)
+    expect(allBadges(e5NoUlt).some((b) => b.includes('Umbral Dash'))).toBe(true)
   })
 })

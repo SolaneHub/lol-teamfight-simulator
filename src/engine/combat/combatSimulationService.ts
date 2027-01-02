@@ -1,6 +1,6 @@
 import { calculateMonsterBuffStats, type SideBuffs } from '@/engine/formulas/monsterService'
 import { executeChampionAction } from './actionExecutor'
-import { getTargetExtraArmorShredPct } from './championOverrides'
+import { getTargetExtraArmorShredPct, processZedDeathMarks } from './championOverrides'
 import { expireTemporaryShields } from './damagePipeline'
 import { processAuraTicks, processTickEffects } from './dotEngine'
 import {
@@ -246,6 +246,9 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
     // D. Active DoTs, Death's Dance Bleed, Warmog's Regen, Malignance Shred
     processTickEffects(ctx, t, timeStep)
 
+    // D2. Zed R (Death Mark) detonation check
+    processZedDeathMarks(ctx, t)
+
     // Check if teamfight concluded after actions/DoTs on this tick
     const blueAliveAfter = participantList.some((p) => p.side === 'blue' && !p.isKo)
     const redAliveAfter = participantList.some((p) => p.side === 'red' && !p.isKo)
@@ -262,6 +265,9 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
         (a, idx) => !executedActionIds.has(a.id ?? String(idx)),
       )
       const hasActiveDots = participantList.some((p) => !p.isKo && p.activeDoTs.length > 0)
+      const hasActiveDeathMark = participantList.some(
+        (p) => !p.isKo && p.zedDeathMark !== undefined,
+      )
       const hasOngoingAura = participantList.some((p) => {
         if (p.isKo) {
           return false
@@ -273,7 +279,10 @@ export function runCombatSimulation(input: CombatSimulationInput): CombatSimulat
           (st.itemPassives.hasWarmogsArmor && st.bonusHp >= 1300 && p.currentHp < p.maxHp)
         )
       })
-      if (!(remainingActions || hasActiveDots || hasOngoingAura) && t >= lastActionTime) {
+      if (
+        !(remainingActions || hasActiveDots || hasActiveDeathMark || hasOngoingAura) &&
+        t >= lastActionTime
+      ) {
         terminationReason = 'combo_complete'
         combatEndTime = Math.max(
           0.1,

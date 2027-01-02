@@ -7,7 +7,7 @@ import {
   setAatroxWorldEnderBuff,
   setGarenWState,
 } from './damagePipeline'
-import type { getLiveStats } from './participantInit'
+import { getLiveStats } from './participantInit'
 import type { InternalParticipantState, SimulationContext } from './types'
 
 type LiveStats = ReturnType<typeof getLiveStats>
@@ -18,8 +18,168 @@ const DARIUS_E_ARMOR_PEN_PCT = [0.2, 0.25, 0.3, 0.35, 0.4] as const
 const RIVEN_E_BASE_SHIELD = [70, 95, 120, 145, 170] as const
 const GAREN_W_BASE_SHIELD = [65, 85, 105, 125, 145] as const
 const CASSIOPEIA_E_HEAL_AP_RATIO = [0.1, 0.115, 0.13, 0.145, 0.16] as const
+const TWITCH_E_STACK_PHYS = [15, 20, 25, 30, 35] as const
+const TWITCH_R_BONUS_AD = [30, 45, 60] as const
+const ZED_R_STORE_PCT = [0.25, 0.4, 0.55] as const
 
 export { getAatroxWorldEnderAdMultiplier, getIncomingHealMultiplier }
+
+export function getTwitchUltBonusAd(actor: InternalParticipantState, currentTime: number): number {
+  if (actor.slot.champion?.id !== 'Twitch') {
+    return 0
+  }
+  if (actor.twitchUltEndTime !== undefined && currentTime <= actor.twitchUltEndTime) {
+    return actor.twitchUltBonusAd ?? 0
+  }
+  return 0
+}
+
+export function handleTwitchPreCast(
+  ctx: SimulationContext,
+  actor: InternalParticipantState,
+  action: 'Q' | 'W' | 'E' | 'R' | 'P' | 'AA',
+  currentTime: number,
+): { handled: boolean } {
+  if (actor.slot.champion?.id !== 'Twitch' || action !== 'R') {
+    return { handled: false }
+  }
+  const rRank = actor.slot.spellRanks?.r || (actor.level >= 16 ? 3 : actor.level >= 11 ? 2 : 1)
+  const clampedRank = Math.max(1, Math.min(3, rRank))
+  const bonusAd = TWITCH_R_BONUS_AD[clampedRank - 1] ?? 30
+  actor.twitchUltEndTime = currentTime + 6.0
+  actor.twitchUltBonusAd = bonusAd
+  ctx.events.push({
+    timestamp: Math.round(currentTime * 10) / 10,
+    actorSlotId: actor.slotId,
+    actorName: actor.championName,
+    actorSide: actor.side,
+    action: 'R',
+    targetSlotId: actor.slotId,
+    targetName: actor.championName,
+    targetSide: actor.side,
+    amount: 0,
+    dmgType: 'heal',
+    isDot: false,
+    remainingHp: actor.currentHp,
+    remainingShield: actor.currentShield,
+    isKo: false,
+    badges: [`🐀 Spray and Pray (+${bonusAd} AD, 6s)`],
+  })
+  return { handled: true }
+}
+
+// biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
+export function computeTwitchContaminateBonus(
+  actor: InternalParticipantState,
+  target: InternalParticipantState,
+  actorStats: LiveStats,
+  physMult: number,
+  magicMult: number,
+): { stacks: number; bonusPhysDmg: number; bonusMagicDmg: number } {
+  if (actor.slot.champion?.id !== 'Twitch') {
+    return { stacks: 0, bonusPhysDmg: 0, bonusMagicDmg: 0 }
+  }
+  const venom = target.activeDoTs.find(
+    (d) =>
+      d.type === 'twitch_venom' &&
+      d.sourceSlotId === actor.slotId &&
+      d.remainingDuration > 0 &&
+      d.stacks > 0,
+  )
+  if (!venom) {
+    return { stacks: 0, bonusPhysDmg: 0, bonusMagicDmg: 0 }
+  }
+  const eRank =
+    actor.slot.spellRanks?.e ??
+    (actor.level >= 13 ? 5 : Math.max(1, Math.min(5, Math.ceil(actor.level / 3))))
+  const clampedRank = Math.max(1, Math.min(5, eRank))
+  const perStackBasePhys = TWITCH_E_STACK_PHYS[clampedRank - 1] ?? 15
+  const bonusAd = Math.max(0, actorStats.ad - actorStats.baseAd)
+  const rawPhys = venom.stacks * (perStackBasePhys + bonusAd * 0.35)
+  const rawMagic = venom.stacks * (actorStats.ap * 0.3)
+  return {
+    stacks: venom.stacks,
+    bonusPhysDmg: Math.round(rawPhys * physMult),
+    bonusMagicDmg: Math.round(rawMagic * magicMult),
+  }
+}
+
+export function applyZedDeathMark(
+  ctx: SimulationContext,
+  actor: InternalParticipantState,
+  target: InternalParticipantState,
+  currentTime: number,
+): void {
+  const rRank = actor.slot.spellRanks?.r || (actor.level >= 16 ? 3 : actor.level >= 11 ? 2 : 1)
+  const clampedRank = Math.max(1, Math.min(3, rRank))
+  const storePct = ZED_R_STORE_PCT[clampedRank - 1] ?? 0.25
+  target.zedDeathMark = {
+    sourceSlotId: actor.slotId,
+    expiresAt: currentTime + 3.0,
+    storedDamage: 0,
+    storePct,
+  }
+  ctx.events.push({
+    timestamp: Math.round(currentTime * 10) / 10,
+    actorSlotId: actor.slotId,
+    actorName: actor.championName,
+    actorSide: actor.side,
+    action: 'R',
+    targetSlotId: target.slotId,
+    targetName: target.championName,
+    targetSide: target.side,
+    amount: 0,
+    dmgType: 'physical',
+    isDot: false,
+    remainingHp: target.currentHp,
+    remainingShield: target.currentShield,
+    isKo: false,
+    badges: [`☠️ Death Mark (${Math.round(storePct * 100)}% stored, 3s)`],
+  })
+}
+
+export function processZedDeathMarks(ctx: SimulationContext, currentTime: number): void {
+  for (const target of ctx.participantList) {
+    if (target.isKo || !target.zedDeathMark) {
+      continue
+    }
+    if (currentTime >= target.zedDeathMark.expiresAt - 0.01) {
+      const mark = target.zedDeathMark
+      target.zedDeathMark = undefined
+      const zed = ctx.participants[mark.sourceSlotId]
+      if (!zed) {
+        continue
+      }
+      const zedStats = getLiveStats(ctx, zed)
+      const extraShred = getTargetExtraArmorShredPct(target, currentTime)
+      const combinedShred = 1 - (1 - target.blackCleaverStacks * 0.05) * (1 - extraShred)
+      const physMult = computeMitigationMultiplier(
+        target.baseArmor,
+        0,
+        combinedShred,
+        zedStats.armorPen / 100,
+        zedStats.lethality,
+      )
+      // storedDamage is already post-mitigation (accumulated from dealtDmg in damagePipeline.ts),
+      // so apply physMult only to the base AD component to avoid double Armor mitigation.
+      const popDmg = Math.max(
+        1,
+        Math.round(zedStats.ad * physMult + mark.storedDamage * mark.storePct),
+      )
+      applyDamageToTarget(
+        ctx,
+        zed,
+        target,
+        popDmg,
+        'physical',
+        '☠️ Death Mark (Pop)',
+        currentTime,
+        false,
+        [`☠️ Death Mark Pop (${Math.round(mark.storedDamage)} stored)`],
+      )
+    }
+  }
+}
 
 export function getDariusPassiveArmorPenPct(actor: InternalParticipantState): number {
   if (actor.slot.champion?.id !== 'Darius') {
@@ -472,6 +632,38 @@ export function handleChampionAutoAttackOnHit(
         false,
         [`⚔️ Runic Blade (${Math.round(pct * 100)}% AD)`],
       )
+    }
+  }
+
+  // Zed Contempt for the Weak On-Hit on AA (< 50% target HP: 6/8/10% max HP magic damage, 10s CD per target)
+  if (actor.slot.champion?.id === 'Zed' && primaryTarget.currentHp < primaryTarget.maxHp * 0.5) {
+    actor.zedPassiveCooldowns = actor.zedPassiveCooldowns || {}
+    const nextReady = actor.zedPassiveCooldowns[primaryTarget.slotId] || 0
+    if (currentTime >= nextReady) {
+      actor.zedPassiveCooldowns[primaryTarget.slotId] = currentTime + 10.0
+      const hpPct = actor.level >= 17 ? 0.1 : actor.level >= 7 ? 0.08 : 0.06
+      const bonusRaw = primaryTarget.maxHp * hpPct
+      const magicMult = computeMitigationMultiplier(
+        primaryTarget.baseMr,
+        primaryTarget.malignanceShredDuration > 0 ? 10 : 0,
+        primaryTarget.vileDecayStacks * 0.075,
+        actorStats.magicPenPercent / 100,
+        actorStats.magicPenFlat,
+      )
+      const bonusDmg = Math.round(bonusRaw * magicMult)
+      if (bonusDmg > 0) {
+        applyDamageToTarget(
+          ctx,
+          actor,
+          primaryTarget,
+          bonusDmg,
+          'magic',
+          '🌑 Contempt for the Weak',
+          currentTime,
+          false,
+          [`🌑 ${Math.round(hpPct * 100)}% Max HP`],
+        )
+      }
     }
   }
 }

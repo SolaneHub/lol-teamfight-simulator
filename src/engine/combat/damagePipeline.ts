@@ -9,6 +9,8 @@ interface GarenWState {
   shieldEndTime: number
 }
 
+const AATROX_E_OMNIVAMP = [0.16, 0.17, 0.18, 0.19, 0.2] as const
+
 const garenWStates = new WeakMap<InternalParticipantState, GarenWState>()
 
 // biome-ignore lint/complexity/useMaxParams: hot-path zero-allocation positional signature
@@ -395,6 +397,37 @@ export function applyDamageToTarget(
   actor.damageDealtByType[dmgType] += dealtDmg
   if (isDot) {
     actor.damageDealtByType.dot += dealtDmg
+  }
+
+  // Zed R (Death Mark): accumulates post-mitigation damage dealt by Zed during the 3s mark window
+  if (
+    actor.slot.champion?.id === 'Zed' &&
+    dealtDmg > 0 &&
+    actionName !== '☠️ Death Mark (Pop)' &&
+    target.zedDeathMark &&
+    target.zedDeathMark.sourceSlotId === actor.slotId &&
+    currentTime < target.zedDeathMark.expiresAt
+  ) {
+    target.zedDeathMark.storedDamage += dealtDmg
+  }
+
+  // Aatrox E (Umbral Dash): passive omnivamp on champion damage (amplified by World Ender R)
+  if (actor.slot.champion?.id === 'Aatrox' && dealtDmg > 0 && !actor.isKo) {
+    const eRank =
+      actor.slot.spellRanks?.e ??
+      (actor.level >= 13 ? 5 : Math.max(1, Math.min(5, Math.ceil(actor.level / 3))))
+    if (eRank > 0) {
+      const vampPct = AATROX_E_OMNIVAMP[Math.min(5, eRank) - 1] ?? 0.16
+      const gwMult = actor.grievousWoundsDuration && actor.grievousWoundsDuration > 0 ? 0.6 : 1.0
+      const healAmt = Math.round(
+        dealtDmg * vampPct * gwMult * getIncomingHealMultiplier(actor, currentTime),
+      )
+      if (healAmt > 0 && actor.currentHp < actor.maxHp) {
+        const actualHeal = Math.min(actor.maxHp - actor.currentHp, healAmt)
+        actor.currentHp += actualHeal
+        badges.push(`🩸 Umbral Dash (+${actualHeal})`)
+      }
+    }
   }
 
   ctx.lastDamageTime = Math.max(ctx.lastDamageTime, Math.round(currentTime * 10) / 10)
