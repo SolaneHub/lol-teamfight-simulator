@@ -16,9 +16,13 @@ export interface PersistedDraftSlot {
   championId: string | null
   itemIds: (string | null)[]
   itemStacks?: (number | undefined)[] | undefined
-  masterworkSlot?: number | undefined
+  masterworkItems?: boolean[] | undefined
   questCompleted?: boolean | undefined
   spellRanks?: { q: number; w: number; e: number; r: number } | undefined
+  runeStacks?: Record<string, number> | undefined
+  conquerorStacks?: number | undefined
+  lethalTempoStacks?: number | undefined
+  darkHarvestStacks?: number | undefined
   primaryPathId: number | null
   primaryKeystoneId: number | null
   primaryRune1Id: number | null
@@ -46,8 +50,13 @@ function serializeSlot(slot: DraftSlot): PersistedDraftSlot {
     championId: slot.champion?.id ?? null,
     itemIds: slot.items.map((item) => item?.id ?? null),
     itemStacks: slot.itemStacks ? [...slot.itemStacks] : undefined,
+    masterworkItems: slot.masterworkItems ? [...slot.masterworkItems] : undefined,
     questCompleted: slot.questCompleted,
     spellRanks: slot.spellRanks ? { ...slot.spellRanks } : undefined,
+    runeStacks: slot.runeStacks ? { ...slot.runeStacks } : undefined,
+    conquerorStacks: slot.conquerorStacks,
+    lethalTempoStacks: slot.lethalTempoStacks,
+    darkHarvestStacks: slot.darkHarvestStacks,
     primaryPathId: slot.primaryPath?.id ?? null,
     primaryKeystoneId: slot.primaryKeystone?.id ?? null,
     primaryRune1Id: slot.primaryRune1?.id ?? null,
@@ -156,10 +165,18 @@ export const useDraftStore = defineStore('draft', () => {
   }
 
   const unassignSlot = (slot: DraftSlot) => {
+    const slotCount = slot.role === 'Bot' ? 7 : 6
     slot.champion = null
     slot.level = 1
-    slot.items = new Array(slot.role === 'Bot' ? 7 : 6).fill(null)
-    slot.masterworkItems = new Array(slot.role === 'Bot' ? 7 : 6).fill(false)
+    slot.items = new Array(slotCount).fill(null)
+    slot.masterworkItems = new Array(slotCount).fill(false)
+    slot.itemStacks = new Array(slotCount).fill(undefined)
+    slot.questCompleted = false
+    delete slot.spellRanks
+    delete slot.runeStacks
+    delete slot.conquerorStacks
+    delete slot.lethalTempoStacks
+    delete slot.darkHarvestStacks
     slot.primaryPath = null
     slot.primaryKeystone = null
     slot.primaryRune1 = null
@@ -187,29 +204,19 @@ export const useDraftStore = defineStore('draft', () => {
   }
 
   const resetDraft = () => {
-    for (const slot of blueDraft.value) {
+    for (const slot of [...blueDraft.value, ...redDraft.value]) {
+      const slotCount = slot.role === 'Bot' ? 7 : 6
       slot.champion = null
       slot.level = 1
-      slot.items = new Array(slot.role === 'Bot' ? 7 : 6).fill(null)
-      slot.masterworkItems = new Array(slot.role === 'Bot' ? 7 : 6).fill(false)
-      slot.primaryPath = null
-      slot.primaryKeystone = null
-      slot.primaryRune1 = null
-      slot.primaryRune2 = null
-      slot.primaryRune3 = null
-      slot.secondaryPath = null
-      slot.secondaryRune1 = null
-      slot.secondaryRune2 = null
-      slot.shardOffensive = null
-      slot.shardFlex = null
-      slot.shardDefensive = null
-    }
-
-    for (const slot of redDraft.value) {
-      slot.champion = null
-      slot.level = 1
-      slot.items = new Array(slot.role === 'Bot' ? 7 : 6).fill(null)
-      slot.masterworkItems = new Array(slot.role === 'Bot' ? 7 : 6).fill(false)
+      slot.items = new Array(slotCount).fill(null)
+      slot.masterworkItems = new Array(slotCount).fill(false)
+      slot.itemStacks = new Array(slotCount).fill(undefined)
+      slot.questCompleted = false
+      delete slot.spellRanks
+      delete slot.runeStacks
+      delete slot.conquerorStacks
+      delete slot.lethalTempoStacks
+      delete slot.darkHarvestStacks
       slot.primaryPath = null
       slot.primaryKeystone = null
       slot.primaryRune1 = null
@@ -451,6 +458,9 @@ export const useDraftStore = defineStore('draft', () => {
   const selectItemForSlot = (idx: number, item: Item) => {
     if (activeCustomizerSlot.value) {
       activeCustomizerSlot.value.items[idx] = item
+      if (activeCustomizerSlot.value.masterworkItems) {
+        activeCustomizerSlot.value.masterworkItems[idx] = false
+      }
       if (!activeCustomizerSlot.value.itemStacks) {
         activeCustomizerSlot.value.itemStacks = new Array(
           activeCustomizerSlot.value.items.length,
@@ -509,6 +519,9 @@ export const useDraftStore = defineStore('draft', () => {
   const removeItemFromSlot = (idx: number) => {
     if (activeCustomizerSlot.value) {
       activeCustomizerSlot.value.items[idx] = null
+      if (activeCustomizerSlot.value.masterworkItems) {
+        activeCustomizerSlot.value.masterworkItems[idx] = false
+      }
       if (activeCustomizerSlot.value.itemStacks) {
         activeCustomizerSlot.value.itemStacks[idx] = undefined
       }
@@ -554,11 +567,44 @@ export const useDraftStore = defineStore('draft', () => {
     if (persisted.itemStacks) {
       target.itemStacks = [...persisted.itemStacks]
     }
+    if (Array.isArray(persisted.masterworkItems)) {
+      target.masterworkItems = Array.from(
+        { length: slotCount },
+        (_, idx) => persisted.masterworkItems?.[idx] === true,
+      )
+    }
     if (persisted.questCompleted !== undefined) {
       target.questCompleted = persisted.questCompleted
     }
     if (persisted.spellRanks) {
       target.spellRanks = { ...persisted.spellRanks }
+    }
+    if (persisted.runeStacks && typeof persisted.runeStacks === 'object') {
+      const sanitized: Record<string, number> = {}
+      for (const [key, val] of Object.entries(persisted.runeStacks)) {
+        if (typeof val === 'number' && Number.isFinite(val)) {
+          sanitized[key] = Math.max(0, val)
+        }
+      }
+      target.runeStacks = sanitized
+    }
+    if (
+      typeof persisted.conquerorStacks === 'number' &&
+      Number.isFinite(persisted.conquerorStacks)
+    ) {
+      target.conquerorStacks = Math.max(0, persisted.conquerorStacks)
+    }
+    if (
+      typeof persisted.lethalTempoStacks === 'number' &&
+      Number.isFinite(persisted.lethalTempoStacks)
+    ) {
+      target.lethalTempoStacks = Math.max(0, persisted.lethalTempoStacks)
+    }
+    if (
+      typeof persisted.darkHarvestStacks === 'number' &&
+      Number.isFinite(persisted.darkHarvestStacks)
+    ) {
+      target.darkHarvestStacks = Math.max(0, persisted.darkHarvestStacks)
     }
 
     target.primaryPath =

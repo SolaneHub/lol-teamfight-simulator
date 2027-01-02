@@ -115,7 +115,6 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
 
     // Configure Calculator 1v1
     calc.setPresetScenario('1v1')
-    calc.testDuration = 6
     calc.enforceCooldowns = true
     calc.addTeamfightAction(1, 'Q', [6], 0.0)
     calc.addTeamfightAction(1, 'AA', [6], 0.5)
@@ -131,7 +130,7 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       activeBlueSlotIds: calc.selectedAttackerSlotIds,
       activeRedSlotIds: calc.selectedDefenderSlotIds,
       actions: calc.teamfightActions,
-      duration: calc.testDuration,
+      duration: 6,
       enforceCooldowns: calc.enforceCooldowns,
       enableAutoAttacks: true,
       attackerBuffs: calc.attackerBuffs,
@@ -159,7 +158,7 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       activeBlueSlotIds: calc.selectedAttackerSlotIds,
       activeRedSlotIds: calc.selectedDefenderSlotIds,
       actions: calc.teamfightActions,
-      duration: calc.testDuration,
+      duration: 6,
       enforceCooldowns: calc.enforceCooldowns,
       enableAutoAttacks: true,
       attackerBuffs: calc.attackerBuffs,
@@ -200,7 +199,6 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     }
 
     calc.setPresetScenario('5v5')
-    calc.testDuration = 8
     calc.enforceCooldowns = true
     calc.attackerBuffs.baron = true
     calc.defenderBuffs.mountain = 2
@@ -217,7 +215,7 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       activeBlueSlotIds: calc.selectedAttackerSlotIds,
       activeRedSlotIds: calc.selectedDefenderSlotIds,
       actions: calc.teamfightActions,
-      duration: calc.testDuration,
+      duration: 8,
       enforceCooldowns: calc.enforceCooldowns,
       enableAutoAttacks: true,
       attackerBuffs: calc.attackerBuffs,
@@ -261,13 +259,13 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       draft.selectedSlotId = 6
       draft.assignChampion(getChampion('Lux'))
       calc.setPresetScenario('1v1')
-      calc.testDuration = 10
+      calc.enforceCooldowns = false
       calc.addTeamfightAction(1, 'Q', [6], 0)
       calc.persistNow()
 
       const saved = storeMap.get(CALCULATOR_STORAGE_KEY)
       expect(saved).toBeDefined()
-      expect(JSON.parse(saved!).testDuration).toBe(10)
+      expect(JSON.parse(saved!).enforceCooldowns).toBe(false)
 
       // Reset draft and clear actions
       draft.resetDraft()
@@ -282,7 +280,7 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
         activeBlueSlotIds: calc.selectedAttackerSlotIds,
         activeRedSlotIds: calc.selectedDefenderSlotIds,
         actions: calc.teamfightActions,
-        duration: calc.testDuration,
+        duration: 10,
         enforceCooldowns: calc.enforceCooldowns,
         enableAutoAttacks: false,
         attackerBuffs: calc.attackerBuffs,
@@ -312,7 +310,6 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
     draft.redDraft[0]!.level = 11
 
     calc.setPresetScenario('1v1')
-    calc.testDuration = 8
     calc.addTeamfightAction(1, 'Q', [6], 0)
     calc.addTeamfightAction(1, 'W', [6], 1.5)
 
@@ -321,7 +318,7 @@ describe(`Integration: Draft Store -> Calculator Store -> Combat Simulation (Rea
       activeBlueSlotIds: calc.selectedAttackerSlotIds,
       activeRedSlotIds: calc.selectedDefenderSlotIds,
       actions: calc.teamfightActions,
-      duration: calc.testDuration,
+      duration: 8,
       enforceCooldowns: calc.enforceCooldowns,
       enableAutoAttacks: true,
       attackerBuffs: calc.attackerBuffs,

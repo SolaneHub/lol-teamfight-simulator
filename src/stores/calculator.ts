@@ -10,12 +10,9 @@ export const CALCULATOR_PERSIST_DEBOUNCE_MS = 150
 
 export interface PersistedCalculatorState {
   schemaVersion: number
-  selectedAttackerSlotId: number
-  selectedDefenderSlotId: number
   selectedAttackerSlotIds: number[]
   selectedDefenderSlotIds: number[]
   teamfightActions: CombatAction[]
-  testDuration: number
   enforceCooldowns: boolean
   attackerBuffs: SideBuffs
   defenderBuffs: SideBuffs
@@ -37,12 +34,9 @@ const createDefaultSideBuffs = (): SideBuffs => ({
 
 export const createDefaultCalculatorState = (): PersistedCalculatorState => ({
   schemaVersion: CALCULATOR_SCHEMA_VERSION,
-  selectedAttackerSlotId: 1,
-  selectedDefenderSlotId: 6,
   selectedAttackerSlotIds: [1],
   selectedDefenderSlotIds: [6],
   teamfightActions: [],
-  testDuration: 5.0,
   enforceCooldowns: true,
   attackerBuffs: createDefaultSideBuffs(),
   defenderBuffs: createDefaultSideBuffs(),
@@ -61,6 +55,20 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
     if (parsed.schemaVersion !== undefined && parsed.schemaVersion !== CALCULATOR_SCHEMA_VERSION) {
       return defaults
     }
+    const validSouls = new Set([
+      'none',
+      'infernal',
+      'mountain',
+      'ocean',
+      'cloud',
+      'hextech',
+      'chemtech',
+    ])
+    const clampDrake = (val: unknown, fallback: number): number =>
+      typeof val === 'number' && Number.isFinite(val)
+        ? Math.min(4, Math.max(0, Math.trunc(val)))
+        : fallback
+
     const sanitizeSideBuffs = (rawBuffs: unknown): SideBuffs => {
       const def = createDefaultSideBuffs()
       if (!rawBuffs || typeof rawBuffs !== 'object') {
@@ -73,13 +81,13 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
         blue: typeof b['blue'] === 'boolean' ? b['blue'] : def.blue,
         baron: typeof b['baron'] === 'boolean' ? b['baron'] : def.baron,
         elder: typeof b['elder'] === 'boolean' ? b['elder'] : def.elder,
-        infernal: typeof b['infernal'] === 'number' ? b['infernal'] : def.infernal,
-        mountain: typeof b['mountain'] === 'number' ? b['mountain'] : def.mountain,
-        ocean: typeof b['ocean'] === 'number' ? b['ocean'] : def.ocean,
-        cloud: typeof b['cloud'] === 'number' ? b['cloud'] : def.cloud,
-        hextech: typeof b['hextech'] === 'number' ? b['hextech'] : def.hextech,
-        chemtech: typeof b['chemtech'] === 'number' ? b['chemtech'] : def.chemtech,
-        soul: typeof b['soul'] === 'string' ? b['soul'] : def.soul,
+        infernal: clampDrake(b['infernal'], def.infernal),
+        mountain: clampDrake(b['mountain'], def.mountain),
+        ocean: clampDrake(b['ocean'], def.ocean),
+        cloud: clampDrake(b['cloud'], def.cloud),
+        hextech: clampDrake(b['hextech'], def.hextech),
+        chemtech: clampDrake(b['chemtech'], def.chemtech),
+        soul: typeof b['soul'] === 'string' && validSouls.has(b['soul']) ? b['soul'] : def.soul,
       }
     }
 
@@ -126,18 +134,6 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
 
     return {
       schemaVersion: CALCULATOR_SCHEMA_VERSION,
-      selectedAttackerSlotId:
-        typeof parsed.selectedAttackerSlotId === 'number' &&
-        parsed.selectedAttackerSlotId >= 1 &&
-        parsed.selectedAttackerSlotId <= 10
-          ? parsed.selectedAttackerSlotId
-          : defaults.selectedAttackerSlotId,
-      selectedDefenderSlotId:
-        typeof parsed.selectedDefenderSlotId === 'number' &&
-        parsed.selectedDefenderSlotId >= 1 &&
-        parsed.selectedDefenderSlotId <= 10
-          ? parsed.selectedDefenderSlotId
-          : defaults.selectedDefenderSlotId,
       selectedAttackerSlotIds: sanitizeSlotIds(
         parsed.selectedAttackerSlotIds,
         defaults.selectedAttackerSlotIds,
@@ -147,10 +143,6 @@ export const parsePersistedCalculatorState = (raw: string | null): PersistedCalc
         defaults.selectedDefenderSlotIds,
       ),
       teamfightActions: sanitizeActions(parsed.teamfightActions),
-      testDuration:
-        typeof parsed.testDuration === 'number'
-          ? Math.min(20, Math.max(1, parsed.testDuration))
-          : defaults.testDuration,
       enforceCooldowns:
         typeof parsed.enforceCooldowns === 'boolean'
           ? parsed.enforceCooldowns
@@ -184,18 +176,11 @@ export const useCalculatorStore = defineStore('calculator', () => {
   let nextActionSeq = getInitialActionSeq(initialState.teamfightActions)
   const createActionId = (): string => `act-${++nextActionSeq}`
 
-  const selectedAttackerSlotId = ref<number>(initialState.selectedAttackerSlotId)
-  const selectedDefenderSlotId = ref<number>(initialState.selectedDefenderSlotId)
-
   // Multi-champion teamfight slot selections
   const selectedAttackerSlotIds = ref<number[]>(initialState.selectedAttackerSlotIds)
   const selectedDefenderSlotIds = ref<number[]>(initialState.selectedDefenderSlotIds)
 
-  // UI view mode: 'split' (3-column) vs 'feed' (chronological timeline)
-  const teamfightViewMode = ref<'split' | 'feed'>('split')
-
   // Combat time settings
-  const testDuration = ref<number>(initialState.testDuration) // 1 to 20 seconds
   const enforceCooldowns = ref<boolean>(initialState.enforceCooldowns) // Respect spell cooldowns
 
   const teamfightActions = ref<CombatAction[]>(initialState.teamfightActions)
@@ -210,12 +195,9 @@ export const useCalculatorStore = defineStore('calculator', () => {
       CALCULATOR_STORAGE_KEY,
       JSON.stringify({
         schemaVersion: CALCULATOR_SCHEMA_VERSION,
-        selectedAttackerSlotId: selectedAttackerSlotId.value,
-        selectedDefenderSlotId: selectedDefenderSlotId.value,
         selectedAttackerSlotIds: selectedAttackerSlotIds.value,
         selectedDefenderSlotIds: selectedDefenderSlotIds.value,
         teamfightActions: teamfightActions.value,
-        testDuration: testDuration.value,
         enforceCooldowns: enforceCooldowns.value,
         attackerBuffs: attackerBuffs.value,
         defenderBuffs: defenderBuffs.value,
@@ -225,12 +207,9 @@ export const useCalculatorStore = defineStore('calculator', () => {
 
   watch(
     [
-      selectedAttackerSlotId,
-      selectedDefenderSlotId,
       selectedAttackerSlotIds,
       selectedDefenderSlotIds,
       teamfightActions,
-      testDuration,
       enforceCooldowns,
       attackerBuffs,
       defenderBuffs,
@@ -294,17 +273,11 @@ export const useCalculatorStore = defineStore('calculator', () => {
       selectedAttackerSlotIds.value = [1, 2, 3, 4, 5]
       selectedDefenderSlotIds.value = [6, 7, 8, 9, 10]
     }
-    selectedAttackerSlotId.value = selectedAttackerSlotIds.value[0] || 1
-    selectedDefenderSlotId.value = selectedDefenderSlotIds.value[0] || 6
   }
 
   return {
-    selectedAttackerSlotId,
-    selectedDefenderSlotId,
     selectedAttackerSlotIds,
     selectedDefenderSlotIds,
-    teamfightViewMode,
-    testDuration,
     enforceCooldowns,
     teamfightActions,
     attackerBuffs,
