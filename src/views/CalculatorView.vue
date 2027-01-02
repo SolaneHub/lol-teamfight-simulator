@@ -42,6 +42,36 @@
       </div>
     </div>
 
+    <!-- DDragon loading & empty-draft state -->
+    <div
+      v-if="ddragonIsLoading && allChampions.length === 0"
+      data-testid="calculator-loading"
+      class="flex items-center gap-3 bg-[#131926] border border-slate-800 rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-300"
+    >
+      <progress
+        aria-label="Loading champion data"
+        class="w-24 h-1.5 accent-cyan-400 shrink-0"
+      ></progress>
+      <span>Loading champion data...</span>
+    </div>
+    <div
+      v-else-if="!ddragonIsLoading && !ddragonError && !hasAssignedChampions"
+      data-testid="calculator-empty-draft"
+      class="flex flex-wrap items-center justify-between gap-3 bg-[#131926] border border-dashed border-slate-700 rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-300"
+    >
+      <span>
+        No champions assigned yet. Add at least one champion in Draft &amp; Workshop to run
+        accurate combat exchanges.
+      </span>
+      <router-link
+        to="/"
+        data-testid="calculator-empty-draft-cta"
+        class="shrink-0 inline-flex items-center px-3.5 py-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/60 font-semibold hover:bg-cyan-500/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131926]"
+      >
+        Open Draft &amp; Workshop
+      </router-link>
+    </div>
+
     <!-- MAIN 3-COLUMN VERTICAL ARENA -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 sm:gap-6 w-full items-start">
       <SquadPanel side="blue" :draft="blueDraft" :selected-slot-ids="selectedAttackerSlotIds" :selected-slots="selectedAttackerSlots" :get-calculated-stats-for-slot="getCalculatedStatsForSlot" :get-champion-end-state="getChampionEndState" @toggle-slot="toggleAttackerSlot" @open-workbench="openWorkbenchForSlot" />
@@ -164,16 +194,26 @@ import { calculateStats } from '@/engine/formulas/draftService'
 import { detectItemPassives } from '@/engine/formulas/itemPassiveService'
 import { calculateMonsterBuffStats } from '@/engine/formulas/monsterService'
 import { useCalculatorStore } from '@/stores/calculator'
+import { useDDragonStore } from '@/stores/ddragon'
 import { useDraftStore } from '@/stores/draft'
 import type { DraftSlot } from '@/types/draft'
 import type { CalculatorSlotStats } from '@/utils/calculatorDisplay'
 
 const router = useRouter()
+const ddragonStore = useDDragonStore()
 const draftStore = useDraftStore()
 const calculatorStore = useCalculatorStore()
 
+const { allChampions, isLoading: ddragonIsLoading, error: ddragonError } =
+  storeToRefs(ddragonStore)
 const { blueDraft, redDraft } = storeToRefs(draftStore)
 const { selectCustomizerSlot } = draftStore
+
+const hasAssignedChampions = computed(
+  () =>
+    blueDraft.value.some((s) => s.champion !== null) ||
+    redDraft.value.some((s) => s.champion !== null),
+)
 
 const {
   selectedAttackerSlotIds,

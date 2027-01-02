@@ -48,6 +48,8 @@ const BLUE_BARON_SUMMARY_RE = /Blue:\s*Baron/iu
 const NO_CHAMPIONS_FOUND_RE = /No champions found/iu
 const RETRY_BTN_RE = /^Retry$/iu
 const DDRAGON_CHAMPION_JSON_RE = /ddragon.*champion.*\.json/iu
+const DDRAGON_ITEM_JSON_RE = /ddragon.*item\.json/iu
+const ROOT_HASH_RE = /#\/$/u
 const LOADING_CHAMPIONS_TEXT = 'Loading champion images...'
 
 async function waitForChampionGrid(page: Page): Promise<void> {
@@ -805,4 +807,64 @@ it.describe('Pre-release Smoke Flows', () => {
     }
     expect(totalBytes).toBeLessThan(5 * 1024 * 1024)
   })
+
+  it('CalculatorView shows empty draft banner with clean localStorage and CTA navigates to /', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      globalThis.localStorage.clear()
+    })
+
+    await page.goto('#/calculator')
+    await expect(page.locator('main')).toBeVisible()
+
+    const emptyBanner = page.getByTestId('calculator-empty-draft')
+    await expect(emptyBanner).toBeVisible()
+
+    const ctaBtn = page.getByTestId('calculator-empty-draft-cta')
+    await expect(ctaBtn).toBeVisible()
+    await ctaBtn.click()
+
+    await expect(page).toHaveURL(ROOT_HASH_RE)
+    await expect(page.locator('main')).toBeVisible()
+  })
+
+  for (const study of [
+    {
+      route: '#/adc-first-item',
+      emptyTestId: 'adc-first-item-empty',
+      loadingTestId: 'adc-first-item-loading',
+      viewTestId: 'adc-first-item-view',
+    },
+    {
+      route: '#/armor-pen',
+      emptyTestId: 'armor-pen-empty',
+      loadingTestId: 'armor-pen-loading',
+      viewTestId: 'armor-pen-view',
+    },
+  ]) {
+    it(`${study.route} shows empty banner on empty item.json while keeping view interactive`, async ({
+      page,
+    }) => {
+      await page.route(DDRAGON_ITEM_JSON_RE, async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: {} }),
+        })
+      })
+
+      await page.goto(study.route)
+      await expect(page.getByTestId(study.emptyTestId)).toBeVisible()
+      await expect(page.getByTestId(study.viewTestId)).toBeVisible()
+      await expect(page.locator('input[type="range"]').first()).toBeVisible()
+    })
+
+    it(`${study.route} clears loading and empty banners after normal load`, async ({ page }) => {
+      await page.goto(study.route)
+      await expect(page.getByTestId(study.viewTestId)).toBeVisible()
+      await expect(page.getByTestId(study.loadingTestId)).toBeHidden()
+      await expect(page.getByTestId(study.emptyTestId)).toBeHidden()
+    })
+  }
 })
