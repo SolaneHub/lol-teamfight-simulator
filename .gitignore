@@ -42,4 +42,5 @@ __screenshots__/
 
 # Scratch & Temporary
 scratch/
+.codegraph/
 
