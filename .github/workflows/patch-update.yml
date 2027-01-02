@@ -76,7 +76,7 @@ jobs:
 
       - name: Create GitHub Issue on Rework Detection
         if: steps.patch_diff.outputs.needs_review == 'true'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           PATCH_VERSION: ${{ steps.patch_meta.outputs.patch || 'latest' }}
         with:
