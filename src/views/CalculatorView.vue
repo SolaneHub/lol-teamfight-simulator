@@ -55,6 +55,10 @@
           :selected-attacker-slots="selectedAttackerSlots"
           :selected-defender-slots="selectedDefenderSlots"
         />
+        <ObjectiveBuffsPanel
+          v-model:blue-buffs="attackerBuffs"
+          v-model:red-buffs="defenderBuffs"
+        />
         <ComboBuilder
           v-model:actor-id="actionCreatorActorId"
           v-model:spell="actionCreatorSpell"
@@ -152,6 +156,7 @@ import ActionsSequence from '@/components/calculator/ActionsSequence.vue'
 import CombatLogFeed from '@/components/calculator/CombatLogFeed.vue'
 import ComboBuilder from '@/components/calculator/ComboBuilder.vue'
 import MatchupScoreboard from '@/components/calculator/MatchupScoreboard.vue'
+import ObjectiveBuffsPanel from '@/components/calculator/ObjectiveBuffsPanel.vue'
 import SquadPanel from '@/components/calculator/SquadPanel.vue'
 import { getChampionDefaultAdaptiveType } from '@/data/championService'
 import { getSpellEffectiveCooldown, runCombatSimulation } from '@/engine/combat/combatSimulationService'
